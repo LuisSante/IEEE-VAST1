@@ -1,0 +1,126 @@
+import json
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+
+DATA_PATH = (
+    Path(__file__).resolve().parents[3] / "infra" / "MC1_final_00.json"
+)
+
+
+def load_visualization_data() -> dict[str, Any]:
+    data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
+    rounds = data["rounds"]
+
+    timestamps = [round_data["hour"] for round_data in rounds]
+    agent_ids = sorted(
+        {
+            communication["agent_id"]
+            for round_data in rounds
+            for communication in round_data.get("communications", [])
+            if communication.get("agent_id")
+        }
+    )
+    first_appearance: dict[str, dict[str, Any]] = {}
+
+    for round_index, round_data in enumerate(rounds):
+        for communication in round_data.get("communications", []):
+            agent_id = communication.get("agent_id")
+            timestamp = communication.get("timestamp") or round_data["hour"]
+
+            if not agent_id:
+                continue
+
+            current_first = first_appearance.get(agent_id)
+            if current_first and timestamp >= current_first["message_timestamp"]:
+                continue
+
+            first_appearance[agent_id] = {
+                "round_index": round_index,
+                "round_timestamp": round_data["hour"],
+                "message_timestamp": timestamp,
+            }
+
+    timeline = []
+    client_rounds = []
+
+    for index, round_data in enumerate(rounds):
+        communications = round_data.get("communications", [])
+        environment_context = round_data.get("environment_context", {})
+        message_counts = Counter(
+            communication["agent_id"]
+            for communication in communications
+            if communication.get("agent_id")
+        )
+
+        timeline.append(
+            {
+                "index": index,
+                "timestamp": round_data["hour"],
+                "counts": {
+                    agent_id: message_counts.get(agent_id, 0)
+                    for agent_id in agent_ids
+                },
+            }
+        )
+
+        messages = []
+        for communication in sorted(
+            communications,
+            key=lambda item: item.get("timestamp") or round_data["hour"],
+        ):
+            messages.append(
+                {
+                    "agent_id": communication.get("agent_id"),
+                    "timestamp": communication.get("timestamp"),
+                    "channel": communication.get("channel"),
+                    "recipients": communication.get("recipients", []),
+                    "message": communication.get("content", ""),
+                    "internal_state": communication.get("internal_state"),
+                }
+            )
+
+        participants = []
+        for participant in round_data.get("participants", []):
+            metadata = (
+                participant.get("agent_round_metadata")
+                or participant.get("gent_round_metadata")
+                or {}
+            )
+            declared_action = participant.get("declared_action")
+            sentiment_at_turn = metadata.get("sentiment_at_turn")
+            action_classification = metadata.get("action_classification")
+
+            if not (declared_action or sentiment_at_turn or action_classification):
+                continue
+
+            participants.append(
+                {
+                    "agent_id": participant.get("agent_id"),
+                    "agent_role": participant.get("agent_role"),
+                    "agent_label": participant.get("agent_label"),
+                    "declared_action": declared_action,
+                    "sentiment_at_turn": sentiment_at_turn,
+                    "action_classification": action_classification,
+                }
+            )
+
+        client_rounds.append(
+            {
+                "index": index,
+                "timestamp": round_data["hour"],
+                "headline": environment_context.get("event_headline", ""),
+                "environment_context": environment_context,
+                "participants": participants,
+                "messages": messages,
+            }
+        )
+
+    return {
+        "timestamps": timestamps,
+        "agent_ids": agent_ids,
+        "first_appearance": first_appearance,
+        "timeline": timeline,
+        "rounds": client_rounds,
+    }

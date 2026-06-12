@@ -6,15 +6,6 @@ This folder contains the data for the **multi-agent LLM crisis** for our corpora
 
 ---
 
-## Files
-
-| File                  | Description                                                                   | Size |
-| --------------------- | ----------------------------------------------------------------------------- | ---- |
-| `MC1_final.json` | MC1 dataset containing the two weeks leading up to the release of information |      |
-| `README.md`           | This documentation file                                                       | —    |
-
----
-
 
 
 Each JSON file follows this structure. 
