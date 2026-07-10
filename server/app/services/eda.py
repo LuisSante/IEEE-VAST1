@@ -72,6 +72,8 @@ def load_visualization_data() -> dict[str, Any]:
         ):
             messages.append(
                 {
+                    "message_id": communication.get("message_id"),
+                    "responding_to": communication.get("responding_to"),
                     "agent_id": communication.get("agent_id"),
                     "timestamp": communication.get("timestamp"),
                     "channel": communication.get("channel"),

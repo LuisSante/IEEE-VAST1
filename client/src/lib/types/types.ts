@@ -162,6 +162,8 @@ export interface VisualizationTimelineRound {
 }
 
 export interface VisualizationMessage {
+	message_id: string | null;
+	responding_to: string | null;
 	agent_id: string | null;
 	timestamp: string | null;
 	channel: string | null;

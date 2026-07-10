@@ -39,11 +39,17 @@
 			style={`background:${colorByAgent[message.agent_id || ''] || UNKNOWN_AGENT_COLOR}`}
 		></span>
 		<strong>{message.agent_id || 'unknown_agent'}</strong>
+		{#if message.message_id}
+			<span class="ml-auto font-mono text-[11px] text-slate-400">{message.message_id}</span>
+		{/if}
 	</div>
 	<div class="mb-2 flex flex-wrap gap-x-3.5 gap-y-2 text-xs font-medium text-slate-500">
 		<span class:text-amber-700={highlighted}>{timestamp}</span>
 		<span>CHANNEL: {message.channel || 'unknown_channel'} |</span>
 		<span>to: {formatRecipients(message.recipients)}</span>
+		{#if message.responding_to}
+			<span class="font-mono text-slate-400">↳ replying to: {message.responding_to}</span>
+		{/if}
 	</div>
 	<p class="text-sm leading-6 break-words">{message.message}</p>
 
