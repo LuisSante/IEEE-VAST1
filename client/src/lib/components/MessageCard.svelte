@@ -1,0 +1,67 @@
+<script lang="ts">
+	import * as Card from '$lib/components/ui/card/index.js';
+	import type { VisualizationMessage } from '$lib/types/types';
+	import { cn } from '$lib/utils';
+	import { UNKNOWN_AGENT_COLOR, isHighlightedTimestamp } from '$lib/constants';
+
+	let {
+		message,
+		roundTimestamp,
+		colorByAgent
+	}: {
+		message: VisualizationMessage;
+		roundTimestamp: string;
+		colorByAgent: Record<string, string>;
+	} = $props();
+
+	const timestamp = $derived(message.timestamp || roundTimestamp);
+	const highlighted = $derived(isHighlightedTimestamp(timestamp));
+	const internalStateEntries = $derived(
+		Object.entries(message.internal_state || {}).filter(([, value]) => value)
+	);
+
+	function formatRecipients(recipients: string[]): string {
+		return recipients.length === 0 ? 'none' : recipients.join(', ');
+	}
+</script>
+
+<Card.Root
+	class={cn(
+		'gap-0 rounded-lg border px-3 py-3 shadow-none',
+		highlighted
+			? 'border-orange-400 bg-orange-100 shadow-sm ring-1 ring-orange-200'
+			: 'border-slate-200 bg-white'
+	)}
+>
+	<div class="mb-2 flex items-center gap-2 text-[13px]">
+		<span
+			class="h-2.5 w-2.5 rounded-full"
+			style={`background:${colorByAgent[message.agent_id || ''] || UNKNOWN_AGENT_COLOR}`}
+		></span>
+		<strong>{message.agent_id || 'unknown_agent'}</strong>
+	</div>
+	<div class="mb-2 flex flex-wrap gap-x-3.5 gap-y-2 text-xs font-medium text-slate-500">
+		<span class:text-amber-700={highlighted}>{timestamp}</span>
+		<span>CHANNEL: {message.channel || 'unknown_channel'} |</span>
+		<span>to: {formatRecipients(message.recipients)}</span>
+	</div>
+	<p class="text-sm leading-6 break-words">{message.message}</p>
+
+	{#if internalStateEntries.length > 0}
+		<details class="mt-2.5 border-t border-slate-200 pt-2.5">
+			<summary class="cursor-pointer text-xs font-bold text-slate-500">internal_state</summary>
+			<div class="space-y-2.5">
+				{#each internalStateEntries as [key, value] (key)}
+					<div class="pt-2">
+						<span
+							class="mb-1 block text-[11px] font-extrabold tracking-wide text-slate-500 uppercase"
+						>
+							{key}
+						</span>
+						<p class="text-sm leading-6 break-words">{value}</p>
+					</div>
+				{/each}
+			</div>
+		</details>
+	{/if}
+</Card.Root>
