@@ -83,6 +83,7 @@
 			{data}
 			{colorByAgent}
 			selectedIndex={selectedRoundIndex}
+			{selectedChannel}
 			onSelect={(index) => (selectedRoundIndex = index)}
 		/>
 	</main>
