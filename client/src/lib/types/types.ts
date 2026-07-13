@@ -190,10 +190,64 @@ export interface VisualizationRound {
 	messages: VisualizationMessage[];
 }
 
+export interface TopicWord {
+	word: string;
+	weight: number;
+}
+
+export interface VisualizationTopics {
+	labels: string[];
+	keywords: string[][];
+	/** topic_words[topicIndex] — top weighted words (with H weight) per topic. */
+	topic_words: TopicWord[][];
+	/** weights[roundIndex][topicIndex] — normalized topic proportion per round. */
+	weights: number[][];
+	k: number;
+	/** agent ids, aligned with `influence` rows. */
+	agents: string[];
+	/** influence[agentIndex][topicIndex] — summed topic weight over that agent's messages. */
+	influence: number[][];
+	/** per-channel per-round topic weights (same 7 topics, restricted to the channel). */
+	weights_by_channel?: Record<string, number[][]>;
+	/** per-channel agent × topic influence. */
+	influence_by_channel?: Record<string, number[][]>;
+	/** per-round agent × topic influence (roundIndex → agent → topic). */
+	influence_by_round?: number[][][];
+	/** message_id → dominant topic index (for the message-level DAG). */
+	message_topic?: Record<string, number>;
+}
+
+export interface CausalEvent {
+	id: string;
+	round_index: number;
+	timestamp: string;
+	actor: string;
+	kind: 'signal' | 'decision' | 'enforcement' | 'leak';
+	title: string;
+	detail: string;
+	channel: string;
+	topic: number;
+	message_id: string;
+	responding_to: string | null;
+	embargo_critical: boolean;
+}
+
+export interface VisualizationDissonance {
+	agents: string[];
+	/** matrix[agentIndex][roundIndex] — mean dissonance (0..1); -1 = no message with both fields. */
+	matrix: number[][];
+	counts: number[][];
+	/** 'embeddings' (semantic) or 'tfidf' (fallback). */
+	method: string;
+}
+
 export interface VisualizationData {
 	timestamps: string[];
 	agent_ids: string[];
 	first_appearance: Record<string, VisualizationFirstAppearance>;
 	timeline: VisualizationTimelineRound[];
 	rounds: VisualizationRound[];
+	topics?: VisualizationTopics;
+	causal_events?: CausalEvent[];
+	dissonance?: VisualizationDissonance;
 }

@@ -1,12 +1,12 @@
 <script lang="ts">
 	import type { VisualizationData } from '$lib/types/types';
-	import Explorer from '$lib/components/Explorer.svelte';
+	import Display from '$lib/components/Display.svelte';
 
 	let { data }: { data: { visualizationData: VisualizationData } } = $props();
 </script>
 
 <svelte:head>
-	<title>Rounds Explorer</title>
+	<title>TenantThread · Crisis Display</title>
 </svelte:head>
 
-<Explorer data={data.visualizationData} />
+<Display data={data.visualizationData} />
