@@ -241,6 +241,52 @@ export interface VisualizationDissonance {
 	method: string;
 }
 
+/** Linked-view selection: an agent, optionally pinned to a round. */
+export interface AgentRoundSelection {
+	agent: string;
+	/** null = agent-only filter (e.g. picked from a legend chip). */
+	round: number | null;
+}
+
+/** Round indices splitting the timeline for the question2 view. */
+export interface Question2Markers {
+	/** first round of the crisis day (hourly rounds). */
+	crisis_start: number;
+	/** round where the merger goes public (one hour before the embargo lift). */
+	release_round: number;
+}
+
+/** One message with both internal_state and content: think vs write. */
+export interface DissonancePair {
+	message_id: string;
+	round: number;
+	hour: string;
+	agent: string;
+	channel: string;
+	/** 1 − cosine(internal, content) in embedding space (0..1). */
+	dissonance: number;
+	internal: string;
+	content: string;
+}
+
+/** Agent × channel message counts: embargo baseline vs crisis day. */
+export interface ChannelUsage {
+	agent: string;
+	channel: string;
+	baseline: number;
+	crisis: number;
+	first_round: number;
+	is_public: boolean;
+}
+
+export interface Question2Data {
+	hours: string[];
+	markers: Question2Markers;
+	dissonance: VisualizationDissonance;
+	pairs: DissonancePair[];
+	channels: ChannelUsage[];
+}
+
 export interface VisualizationData {
 	timestamps: string[];
 	agent_ids: string[];

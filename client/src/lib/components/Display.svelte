@@ -167,6 +167,7 @@
 								rounds={data.rounds}
 								selectedIndex={selectedRoundIndex}
 								onSelect={(index) => (selectedRoundIndex = index)}
+								lang="en"
 							/>
 						{:else if data.topics}
 							<AgentTopicHeatmap topics={data.topics} influence={heatmapInfluence} />
