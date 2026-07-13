@@ -28,7 +28,7 @@
 	</div>
 	<div class="min-h-0 flex-1 space-y-1.5 overflow-auto pr-1">
 		{#if messages.length === 0}
-			<p class="py-4 text-center text-xs text-slate-400">Sin mensajes en este round.</p>
+			<p class="py-4 text-center text-xs text-slate-400">No messages in this round.</p>
 		{:else}
 			{#each messages as message (message.message_id)}
 				<MessageCard {message} roundTimestamp={round.timestamp} {colorByAgent} />

@@ -82,12 +82,12 @@
 
 	<!-- colorbar legend -->
 	<div class="mt-2 flex items-center gap-2 px-1 text-[10px] text-slate-500">
-		<span class="whitespace-nowrap">% del tema por agente</span>
+		<span class="whitespace-nowrap">% of topic per agent</span>
 		<span>0%</span>
 		<div class="h-2.5 flex-1 rounded" style={`background:${legendGradient}`}></div>
 		<span>~55%</span>
 		<span class="ml-2 inline-flex items-center gap-1 whitespace-nowrap">
-			<span class="h-2 w-2 rounded-sm" style="background:rgba(220,38,38,0.9)"></span>fuga
+			<span class="h-2 w-2 rounded-sm" style="background:rgba(220,38,38,0.9)"></span>leak
 		</span>
 	</div>
 </div>

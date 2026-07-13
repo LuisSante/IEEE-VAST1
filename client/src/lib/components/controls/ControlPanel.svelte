@@ -46,7 +46,7 @@
 		onclick={() => onSelect(null)}
 		class="h-auto w-full justify-between px-2 py-1.5"
 	>
-		<span class="text-xs font-medium">Todos</span>
+		<span class="text-xs font-medium">All</span>
 		<span class="text-[11px] tabular-nums text-slate-400">{totalMessages}</span>
 	</Button>
 

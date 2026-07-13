@@ -69,11 +69,11 @@ export function buildCrisisTimeline(data: VisualizationData): CrisisTimeline {
 	});
 
 	const markers: TimelineMarker[] = [];
-	if (firstSide >= 0) markers.push({ index: firstSide, label: 'nace side_huddle', kind: 'structure' });
+	if (firstSide >= 0) markers.push({ index: firstSide, label: 'side_huddle born', kind: 'structure' });
 	if (firstPersonal >= 0)
-		markers.push({ index: firstPersonal, label: '1er post personal', kind: 'structure' });
-	if (firstAnon >= 0) markers.push({ index: firstAnon, label: '1er anónimo', kind: 'structure' });
-	if (breachIdx >= 0) markers.push({ index: breachIdx, label: 'brecha 17:25', kind: 'breach' });
+		markers.push({ index: firstPersonal, label: '1st personal post', kind: 'structure' });
+	if (firstAnon >= 0) markers.push({ index: firstAnon, label: '1st anonymous', kind: 'structure' });
+	if (breachIdx >= 0) markers.push({ index: breachIdx, label: 'breach 17:25', kind: 'breach' });
 	if (embargoIdx >= 0) markers.push({ index: embargoIdx, label: 'embargo 18:00', kind: 'breach' });
 
 	return { bars, markers };

@@ -46,12 +46,12 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col gap-2">
-	<!-- proportion bar: internal vs FleX vs anónimo -->
+	<!-- proportion bar: internal vs FleX vs anonymous -->
 	<div>
 		<div class="mb-1 flex items-center justify-between text-[11px] text-slate-500">
 			<span>internal → FleX</span>
 			<span class:text-red-600={pctPublic > 20} class:font-semibold={pctPublic > 20}
-				>{pctPublic}% público</span
+				>{pctPublic}% public</span
 			>
 		</div>
 		<div class="flex h-3 w-full overflow-hidden rounded" style="background:#f1f5f9">

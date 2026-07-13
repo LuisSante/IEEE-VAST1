@@ -41,10 +41,10 @@
 			><span class="h-2 w-2 rounded-sm" style="background:{COLOR_INTERNAL}"></span>internal</span
 		>
 		<span class="inline-flex items-center gap-1"
-			><span class="h-2 w-2 rounded-sm" style="background:{COLOR_PUBLIC}"></span>FleX público</span
+			><span class="h-2 w-2 rounded-sm" style="background:{COLOR_PUBLIC}"></span>FleX public</span
 		>
 		<span class="inline-flex items-center gap-1"
-			><span class="h-2 w-2 rounded-sm" style="background:{COLOR_ANON}"></span>anónimo (fuga)</span
+			><span class="h-2 w-2 rounded-sm" style="background:{COLOR_ANON}"></span>anonymous (leak)</span
 		>
 	</div>
 
@@ -52,7 +52,7 @@
 		<svg
 			class="block h-full w-full"
 			role="img"
-			aria-label="Escalada de la crisis: mensajes por round divididos en internal, FleX público y anónimo"
+			aria-label="Crisis escalation: messages per round split into internal, public FleX and anonymous"
 			viewBox={`0 0 ${width} ${HEIGHT}`}
 		>
 			<g transform={`translate(${scales.margin.left},${scales.margin.top})`}>
@@ -103,7 +103,7 @@
 						{#if bar.anonymous > 0}
 							<rect x={bx} y={yAnon} width={bw} height={yPublic - yAnon} fill={COLOR_ANON}></rect>
 						{/if}
-						<title>{bar.hour} · {bar.total} msgs (FleX {bar.flexPublic + bar.anonymous}, anón {bar.anonymous})</title>
+						<title>{bar.hour} · {bar.total} msgs (FleX {bar.flexPublic + bar.anonymous}, anon {bar.anonymous})</title>
 					</g>
 				{/each}
 

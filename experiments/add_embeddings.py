@@ -1,15 +1,3 @@
-"""Add embeddings to MC1 messages.
-
-Reads infra/MC1_final_00.json and writes infra/MC1_final_00_embeddings.json,
-identical except each communication gains two fields:
-  - internal_state_embeddings: embedding of the concatenated internal_state
-    texts (reacting / rationalizing / deliberating), or null if all are null
-  - content_embeddings: embedding of content, or null if empty
-
-Uses sentence-transformers (all-MiniLM-L6-v2, 384 dims) when available,
-otherwise falls back to TF-IDF + TruncatedSVD (256 dims).
-"""
-
 import json
 from pathlib import Path
 

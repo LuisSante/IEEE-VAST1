@@ -69,7 +69,7 @@
 		<svg
 			class="block h-full w-full"
 			role="img"
-			aria-label="Grafo de mensajes: tiempo × canal, aristas = responding_to reales"
+			aria-label="Message graph: time × channel, edges = actual responding_to links"
 			viewBox={`0 0 ${w || 680} ${h || 520}`}
 		>
 			<g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
@@ -86,7 +86,7 @@
 				{#if breachIdx >= 0}
 					<line x1={layout.x(breachIdx)} y1="0" x2={layout.x(breachIdx)} y2={layout.ih}
 						stroke="#dc2626" stroke-width="1" stroke-dasharray="2 2" opacity="0.6"></line>
-					<text x={layout.x(breachIdx)} y="-4" text-anchor="middle" font-size="9" fill="#dc2626">brecha</text>
+					<text x={layout.x(breachIdx)} y="-4" text-anchor="middle" font-size="9" fill="#dc2626">breach</text>
 				{/if}
 
 				<!-- edges (real responding_to) -->
@@ -131,7 +131,7 @@
 		</svg>
 	</div>
 	<p class="px-2 pt-1 text-[10px] text-slate-400">
-		Cada punto = un mensaje · aristas = responding_to reales · ámbar = respuesta que cruza de canal
-		(privado→público). Sin heurísticas.
+		Each dot = a message · edges = actual responding_to links · amber = reply that crosses channels
+		(private→public). No heuristics.
 	</p>
 </div>

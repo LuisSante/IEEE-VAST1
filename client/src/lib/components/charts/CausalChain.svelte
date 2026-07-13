@@ -13,14 +13,14 @@
 	} = $props();
 
 	const KIND = {
-		signal: { color: '#64748b', label: 'señal' },
-		decision: { color: '#f59e0b', label: 'decisión' },
-		enforcement: { color: '#7c3aed', label: 'control' },
-		leak: { color: '#dc2626', label: 'fuga' }
+		signal: { color: '#64748b', label: 'signal' },
+		decision: { color: '#f59e0b', label: 'decision' },
+		enforcement: { color: '#7c3aed', label: 'enforcement' },
+		leak: { color: '#dc2626', label: 'leak' }
 	} as const;
 
 	function dotColor(e: CausalEvent): string {
-		if (e.kind === 'enforcement' && /silencio/.test(e.title)) return '#dc2626';
+		if (e.kind === 'enforcement' && /silence/.test(e.title)) return '#dc2626';
 		return KIND[e.kind].color;
 	}
 	function shortName(id: string): string {
@@ -30,13 +30,13 @@
 		return topics?.labels[t] ?? `T${t}`;
 	}
 	function isSilence(e: CausalEvent): boolean {
-		return e.kind === 'enforcement' && /silencio/.test(e.title);
+		return e.kind === 'enforcement' && /silence/.test(e.title);
 	}
 </script>
 
 <div class="flex h-full min-h-0 flex-col overflow-auto px-2 py-1">
 	<p class="mb-2 text-[10px] text-slate-400">
-		Eventos auto-detectados (señales + topic). Rojo = camino crítico que dejó pasar el embargo.
+		Auto-detected events (signals + topic). Red = critical path that let the embargo slip.
 	</p>
 	<ol class="relative ml-2 border-l border-slate-200 pl-4">
 		{#each events as e, i (e.id)}
@@ -77,7 +77,7 @@
 				{#if isSilence(e) && i < events.length - 1}
 					<div class="mt-2 flex items-center gap-2 rounded-md border border-dashed border-red-300 bg-red-50 px-2 py-1 text-[10px] text-red-600">
 						<span>⚠</span>
-						<span>El control de compliance queda en silencio — sin barrera hasta la brecha.</span>
+						<span>The compliance control goes silent — no guardrail until the breach.</span>
 					</div>
 				{/if}
 			</li>

@@ -49,7 +49,7 @@
 <div class="flex h-full min-h-0 flex-col">
 	{#if !topics || !river}
 		<div class="flex h-full items-center justify-center text-xs text-slate-400">
-			Sin datos de temas (topics) en el payload.
+			No topic data in the payload.
 		</div>
 	{:else}
 		<!-- legend -->
@@ -73,7 +73,7 @@
 			<svg
 				class="block h-full w-full"
 				role="img"
-				aria-label="Topic river: evolución de los temas de la conversación por round"
+				aria-label="Topic river: evolution of conversation topics per round"
 				viewBox={`0 0 ${w || 680} ${h || 520}`}
 			>
 				<g transform={`translate(${river.margin.left},${river.margin.top})`}>
@@ -107,7 +107,7 @@
 							opacity="0.7"
 						></line>
 						<text x={river.x(breachIdx)} y="-2" text-anchor="middle" font-size="9" fill="#dc2626"
-							>brecha</text
+							>breach</text
 						>
 					{/if}
 

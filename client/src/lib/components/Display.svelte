@@ -3,7 +3,6 @@
 	import { CHANNEL_ORDER, isPublicChannel } from '$lib/constants';
 	import CrisisTimeline from '$lib/components/charts/CrisisTimeline.svelte';
 	import TopicRiver from '$lib/components/charts/TopicRiver.svelte';
-	import MessageDag from '$lib/components/charts/MessageDag.svelte';
 	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
 	import DissonanceHeatmap from '$lib/components/charts/DissonanceHeatmap.svelte';
 	import EnvironmentContextPanel from '$lib/components/EnvironmentContextPanel.svelte';
@@ -16,7 +15,6 @@
 	// the control panel (panel 1) filters by channel across panels 2·3·4.
 	let selectedRoundIndex = $state(0);
 	let selectedChannel = $state<string | null>(null);
-	let overviewMode = $state<'river' | 'causal'>('river');
 	let heatmapMode = $state<'aggregate' | 'round' | 'dissonance'>('aggregate');
 
 	const roundCount = $derived(data.rounds.length);
@@ -79,20 +77,20 @@
 					totalMessages={selectedRound.messages.length}
 					onSelect={(channel) => (selectedChannel = channel)}
 				/>
-				<h1 class="text-sm font-semibold">TenantThread · escalada de la crisis</h1>
+				<h1 class="text-sm font-semibold">TenantThread · crisis escalation</h1>
 			</div>
 			<span class="text-xs text-slate-400">
-				round {selectedRoundIndex} · {selectedRound.timestamp} · {roundCount} rounds · {agentCount} agentes
+				round {selectedRoundIndex} · {selectedRound.timestamp} · {roundCount} rounds · {agentCount} agents
 			</span>
 		</header>
 
 		<!-- main area: control | overview | detail -->
 		<div class="grid min-h-0 grid-cols-[210px_minmax(0,1fr)_500px] gap-2">
-			<!-- 1 · factores latentes (top palabras) -->
+			<!-- 1 · latent factors (top words) -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="border-b border-slate-200 px-3 py-2">
 					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-						1 · Factores latentes
+						1 · Latent factors
 					</h2>
 				</div>
 				<div class="min-h-0 flex-1 p-2">
@@ -106,36 +104,16 @@
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-						2 · Overview — {overviewMode === 'river'
-							? `topic river · ${channelLabel}`
-							: 'grafo de mensajes (responding_to)'}
+						2 · Overview — topic river · {channelLabel}
 					</h2>
-					<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[11px] font-medium">
-						<button
-							onclick={() => (overviewMode = 'river')}
-							class={`rounded px-2 py-0.5 ${overviewMode === 'river' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-						>
-							río
-						</button>
-						<button
-							onclick={() => (overviewMode = 'causal')}
-							class={`rounded px-2 py-0.5 ${overviewMode === 'causal' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-						>
-							grafo
-						</button>
-					</div>
 				</div>
 				<div class="min-h-0 flex-1 p-1">
-					{#if overviewMode === 'river'}
-						<TopicRiver
-							{data}
-							weights={activeWeights}
-							selectedIndex={selectedRoundIndex}
-							onSelect={(index) => (selectedRoundIndex = index)}
-						/>
-					{:else}
-						<MessageDag {data} onSelect={(index) => (selectedRoundIndex = index)} />
-					{/if}
+					<TopicRiver
+						{data}
+						weights={activeWeights}
+						selectedIndex={selectedRoundIndex}
+						onSelect={(index) => (selectedRoundIndex = index)}
+					/>
 				</div>
 			</section>
 
@@ -145,7 +123,7 @@
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="border-b border-slate-200 px-3 py-2">
 						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-							3 · Contexto (environment)
+							3 · Context (environment)
 						</h2>
 					</div>
 					<div class="min-h-0 flex-1 p-3">
@@ -158,15 +136,15 @@
 					<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
 							4 · {heatmapMode === 'dissonance'
-								? 'Disonancia agente × round'
-								: `Influencia · ${heatmapMode === 'round' ? `round ${selectedRoundIndex}` : channelLabel}`}
+								? 'Dissonance agent × round'
+								: `Influence · ${heatmapMode === 'round' ? `round ${selectedRoundIndex}` : channelLabel}`}
 						</h2>
 						<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[10px] font-medium">
 							<button
 								onclick={() => (heatmapMode = 'aggregate')}
 								class={`rounded px-1.5 py-0.5 ${heatmapMode === 'aggregate' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
 							>
-								agregado
+								aggregate
 							</button>
 							<button
 								onclick={() => (heatmapMode = 'round')}
@@ -178,7 +156,7 @@
 								onclick={() => (heatmapMode = 'dissonance')}
 								class={`rounded px-1.5 py-0.5 ${heatmapMode === 'dissonance' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
 							>
-								disonancia
+								dissonance
 							</button>
 						</div>
 					</div>
@@ -202,7 +180,7 @@
 		<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 			<div class="border-b border-slate-200 px-3 py-2">
 				<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-					5 · Timeline — escalada de la crisis (selector maestro)
+					5 · Timeline — crisis escalation (master selector)
 				</h2>
 			</div>
 			<div class="min-h-0 flex-1 px-3 py-2">

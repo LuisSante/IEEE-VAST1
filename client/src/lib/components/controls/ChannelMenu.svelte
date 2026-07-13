@@ -29,20 +29,20 @@
 	<button
 		onclick={() => (open = !open)}
 		class="flex items-center gap-1.5 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-100"
-		aria-label="Seleccionar canal"
+		aria-label="Select channel"
 	>
 		<span class="flex flex-col gap-[3px]">
 			<span class="h-[2px] w-3.5 rounded bg-slate-500"></span>
 			<span class="h-[2px] w-3.5 rounded bg-slate-500"></span>
 			<span class="h-[2px] w-3.5 rounded bg-slate-500"></span>
 		</span>
-		<span class="font-medium">{selected ?? 'canal: todos'}</span>
+		<span class="font-medium">{selected ?? 'channel: all'}</span>
 	</button>
 
 	{#if open}
 		<button
 			class="fixed inset-0 z-40 cursor-default"
-			aria-label="Cerrar menú"
+			aria-label="Close menu"
 			onclick={() => (open = false)}
 		></button>
 		<div
@@ -52,7 +52,7 @@
 				onclick={() => pick(null)}
 				class={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-xs ${selected === null ? 'bg-slate-900 text-white' : 'hover:bg-slate-100'}`}
 			>
-				<span class="font-medium">Todos</span>
+				<span class="font-medium">All</span>
 				<span class="text-[11px] tabular-nums opacity-70">{totalMessages}</span>
 			</button>
 

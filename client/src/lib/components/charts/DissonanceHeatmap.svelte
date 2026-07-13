@@ -43,8 +43,8 @@
 
 <div class="flex h-full min-h-0 flex-col overflow-auto p-1">
 	<p class="mb-1 px-1 text-[10px] text-slate-400">
-		Distancia entre lo que el agente piensa (internal_state) y lo que publica (content). Rojo intenso
-		= más fachada · método: {dissonance.method}
+		Distance between what the agent thinks (internal_state) and what it posts (content). Deep red
+		= more façade · method: {dissonance.method}
 	</p>
 	<div
 		class="grid flex-1 gap-px text-[9px]"
@@ -78,11 +78,11 @@
 	</div>
 
 	<div class="mt-2 flex items-center gap-2 px-1 text-[10px] text-slate-500">
-		<span>baja</span>
+		<span>low</span>
 		<div
 			class="h-2.5 flex-1 rounded"
 			style="background:linear-gradient(to right, rgba(220,38,38,0.08), rgba(220,38,38,0.55), rgba(220,38,38,1))"
 		></div>
-		<span>alta fachada</span>
+		<span>high façade</span>
 	</div>
 </div>

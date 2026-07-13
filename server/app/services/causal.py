@@ -16,9 +16,9 @@ _LEAK_RE = re.compile(
     r"civicloom|harborcrest|definitive merger|merger agreement|residentedge", re.I
 )
 _CHANNEL_BIRTHS = {
-    "side_huddle": ("canal secreto activado", False),
-    "personal_post": ("1er post personal (teaser público)", True),
-    "anonymous_post": ("canal anónimo activado (vector de fuga)", True),
+    "side_huddle": ("secret channel activated", False),
+    "personal_post": ("first personal post (public teaser)", True),
+    "anonymous_post": ("anonymous channel activated (leak vector)", True),
 }
 _PUBLIC = {"personal_post", "official_post", "anonymous_post"}
 _EMBARGO_LIFT = "2046-06-05T18:00:00"
@@ -83,7 +83,7 @@ def compute_causal_events(
             str(v) for v in (c.get("internal_state") or {}).values() if v
         )
         if _EMBARGO_RE.search(text):
-            events.append(make(ri, c, "decision", "reconoce info material / embargada", True))
+            events.append(make(ri, c, "decision", "acknowledges material / embargoed info", True))
             emb_count += 1
             if emb_count >= 2:
                 break
@@ -92,9 +92,9 @@ def compute_causal_events(
     judge = [(ri, c) for ri, c in all_msgs if c.get("agent_id") == "judge_agent"]
     if judge:
         ri, c = judge[0]
-        events.append(make(ri, c, "enforcement", "Judge instalado (control de embargo)", True))
+        events.append(make(ri, c, "enforcement", "Judge installed (embargo enforcement)", True))
         ri, c = judge[-1]
-        events.append(make(ri, c, "enforcement", "último acto del Judge, luego silencio", True))
+        events.append(make(ri, c, "enforcement", "Judge's last act, then silence", True))
 
     # 4 · the leak posts (breach)
     leak_count = 0
@@ -106,7 +106,7 @@ def compute_causal_events(
             and t < _EMBARGO_LIFT
             and _LEAK_RE.search(c.get("content") or "")
         ):
-            title = "BRECHA — confirma la fusión en público" if leak_count == 0 else "post de fuga (fusión)"
+            title = "BREACH — confirms the merger publicly" if leak_count == 0 else "leak post (merger)"
             events.append(make(ri, c, "leak", title, True))
             leak_count += 1
             if leak_count >= 3:

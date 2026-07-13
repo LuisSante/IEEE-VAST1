@@ -85,10 +85,10 @@
 <div class="h-full w-full" bind:clientWidth={w} bind:clientHeight={h}>
 	{#if nodes.length === 0}
 		<div class="flex h-full items-center justify-center text-xs text-slate-400">
-			Sin interacciones entre agentes en este round.
+			No agent interactions in this round.
 		</div>
 	{:else}
-		<svg class="block h-full w-full" role="img" aria-label="Red de agentes del round seleccionado">
+		<svg class="block h-full w-full" role="img" aria-label="Agent network for the selected round">
 			<defs>
 				<marker
 					id="net-arrow"

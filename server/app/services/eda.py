@@ -8,12 +8,20 @@ from app.services.dissonance import compute_dissonance
 from app.services.topics import compute_topics
 
 
-DATA_PATH = (
-    Path(__file__).resolve().parents[3] / "infra" / "MC1_final_00.json"
-)
+_INFRA_DIR = Path(__file__).resolve().parents[3] / "infra"
+
+# Single data source: the embeddings-enriched dataset (same data as
+# MC1_final_00.json + precomputed content/internal_state embeddings).
+# It is gitignored — generate it with: python experiments/add_embeddings.py
+DATA_PATH = _INFRA_DIR / "MC1_final_00_embeddings.json"
 
 
 def load_visualization_data() -> dict[str, Any]:
+    if not DATA_PATH.exists():
+        raise FileNotFoundError(
+            f"{DATA_PATH} not found. Generate it from the repo root with: "
+            "python experiments/add_embeddings.py"
+        )
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     rounds = data["rounds"]
 
