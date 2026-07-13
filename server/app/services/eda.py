@@ -3,6 +3,10 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from app.services.causal import compute_causal_events
+from app.services.dissonance import compute_dissonance
+from app.services.topics import compute_topics
+
 
 DATA_PATH = (
     Path(__file__).resolve().parents[3] / "infra" / "MC1_final_00.json"
@@ -119,10 +123,15 @@ def load_visualization_data() -> dict[str, Any]:
             }
         )
 
+    topics = compute_topics(rounds)
+
     return {
         "timestamps": timestamps,
         "agent_ids": agent_ids,
         "first_appearance": first_appearance,
         "timeline": timeline,
         "rounds": client_rounds,
+        "topics": topics,
+        "causal_events": compute_causal_events(rounds, topics),
+        "dissonance": compute_dissonance(rounds),
     }

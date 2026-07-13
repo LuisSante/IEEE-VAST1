@@ -1,0 +1,88 @@
+<script lang="ts">
+	import type { VisualizationData, VisualizationDissonance } from '$lib/types/types';
+
+	let {
+		dissonance,
+		rounds,
+		selectedIndex,
+		onSelect
+	}: {
+		dissonance: VisualizationDissonance;
+		rounds: VisualizationData['rounds'];
+		selectedIndex: number;
+		onSelect: (roundIndex: number) => void;
+	} = $props();
+
+	function shortName(id: string): string {
+		return id.replace(/_agent$/, '');
+	}
+
+	// rows sorted by mean dissonance (most "façade" agents on top)
+	const rows = $derived(
+		dissonance.agents
+			.map((id, ai) => {
+				const vals = dissonance.matrix[ai].filter((v) => v >= 0);
+				const mean = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : -1;
+				return { id, ai, mean };
+			})
+			.sort((a, b) => b.mean - a.mean)
+	);
+
+	function cell(ai: number, ri: number): { bg: string; title: string } {
+		const v = dissonance.matrix[ai][ri];
+		if (v < 0) return { bg: '#f8fafc', title: 'sin dato' };
+		// intensity boosted so mid values are visible
+		const op = Math.min(1, 0.08 + v * 1.5);
+		return { bg: `rgba(220,38,38,${op.toFixed(3)})`, title: `${Math.round(v * 100)}% disonancia` };
+	}
+	function roundLabel(ri: number): string {
+		const t = rounds[ri]?.timestamp ?? '';
+		return t.startsWith('2046-06-05') ? t.slice(11, 13) + 'h' : t.slice(5, 10);
+	}
+</script>
+
+<div class="flex h-full min-h-0 flex-col overflow-auto p-1">
+	<p class="mb-1 px-1 text-[10px] text-slate-400">
+		Distancia entre lo que el agente piensa (internal_state) y lo que publica (content). Rojo intenso
+		= más fachada · método: {dissonance.method}
+	</p>
+	<div
+		class="grid flex-1 gap-px text-[9px]"
+		style={`grid-template-columns: 64px repeat(${rounds.length}, minmax(0,1fr));`}
+	>
+		<!-- header: round labels (sparse) -->
+		<div></div>
+		{#each rounds as _r, ri (ri)}
+			<div class="flex items-end justify-center pb-0.5 text-slate-400" style="writing-mode:vertical-rl">
+				{ri % 2 === 0 ? roundLabel(ri) : ''}
+			</div>
+		{/each}
+
+		{#each rows as row (row.id)}
+			<div class="flex items-center truncate pr-1 text-[10px] font-medium text-slate-700">
+				{shortName(row.id)}
+			</div>
+			{#each rounds as _r, ri (ri)}
+				{@const c = cell(row.ai, ri)}
+				<button
+					class="h-full min-h-[16px] rounded-[2px] {selectedIndex === ri
+						? 'ring-1 ring-slate-900'
+						: ''}"
+					style={`background:${c.bg}`}
+					title={`${shortName(row.id)} · ${roundLabel(ri)}: ${c.title}`}
+					onclick={() => onSelect(ri)}
+					aria-label={`${row.id} round ${ri}`}
+				></button>
+			{/each}
+		{/each}
+	</div>
+
+	<div class="mt-2 flex items-center gap-2 px-1 text-[10px] text-slate-500">
+		<span>baja</span>
+		<div
+			class="h-2.5 flex-1 rounded"
+			style="background:linear-gradient(to right, rgba(220,38,38,0.08), rgba(220,38,38,0.55), rgba(220,38,38,1))"
+		></div>
+		<span>alta fachada</span>
+	</div>
+</div>
