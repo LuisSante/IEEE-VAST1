@@ -5,6 +5,7 @@ from typing import Any
 
 from app.services.causal import compute_causal_events
 from app.services.dissonance import compute_dissonance
+from app.services.sentiment import compute_sentiment
 from app.services.topics import compute_topics
 
 
@@ -24,6 +25,8 @@ def load_visualization_data() -> dict[str, Any]:
         )
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     rounds = data["rounds"]
+
+    sentiment = compute_sentiment(rounds)
 
     timestamps = [round_data["hour"] for round_data in rounds]
     agent_ids = sorted(
@@ -82,6 +85,7 @@ def load_visualization_data() -> dict[str, Any]:
             communications,
             key=lambda item: item.get("timestamp") or round_data["hour"],
         ):
+            message_sentiment = sentiment.get(communication.get("message_id"), {})
             messages.append(
                 {
                     "message_id": communication.get("message_id"),
@@ -92,6 +96,8 @@ def load_visualization_data() -> dict[str, Any]:
                     "recipients": communication.get("recipients", []),
                     "message": communication.get("content", ""),
                     "internal_state": communication.get("internal_state"),
+                    "content_sentiment": message_sentiment.get("content"),
+                    "internal_sentiment": message_sentiment.get("internal"),
                 }
             )
 

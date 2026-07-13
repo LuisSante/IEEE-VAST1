@@ -170,6 +170,10 @@ export interface VisualizationMessage {
 	recipients: string[];
 	message: string;
 	internal_state: Record<string, string | null> | null;
+	/** VADER sentence-averaged compound of the public content, [-1,1] or null */
+	content_sentiment: number | null;
+	/** VADER sentence-averaged compound of the internal_state, [-1,1] or null */
+	internal_sentiment: number | null;
 }
 
 export interface VisualizationParticipant {

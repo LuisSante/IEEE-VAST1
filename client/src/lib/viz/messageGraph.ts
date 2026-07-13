@@ -9,6 +9,8 @@ export interface MessageGraphNode {
 	timestamp: string;
 	isPublic: boolean;
 	linked: boolean;
+	contentSentiment: number | null;
+	internalSentiment: number | null;
 	x: number;
 	y: number;
 }
@@ -123,6 +125,8 @@ export function buildMessageGraph(
 			timestamp: ts,
 			isPublic: isPublicChannel(channel),
 			linked: false,
+			contentSentiment: m.content_sentiment ?? null,
+			internalSentiment: m.internal_sentiment ?? null,
 			x: xOf(ts),
 			y: laneOf.has(agent) ? laneY(laneIndex) : innerBottom
 		};

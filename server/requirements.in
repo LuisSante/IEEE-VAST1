@@ -5,3 +5,4 @@ networkx
 pandas
 scikit-learn
 numpy
+vaderSentiment

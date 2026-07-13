@@ -7,11 +7,13 @@
 	let {
 		message,
 		roundTimestamp,
-		colorByAgent
+		colorByAgent,
+		selected = false
 	}: {
 		message: VisualizationMessage;
 		roundTimestamp: string;
 		colorByAgent: Record<string, string>;
+		selected?: boolean;
 	} = $props();
 
 	const timestamp = $derived(message.timestamp || roundTimestamp);
@@ -28,9 +30,11 @@
 <Card.Root
 	class={cn(
 		'gap-0 rounded-lg border px-3 py-3 shadow-none',
-		highlighted
-			? 'border-orange-400 bg-orange-100 shadow-sm ring-1 ring-orange-200'
-			: 'border-slate-200 bg-white'
+		selected
+			? 'border-slate-900 bg-white ring-2 ring-slate-900'
+			: highlighted
+				? 'border-orange-400 bg-orange-100 shadow-sm ring-1 ring-orange-200'
+				: 'border-slate-200 bg-white'
 	)}
 >
 	<div class="mb-2 flex items-center gap-2 text-[13px]">

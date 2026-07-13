@@ -1,13 +1,13 @@
 <script lang="ts">
 	import type { VisualizationData } from '$lib/types/types';
-	import { CHANNEL_ORDER, isPublicChannel } from '$lib/constants';
-	import CrisisTimeline from '$lib/components/charts/CrisisTimeline.svelte';
+	import { CHANNEL_ORDER, buildAgentColorMap, isPublicChannel } from '$lib/constants';
 	import TopicRiver from '$lib/components/charts/TopicRiver.svelte';
 	import MessageGraph from '$lib/components/charts/MessageGraph.svelte';
 	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
 	import DissonanceHeatmap from '$lib/components/charts/DissonanceHeatmap.svelte';
 	import EnvironmentContextPanel from '$lib/components/EnvironmentContextPanel.svelte';
 	import TopicWordsPanel from '$lib/components/TopicWordsPanel.svelte';
+	import EvidencePanel from '$lib/components/EvidencePanel.svelte';
 	import ChannelMenu from '$lib/components/controls/ChannelMenu.svelte';
 
 	let { data }: { data: VisualizationData } = $props();
@@ -16,12 +16,14 @@
 	// the control panel (panel 1) filters by channel across panels 2·3·4.
 	let selectedRoundIndex = $state(0);
 	let selectedChannel = $state<string | null>(null);
+	let selectedMessageId = $state<string | null>(null);
 	let overviewMode = $state<'river' | 'graph'>('river');
 	let heatmapMode = $state<'aggregate' | 'round' | 'dissonance'>('aggregate');
 
 	const roundCount = $derived(data.rounds.length);
 	const agentCount = $derived(data.agent_ids.length);
 	const selectedRound = $derived(data.rounds[selectedRoundIndex]);
+	const colorByAgent = $derived(buildAgentColorMap(data.agent_ids));
 
 	const channelCatalog = $derived.by<{ internal: string[]; public: string[] }>(() => {
 		const present: string[] = [];
@@ -65,7 +67,7 @@
 </script>
 
 <div class="h-screen overflow-hidden bg-slate-100 p-2 text-slate-900">
-	<div class="grid h-full grid-rows-[34px_minmax(0,1fr)_168px] gap-2">
+	<div class="grid h-full grid-rows-[40px_minmax(0,1fr)_340px] gap-2">
 		<!-- top bar -->
 		<header
 			class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3"
@@ -81,9 +83,20 @@
 				/>
 				<h1 class="text-sm font-semibold">TenantThread · crisis escalation</h1>
 			</div>
-			<span class="text-xs text-slate-400">
-				round {selectedRoundIndex} · {selectedRound.timestamp} · {roundCount} rounds · {agentCount} agents
-			</span>
+			<div class="flex items-center gap-2">
+				<span class="hidden text-xs text-slate-400 sm:inline">{roundCount} rounds · {agentCount} agents</span>
+				<label class="flex items-center gap-1.5 text-xs text-slate-500">
+					<span class="font-medium">round</span>
+					<select
+						bind:value={selectedRoundIndex}
+						class="h-7 w-40 rounded-md border border-slate-300 bg-white px-2 py-0 text-[12px] leading-tight text-slate-900 shadow-sm outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400"
+					>
+						{#each data.rounds as round (round.index)}
+							<option value={round.index}>{`${round.index} · ${round.timestamp.slice(5, 16).replace('T', ' ')}`}</option>
+						{/each}
+					</select>
+				</label>
+			</div>
 		</header>
 
 		<!-- main area: control | overview | detail -->
@@ -134,7 +147,13 @@
 							onSelect={(index) => (selectedRoundIndex = index)}
 						/>
 					{:else}
-						<MessageGraph {data} selectedIndex={selectedRoundIndex} {selectedChannel} />
+						<MessageGraph
+							{data}
+							selectedIndex={selectedRoundIndex}
+							{selectedChannel}
+							{selectedMessageId}
+							onSelectMessage={(id) => (selectedMessageId = id)}
+						/>
 					{/if}
 				</div>
 			</section>
@@ -199,19 +218,15 @@
 			</div>
 		</div>
 
-		<!-- 5 · timeline band -->
+		<!-- 5 · messages of the selected round (channel-filtered, internal_state accordion) -->
 		<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 			<div class="border-b border-slate-200 px-3 py-2">
 				<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-					5 · Timeline — crisis escalation (master selector)
+					5 · Messages — round {selectedRoundIndex}{selectedChannel ? ` · ${selectedChannel}` : ''}
 				</h2>
 			</div>
 			<div class="min-h-0 flex-1 px-3 py-2">
-				<CrisisTimeline
-					{data}
-					selectedIndex={selectedRoundIndex}
-					onSelect={(index) => (selectedRoundIndex = index)}
-				/>
+				<EvidencePanel round={selectedRound} {colorByAgent} {selectedChannel} {selectedMessageId} />
 			</div>
 		</section>
 	</div>
