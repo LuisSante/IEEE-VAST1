@@ -1,5 +1,9 @@
 <script lang="ts">
-	import type { Question2Markers, VisualizationDissonance } from '$lib/types/types';
+	import type {
+		AgentRoundSelection,
+		Question2Markers,
+		VisualizationDissonance
+	} from '$lib/types/types';
 	import { buildTrajectory } from '$lib/viz/dissonanceTrajectory';
 
 	let {
@@ -8,19 +12,23 @@
 		markers,
 		focusAgent = 'legal_agent',
 		selection = null,
-		onSelectPoint
+		onSelectPoint,
+		onSelectAgent
 	}: {
 		dissonance: VisualizationDissonance;
 		hours: string[];
 		markers: Question2Markers;
-		/** highlighted agent (the embargo's gatekeeper by default). */
+		/** highlighted agent; drive it from the linked selection to refocus on click. */
 		focusAgent?: string;
-		selection?: { agent: string; round: number } | null;
+		selection?: AgentRoundSelection | null;
 		onSelectPoint: (agent: string, round: number) => void;
+		/** agent-only filter (legend chip / line click). */
+		onSelectAgent?: (agent: string) => void;
 	} = $props();
 
 	let w = $state(0);
 	let h = $state(0);
+	let hovered = $state<string | null>(null);
 
 	const traj = $derived(
 		buildTrajectory(dissonance.agents, dissonance.matrix, hours.length, w || 900, h || 300)
@@ -35,6 +43,10 @@
 		const t = hours[ri] ?? '';
 		return ri >= markers.crisis_start ? t.slice(11, 13) + 'h' : t.slice(5, 10);
 	}
+	function lineStroke(agent: string): string {
+		if (agent === focusAgent) return '#3b82f6';
+		return hovered === agent ? '#64748b' : '#cbd5e1';
+	}
 	function onKey(event: KeyboardEvent, agent: string, round: number): void {
 		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();
@@ -43,16 +55,22 @@
 	}
 </script>
 
-<div class="flex h-full min-h-0 flex-col">
-	<div class="flex flex-wrap gap-x-4 gap-y-1 px-1 pb-1 text-[10px] text-slate-500">
-		<span class="inline-flex items-center gap-1">
-			<span class="h-0.5 w-4 rounded" style="background:#3b82f6"></span>
-			<span class="font-semibold text-slate-700">{shortName(focusAgent)}</span>
-		</span>
-		<span class="inline-flex items-center gap-1">
-			<span class="h-0.5 w-4 rounded bg-slate-300"></span> other agents
-		</span>
-		<span class="inline-flex items-center gap-1">
+<div class="flex h-full min-h-0 flex-col px-1">
+	<!-- agent chips: click to focus the line and filter the evidence -->
+	<div class="flex flex-wrap items-center gap-1 px-1 pb-1 text-[10px]">
+		{#each dissonance.agents as agent (agent)}
+			<button
+				class="rounded-full border px-2 py-0.5 transition-colors {agent === focusAgent
+					? 'border-blue-600 bg-blue-600 font-semibold text-white'
+					: 'border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-400'}"
+				onmouseenter={() => (hovered = agent)}
+				onmouseleave={() => (hovered = null)}
+				onclick={() => onSelectAgent?.(agent)}
+			>
+				{shortName(agent)}
+			</button>
+		{/each}
+		<span class="ml-auto inline-flex items-center gap-1 text-slate-500">
 			<span class="h-0.5 w-4 rounded border-t border-dashed border-red-600"></span>
 			release 17:00
 		</span>
@@ -74,21 +92,41 @@
 					</text>
 				{/each}
 
+				<!-- axis titles -->
+				<text
+					transform="rotate(-90)"
+					x={-traj.innerHeight / 2}
+					y="-46"
+					text-anchor="middle"
+					font-size="9"
+					font-weight="600"
+					letter-spacing="0.05em"
+					fill="#94a3b8"
+				>
+					DISSONANCE (1 − COS)
+				</text>
+				<text
+					x={traj.innerWidth / 2}
+					y={traj.innerHeight + 30}
+					text-anchor="middle"
+					font-size="9"
+					font-weight="600"
+					letter-spacing="0.05em"
+					fill="#94a3b8"
+				>
+					ROUND (DAY · CRISIS-DAY HOUR)
+				</text>
+
 				<!-- crisis-day divider + release marker -->
 				<line
-					x1={traj.x(markers.crisis_start) - traj.x(0.5)}
+					x1={traj.x(markers.crisis_start) - (traj.colWidth + 1) / 2}
 					y1="0"
-					x2={traj.x(markers.crisis_start) - traj.x(0.5)}
+					x2={traj.x(markers.crisis_start) - (traj.colWidth + 1) / 2}
 					y2={traj.innerHeight}
 					stroke="#cbd5e1"
 					stroke-dasharray="2 3"
 				></line>
-				<text
-					x={traj.x(markers.crisis_start)}
-					y="-8"
-					font-size="8"
-					fill="#94a3b8"
-				>
+				<text x={traj.x(markers.crisis_start)} y="-8" font-size="8" fill="#94a3b8">
 					crisis day
 				</text>
 				<line
@@ -110,16 +148,17 @@
 					release 17:00
 				</text>
 
-				<!-- context lines first, focus on top -->
+				<!-- context lines first, focus on top; wide invisible strokes for clicking -->
 				{#each traj.lines.filter((l) => l.agent !== focusAgent) as l (l.agent)}
-					<path d={l.path} fill="none" stroke="#cbd5e1" stroke-width="1.4"></path>
+					<path d={l.path} fill="none" stroke={lineStroke(l.agent)} stroke-width="1.4"></path>
 				{/each}
 				{#if focusLine}
 					<path d={focusLine.path} fill="none" stroke="#3b82f6" stroke-width="2.4"></path>
 					{#if focusEnd}
 						<text
-							x={traj.x(focusEnd.round) + 6}
-							y={traj.y(focusEnd.value) + 3}
+							x={traj.x(focusEnd.round)}
+							y={traj.y(focusEnd.value) - 8}
+							text-anchor="end"
 							font-size="9"
 							font-weight="600"
 							fill="#3b82f6"
@@ -128,8 +167,23 @@
 						</text>
 					{/if}
 				{/if}
+				{#each traj.lines as l (l.agent)}
+					<path
+						d={l.path}
+						fill="none"
+						stroke="transparent"
+						stroke-width="10"
+						class="cursor-pointer"
+						aria-hidden="true"
+						onmouseenter={() => (hovered = l.agent)}
+						onmouseleave={() => (hovered = null)}
+						onclick={() => onSelectAgent?.(l.agent)}
+					>
+						<title>{shortName(l.agent)}</title>
+					</path>
+				{/each}
 
-				<!-- points (click → filter evidence) -->
+				<!-- points (click → filter evidence to that agent + round) -->
 				{#each traj.lines as l (l.agent)}
 					{#each l.points as p (p.round)}
 						{@const active = selection?.agent === l.agent && selection?.round === p.round}

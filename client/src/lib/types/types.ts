@@ -241,6 +241,13 @@ export interface VisualizationDissonance {
 	method: string;
 }
 
+/** Linked-view selection: an agent, optionally pinned to a round. */
+export interface AgentRoundSelection {
+	agent: string;
+	/** null = agent-only filter (e.g. picked from a legend chip). */
+	round: number | null;
+}
+
 /** Round indices splitting the timeline for the question2 view. */
 export interface Question2Markers {
 	/** first round of the crisis day (hourly rounds). */

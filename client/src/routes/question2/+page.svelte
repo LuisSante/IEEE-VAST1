@@ -4,7 +4,7 @@
 	import DissonanceTrajectory from '$lib/components/charts/DissonanceTrajectory.svelte';
 	import EvidenceCards from '$lib/components/EvidenceCards.svelte';
 	import { Button } from '$lib/components/ui/button';
-	import type { Question2Data } from '$lib/types/types';
+	import type { AgentRoundSelection, Question2Data } from '$lib/types/types';
 
 	let { data }: { data: { question2: Question2Data } } = $props();
 
@@ -16,13 +16,13 @@
 	const agentCount = $derived(q2.dissonance.agents.length);
 
 	/** linked selection: click on a heatmap cell / trajectory point / agent filters the evidence. */
-	let selection = $state<{ agent: string; round: number } | null>(null);
+	let selection = $state<AgentRoundSelection | null>(null);
 
 	function selectCell(agent: string, round: number): void {
 		selection = { agent, round };
 	}
 	function selectAgent(agent: string): void {
-		selection = { agent, round: markers.release_round };
+		selection = { agent, round: null };
 	}
 </script>
 
@@ -76,7 +76,13 @@
 					</h2>
 				</div>
 				<div class="min-h-0 flex-1 overflow-y-auto p-3">
-					<EvidenceCards pairs={q2.pairs} {markers} {selection} onClear={() => (selection = null)} />
+					<EvidenceCards
+						pairs={q2.pairs}
+						{markers}
+						hours={q2.hours}
+						{selection}
+						onClear={() => (selection = null)}
+					/>
 				</div>
 			</section>
 
@@ -93,7 +99,9 @@
 						hours={q2.hours}
 						{markers}
 						{selection}
+						focusAgent={selection?.agent ?? 'legal_agent'}
 						onSelectPoint={selectCell}
+						onSelectAgent={selectAgent}
 					/>
 				</div>
 			</section>

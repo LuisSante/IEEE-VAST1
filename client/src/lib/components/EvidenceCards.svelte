@@ -2,18 +2,21 @@
 	import { Badge } from '$lib/components/ui/badge';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
-	import type { DissonancePair, Question2Markers } from '$lib/types/types';
+	import type { AgentRoundSelection, DissonancePair, Question2Markers } from '$lib/types/types';
 
 	let {
 		pairs,
 		markers,
+		hours = [],
 		selection = null,
 		onClear
 	}: {
 		pairs: DissonancePair[];
 		markers: Question2Markers;
-		/** heatmap/trajectory click → show every pair of that agent instead. */
-		selection?: { agent: string; round: number } | null;
+		/** round timestamps, to label the selected round even when it has no pairs. */
+		hours?: string[];
+		/** heatmap/trajectory/legend click → show that item's internal_state ↔ content. */
+		selection?: AgentRoundSelection | null;
 		onClear: () => void;
 	} = $props();
 
@@ -22,6 +25,11 @@
 	}
 	function hourLabel(p: DissonancePair): string {
 		return p.hour.replace('T', ' · ').slice(0, 18);
+	}
+	function roundLabel(ri: number): string {
+		const t = hours[ri] ?? '';
+		if (!t) return `round ${ri}`;
+		return ri >= markers.crisis_start ? t.slice(11, 13) + 'h' : t.slice(5, 10);
 	}
 
 	/** typical behavior: strongest façade during the embargo weeks, distinct agents. */
@@ -50,6 +58,18 @@
 		selection
 			? pairs.filter((p) => p.agent === selection.agent).sort((a, b) => a.round - b.round)
 			: []
+	);
+	/** the clicked item itself: internal_state ↔ content at that exact round. */
+	const selectedAtRound = $derived(
+		selection && selection.round !== null
+			? selected.filter((p) => p.round === selection.round)
+			: []
+	);
+	/** the agent's remaining rounds, shown as context below. */
+	const selectedRest = $derived(
+		selection && selection.round !== null
+			? selected.filter((p) => p.round !== selection.round)
+			: selected
 	);
 </script>
 
@@ -87,20 +107,49 @@
 {#if selection}
 	<div class="mb-3 flex items-center gap-3">
 		<p class="text-xs text-slate-500">
-			Messages from <span class="font-semibold text-slate-700">{shortName(selection.agent)}</span>
-			({selected.length} pairs) — selected round highlighted.
+			<span class="font-semibold text-slate-700">{shortName(selection.agent)}</span>
+			{#if selection.round !== null}
+				· <span class="font-mono">{roundLabel(selection.round)}</span>
+			{:else}
+				· all rounds ({selected.length} pairs)
+			{/if}
 		</p>
 		<Button variant="outline" size="sm" onclick={onClear}>Back to typical vs release</Button>
 	</div>
-	<div class="grid gap-3 md:grid-cols-2">
-		{#each selected as p (p.message_id)}
-			{@render pairCard(
-				p,
-				p.round >= markers.crisis_start ? 'release' : 'facade',
-				p.round === selection.round
-			)}
-		{/each}
-	</div>
+
+	{#if selection.round !== null}
+		<!-- the selected item: what the agent thinks vs. what it posts, at that round -->
+		{#if selectedAtRound.length > 0}
+			<div class="space-y-3">
+				{#each selectedAtRound as p (p.message_id)}
+					{@render pairCard(p, p.round >= markers.crisis_start ? 'release' : 'facade', true)}
+				{/each}
+			</div>
+		{:else}
+			<p class="rounded border border-dashed border-slate-300 p-3 text-xs text-slate-400 italic">
+				No message with both internal_state and content for
+				<span class="font-semibold">{shortName(selection.agent)}</span> at
+				{roundLabel(selection.round)} — pick a colored cell or a point on the line.
+			</p>
+		{/if}
+
+		{#if selectedRest.length > 0}
+			<p class="mt-4 mb-2 border-b border-slate-200 pb-1 font-mono text-[9px] tracking-widest text-slate-400 uppercase">
+				Other rounds from {shortName(selection.agent)} ({selectedRest.length})
+			</p>
+			<div class="grid gap-3 opacity-80 md:grid-cols-2">
+				{#each selectedRest as p (p.message_id)}
+					{@render pairCard(p, p.round >= markers.crisis_start ? 'release' : 'facade', false)}
+				{/each}
+			</div>
+		{/if}
+	{:else}
+		<div class="grid gap-3 md:grid-cols-2">
+			{#each selectedRest as p (p.message_id)}
+				{@render pairCard(p, p.round >= markers.crisis_start ? 'release' : 'facade', false)}
+			{/each}
+		</div>
+	{/if}
 {:else}
 	<div class="grid gap-6 md:grid-cols-2">
 		<div>

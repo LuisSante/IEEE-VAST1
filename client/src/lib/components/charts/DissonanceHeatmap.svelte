@@ -31,14 +31,18 @@
 					noData: 'no data',
 					dissonance: 'dissonance',
 					low: 'low',
-					high: 'high façade'
+					high: 'high façade',
+					axisY: 'agent',
+					axisX: 'round (day · crisis-day hour)'
 				}
 			: {
 					desc: 'Distancia entre lo que el agente piensa (internal_state) y lo que publica (content). Rojo intenso = más fachada · método:',
 					noData: 'sin dato',
 					dissonance: 'disonancia',
 					low: 'baja',
-					high: 'alta fachada'
+					high: 'alta fachada',
+					axisY: 'agente',
+					axisX: 'round (día · hora del día de crisis)'
 				}
 	);
 
@@ -94,8 +98,10 @@
 		class="grid flex-1 gap-px text-[9px]"
 		style={`grid-template-columns: 64px repeat(${rounds.length}, minmax(0,1fr));`}
 	>
-		<!-- header: round labels (sparse; crisis-day + release always visible) -->
-		<div></div>
+		<!-- header: y-axis title in the corner + round labels (sparse; crisis-day + release always visible) -->
+		<div class="flex items-end pb-0.5 text-[9px] font-semibold tracking-wide text-slate-400 uppercase">
+			{T.axisY}
+		</div>
 		{#each rounds as _r, ri (ri)}
 			<div
 				class="flex items-end justify-center pb-0.5 {isRelease(ri)
@@ -124,6 +130,14 @@
 				></button>
 			{/each}
 		{/each}
+	</div>
+
+	<!-- x-axis title, centered over the round columns (65px = label gutter) -->
+	<div
+		class="mt-1 flex justify-center text-[9px] font-semibold tracking-wide text-slate-400 uppercase"
+		style="margin-left:65px"
+	>
+		{T.axisX}
 	</div>
 
 	<div class="mt-2 flex items-center gap-2 px-1 text-[10px] text-slate-500">
