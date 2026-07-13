@@ -3,6 +3,7 @@
 	import { CHANNEL_ORDER, isPublicChannel } from '$lib/constants';
 	import CrisisTimeline from '$lib/components/charts/CrisisTimeline.svelte';
 	import TopicRiver from '$lib/components/charts/TopicRiver.svelte';
+	import MessageGraph from '$lib/components/charts/MessageGraph.svelte';
 	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
 	import DissonanceHeatmap from '$lib/components/charts/DissonanceHeatmap.svelte';
 	import EnvironmentContextPanel from '$lib/components/EnvironmentContextPanel.svelte';
@@ -15,6 +16,7 @@
 	// the control panel (panel 1) filters by channel across panels 2·3·4.
 	let selectedRoundIndex = $state(0);
 	let selectedChannel = $state<string | null>(null);
+	let overviewMode = $state<'river' | 'graph'>('river');
 	let heatmapMode = $state<'aggregate' | 'round' | 'dissonance'>('aggregate');
 
 	const roundCount = $derived(data.rounds.length);
@@ -104,16 +106,36 @@
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-						2 · Overview — topic river · {channelLabel}
+						2 · Overview — {overviewMode === 'river'
+							? `topic river · ${channelLabel}`
+							: `reply graph · round ${selectedRoundIndex}`}
 					</h2>
+					<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[11px] font-medium">
+						<button
+							onclick={() => (overviewMode = 'river')}
+							class={`rounded px-2 py-0.5 ${overviewMode === 'river' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+						>
+							river
+						</button>
+						<button
+							onclick={() => (overviewMode = 'graph')}
+							class={`rounded px-2 py-0.5 ${overviewMode === 'graph' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+						>
+							graph
+						</button>
+					</div>
 				</div>
 				<div class="min-h-0 flex-1 p-1">
-					<TopicRiver
-						{data}
-						weights={activeWeights}
-						selectedIndex={selectedRoundIndex}
-						onSelect={(index) => (selectedRoundIndex = index)}
-					/>
+					{#if overviewMode === 'river'}
+						<TopicRiver
+							{data}
+							weights={activeWeights}
+							selectedIndex={selectedRoundIndex}
+							onSelect={(index) => (selectedRoundIndex = index)}
+						/>
+					{:else}
+						<MessageGraph {data} selectedIndex={selectedRoundIndex} {selectedChannel} />
+					{/if}
 				</div>
 			</section>
 
