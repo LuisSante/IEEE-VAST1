@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { VisualizationTopics } from '$lib/types/types';
-	import { topicColor, isLeakTopic } from '$lib/topicColors';
+	import { LEAK_COLOR, topicColor, isLeakTopic } from '$lib/topicColors';
 
 	let { topics }: { topics: VisualizationTopics } = $props();
 
@@ -27,9 +27,9 @@
 					<span class="h-2.5 w-2.5 shrink-0 rounded-sm" style={`background:${color}`}></span>
 					<span
 						class="truncate text-[11px] font-semibold"
-						style={`color:${isLeakTopic(topics.keywords[t]) ? '#dc2626' : '#334155'}`}
+						style={`color:${isLeakTopic(topics.keywords[t]) ? LEAK_COLOR : '#334155'}`}
 					>
-						{label}
+						T{t}: {label}
 					</span>
 				</div>
 				<div class="space-y-0.5 pl-1">

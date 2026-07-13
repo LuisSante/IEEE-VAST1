@@ -27,7 +27,8 @@
 		return (id || '').replace(/_agent$/, '');
 	}
 	function topicLabel(t: number): string {
-		return topics?.labels[t] ?? `T${t}`;
+		const label = topics?.labels[t];
+		return label ? `T${t}: ${label}` : `T${t}`;
 	}
 	function isSilence(e: CausalEvent): boolean {
 		return e.kind === 'enforcement' && /silence/.test(e.title);

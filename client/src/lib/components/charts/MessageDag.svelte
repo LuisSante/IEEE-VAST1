@@ -61,7 +61,7 @@
 		{#each data.topics?.labels ?? [] as label, t (t)}
 			<span class="inline-flex items-center gap-1 text-slate-500">
 				<span class="h-2 w-2 rounded-sm" style={`background:${topicColor(t, data.topics?.keywords[t])}`}
-				></span>{label}
+				></span>T{t}: {label}
 			</span>
 		{/each}
 	</div>

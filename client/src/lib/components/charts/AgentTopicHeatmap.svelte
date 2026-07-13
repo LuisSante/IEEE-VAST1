@@ -59,7 +59,7 @@
 				style={`color:${isLeak(t) ? '#dc2626' : '#64748b'}`}
 				title={topics.keywords[t]?.join(', ')}
 			>
-				{label}
+				T{t}: {label}
 			</div>
 		{/each}
 
@@ -72,7 +72,7 @@
 				<div
 					class="flex items-center justify-center rounded-sm py-1.5 tabular-nums"
 					style={`background:${c.bg};color:${c.text}`}
-					title={`${shortName(row.id)} · ${topics.labels[t]}: ${c.pct}%`}
+					title={`${shortName(row.id)} · T${t} ${topics.labels[t]}: ${c.pct}%`}
 				>
 					{c.pct > 3 ? c.pct + '%' : ''}
 				</div>

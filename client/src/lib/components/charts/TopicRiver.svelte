@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { VisualizationData } from '$lib/types/types';
 	import { buildTopicRiver } from '$lib/viz/topicRiver';
+	import { LEAK_COLOR, topicColor as sharedTopicColor, isLeakTopic as sharedIsLeak } from '$lib/topicColors';
 
 	let {
 		data,
@@ -15,9 +16,6 @@
 		weights?: number[][] | null;
 	} = $props();
 
-	// categorical palette; the merger/leak topic is forced red so it pops
-	const PALETTE = ['#3b82f6', '#14b8a6', '#f59e0b', '#a3a3a3', '#8b5cf6', '#ec4899', '#64748b'];
-
 	let w = $state(0);
 	let h = $state(0);
 
@@ -29,11 +27,10 @@
 	const breachIdx = $derived(data.rounds.findIndex((r) => r.timestamp === '2046-06-05T17:00:00'));
 
 	function isLeakTopic(i: number): boolean {
-		const kw = topics?.keywords[i]?.join(' ') || '';
-		return /merger|release|press/.test(kw);
+		return sharedIsLeak(topics?.keywords[i]);
 	}
 	function topicColor(i: number): string {
-		return isLeakTopic(i) ? '#dc2626' : PALETTE[i % PALETTE.length];
+		return sharedTopicColor(i, topics?.keywords[i]);
 	}
 
 	let hovered = $state<number | null>(null);
@@ -62,8 +59,8 @@
 					onmouseleave={() => (hovered = null)}
 				>
 					<span class="h-2 w-2 rounded-sm" style="background:{topicColor(i)}"></span>
-					<span class:font-semibold={isLeakTopic(i)} style="color:{isLeakTopic(i) ? '#dc2626' : '#475569'}"
-						>{label}</span
+					<span class:font-semibold={isLeakTopic(i)} style="color:{isLeakTopic(i) ? LEAK_COLOR : '#475569'}"
+						>T{i}: {label}</span
 					>
 				</button>
 			{/each}
