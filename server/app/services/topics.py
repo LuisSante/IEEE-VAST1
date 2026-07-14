@@ -26,6 +26,7 @@ _EXTRA_STOPWORDS = {
     "today", "week", "day", "thing", "things", "platform", "flex", "said", "say",
     "look", "looking", "got", "really", "time", "work", "working", "did", "does",
     "don", "ready", "new", "use", "using", "way", "yeah",
+    "pm", "am",  # clock markers — crisis day is dense in "5 PM / 6 PM", no semantic value
 }
 
 # Agent identifiers (ids / roles / labels / @mentions) — excluded so topics reflect
@@ -36,7 +37,7 @@ _AGENT_STOPWORDS = {
 }
 
 
-def compute_topics(rounds: list[dict[str, Any]], k: int = 7) -> dict[str, Any]:
+def compute_topics(rounds: list[dict[str, Any]], k: int = 5) -> dict[str, Any]:
     global _CACHE
     if _CACHE is not None:
         return _CACHE

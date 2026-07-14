@@ -5,7 +5,7 @@ from typing import Any
 
 from app.services.causal import compute_causal_events
 from app.services.dissonance import compute_dissonance
-from app.services.lexicon import compute_lexicon
+from app.services.lexicon import compute_lexicon, compute_message_shares
 from app.services.sentiment import compute_sentiment
 from app.services.topics import compute_topics
 
@@ -28,6 +28,9 @@ def load_visualization_data() -> dict[str, Any]:
     rounds = data["rounds"]
 
     sentiment = compute_sentiment(rounds)
+    # topics must be fit before the lexicon (message shares) can read the NMF model
+    topics = compute_topics(rounds)
+    message_shares = compute_message_shares(rounds)
 
     timestamps = [round_data["hour"] for round_data in rounds]
     agent_ids = sorted(
@@ -99,6 +102,7 @@ def load_visualization_data() -> dict[str, Any]:
                     "internal_state": communication.get("internal_state"),
                     "content_sentiment": message_sentiment.get("content"),
                     "internal_sentiment": message_sentiment.get("internal"),
+                    "crisis_share": message_shares.get(communication.get("message_id")),
                 }
             )
 
@@ -137,8 +141,6 @@ def load_visualization_data() -> dict[str, Any]:
                 "messages": messages,
             }
         )
-
-    topics = compute_topics(rounds)
 
     return {
         "timestamps": timestamps,

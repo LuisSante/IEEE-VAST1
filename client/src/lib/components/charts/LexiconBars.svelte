@@ -5,147 +5,186 @@
 	let {
 		data,
 		selectedIndex,
-		onSelect
+		onSelect,
+		selectedMessageId = null,
+		onSelectMessage
 	}: {
 		data: VisualizationData;
 		selectedIndex: number;
 		onSelect: (index: number) => void;
+		selectedMessageId?: string | null;
+		onSelectMessage?: (id: string) => void;
 	} = $props();
 
 	const NORMAL = '#2563eb'; // blue up = ordinary language (1 − share)
 	const CRISIS = '#0f172a'; // black down = crisis language (SCALE · share)
-	const MARGIN = { top: 16, right: 12, bottom: 22, left: 30 };
-	const SCALE_MAX = 10; // slider max — also fixes the down-axis so the slider visibly grows bars
+	const MARGIN = { top: 14, right: 12, bottom: 18, left: 28 };
+	const SCALE_MAX = 10;
 
-	let scaleValue = $state(5); // the SCALE the user experiments with
-	let cw = $state(0);
-	let ch = $state(0);
+	let scaleValue = $state(5);
+	// container sizes for the two stacked charts
+	let rw = $state(0), rh = $state(0);
+	let mw = $state(0), mh = $state(0);
 
-	const rows = $derived<VisualizationLexiconRound[]>(data.lexicon ?? []);
-	const width = $derived(Math.max(cw, 480));
-	const height = $derived(Math.max(ch, 240));
+	type Item = {
+		key: number;
+		share: number;
+		timestamp: string;
+		crisisDay: boolean;
+		id?: string;
+		agent?: string;
+	};
+
+	const rounds = $derived<VisualizationLexiconRound[]>(data.lexicon ?? []);
+	const roundItems = $derived<Item[]>(
+		rounds.map((r) => ({
+			key: r.index,
+			share: r.share,
+			timestamp: r.timestamp,
+			crisisDay: r.timestamp.startsWith('2046-06-05')
+		}))
+	);
+	const selectedRound = $derived(data.rounds[selectedIndex]);
+	const msgItems = $derived<Item[]>(
+		(selectedRound?.messages ?? [])
+			.filter((m) => m.crisis_share !== null)
+			.sort((a, b) => (a.timestamp ?? '').localeCompare(b.timestamp ?? ''))
+			.map((m, i) => ({
+				key: i,
+				share: m.crisis_share as number,
+				timestamp: m.timestamp ?? selectedRound.timestamp,
+				crisisDay: (selectedRound?.timestamp ?? '').startsWith('2046-06-05'),
+				id: m.message_id ?? undefined,
+				agent: m.agent_id ?? undefined
+			}))
+	);
 
 	const ELENA = '2046-05-29T09:00:00';
 	const BREACH = '2046-06-05T17:00:00';
-	const markers = $derived(
+	const roundMarkers = $derived(
 		[
-			{ hour: ELENA, label: '@Elena', kind: 'signal' as const },
-			{ hour: BREACH, label: 'breach 17:25', kind: 'breach' as const }
+			{ hour: ELENA, label: '@Elena' },
+			{ hour: BREACH, label: 'breach' }
 		]
-			.map((m) => ({ ...m, index: rows.findIndex((r) => r.timestamp === m.hour) }))
+			.map((m) => ({ ...m, index: rounds.findIndex((r) => r.timestamp === m.hour) }))
 			.filter((m) => m.index >= 0)
 	);
 
-	const scales = $derived.by(() => {
-		const iw = Math.max(0, width - MARGIN.left - MARGIN.right);
-		const ih = Math.max(0, height - MARGIN.top - MARGIN.bottom);
-		const zero = ih * 0.4; // more room below for the crisis half
-		const upH = zero;
-		const downH = ih - zero;
+	function scalesFor(items: Item[], w: number, h: number) {
+		const iw = Math.max(0, (w || 480) - MARGIN.left - MARGIN.right);
+		const ih = Math.max(0, (h || 150) - MARGIN.top - MARGIN.bottom);
+		const zero = ih * 0.42;
 		const x = scaleBand<number>()
-			.domain(rows.map((r) => r.index))
+			.domain(items.map((it) => it.key))
 			.range([0, iw])
 			.padding(0.22);
-		const maxShare = Math.max(0.001, ...rows.map((r) => r.share));
-		// down axis fixed to the SCALE_MAX reference so raising the slider fills it
-		const downMax = SCALE_MAX * maxShare;
-		return { x, iw, ih, zero, upH, downH, downMax };
-	});
-
-	function label(r: VisualizationLexiconRound): string {
-		return r.timestamp.startsWith('2046-06-05')
-			? r.timestamp.slice(11, 13) + 'h'
-			: r.timestamp.slice(5, 10);
+		const maxShare = Math.max(0.001, ...items.map((it) => it.share));
+		return { x, iw, ih, zero, upH: zero, downH: ih - zero, downMax: SCALE_MAX * maxShare };
 	}
-	function onKey(e: KeyboardEvent, i: number) {
-		if (e.key === 'Enter' || e.key === ' ') {
-			e.preventDefault();
-			onSelect(i);
-		}
+	function shortName(id: string | undefined): string {
+		return (id ?? '').replace(/_agent$/, '');
 	}
 </script>
 
-<div class="flex h-full min-h-0 flex-col">
-	<div class="flex items-center justify-between gap-4 px-1 pb-1 text-[11px] text-slate-500">
-		<div class="flex items-center gap-4">
+<div class="flex h-full min-h-0 flex-col gap-1">
+	<!-- shared legend + SCALE slider -->
+	<div class="flex items-center justify-between gap-4 px-1 text-[11px] text-slate-500">
+		<div class="flex items-center gap-3">
 			<span class="inline-flex items-center gap-1">
-				<span class="h-2 w-2 rounded-sm" style="background:{NORMAL}"></span>
-				normal ↑ (1 − share)
+				<span class="h-2 w-2 rounded-sm" style="background:{NORMAL}"></span>normal ↑
 			</span>
 			<span class="inline-flex items-center gap-1">
-				<span class="h-2 w-2 rounded-sm" style="background:{CRISIS}"></span>
-				crisis ↓ (SCALE · share)
+				<span class="h-2 w-2 rounded-sm" style="background:{CRISIS}"></span>crisis ↓ (SCALE · share)
 			</span>
 		</div>
 		<label class="flex items-center gap-1.5">
 			<span class="font-medium">SCALE</span>
-			<input type="range" min="1" max={SCALE_MAX} step="0.5" bind:value={scaleValue} class="w-28" />
+			<input type="range" min="1" max={SCALE_MAX} step="0.5" bind:value={scaleValue} class="w-24" />
 			<span class="w-6 tabular-nums">{scaleValue}</span>
 		</label>
 	</div>
 
-	<div class="min-h-0 flex-1" bind:clientWidth={cw} bind:clientHeight={ch}>
-		{#if rows.length === 0}
-			<div class="flex h-full items-center justify-center text-xs text-slate-400">
-				No lexicon data — is the NMF topic model available?
-			</div>
-		{:else}
-			<svg
-				class="block h-full w-full"
-				role="img"
-				aria-label="Crisis lexicon intensity per round: normal language up, crisis vocabulary down"
-				viewBox={`0 0 ${width} ${height}`}
-			>
-				<g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
-					<!-- crisis-day shade -->
-					{#each rows.filter((r) => r.timestamp.startsWith('2046-06-05')) as r (r.index)}
-						<rect x={scales.x(r.index)} y="0" width={scales.x.bandwidth()} height={scales.ih}
-							fill="#dc2626" opacity="0.05"></rect>
-					{/each}
+	{#snippet chart(items: Item[], w: number, h: number, kind: 'rounds' | 'messages')}
+		{@const s = scalesFor(items, w, h)}
+		<svg class="block h-full w-full" viewBox={`0 0 ${w || 480} ${h || 150}`} role="img"
+			aria-label={kind === 'rounds' ? 'Crisis lexicon per round' : 'Crisis lexicon per message'}>
+			<g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
+				{#each items.filter((it) => it.crisisDay) as it (it.key)}
+					<rect x={s.x(it.key)} y="0" width={s.x.bandwidth()} height={s.ih} fill="#dc2626"
+						opacity="0.05"></rect>
+				{/each}
+				<line x1="0" y1={s.zero} x2={s.iw} y2={s.zero} stroke="#94a3b8" stroke-width="1"></line>
 
-					<!-- zero baseline -->
-					<line x1="0" y1={scales.zero} x2={scales.iw} y2={scales.zero} stroke="#94a3b8"
-						stroke-width="1"></line>
-
-					<!-- diverging bars -->
-					{#each rows as r (r.index)}
-						{@const bx = scales.x(r.index) ?? 0}
-						{@const bw = scales.x.bandwidth()}
-						{@const up = (1 - r.share) * scales.upH}
-						{@const down = Math.min(1, (scaleValue * r.share) / scales.downMax) * scales.downH}
-						<g class="cursor-pointer" role="button" tabindex="0"
-							aria-label={`round ${r.index}, share ${r.share}`}
-							onclick={() => onSelect(r.index)} onkeydown={(e) => onKey(e, r.index)}>
-							{#if selectedIndex === r.index}
-								<rect x={bx - 2} y="-2" width={bw + 4} height={scales.ih + 4} fill="none"
-									stroke="#0f172a" stroke-width="1.5" rx="2"></rect>
-							{/if}
-							<rect x={bx} y={scales.zero - up} width={bw} height={up} fill={NORMAL} rx="1"></rect>
-							<rect x={bx} y={scales.zero} width={bw} height={down} fill={CRISIS} rx="1"></rect>
-							<title>round {r.index} · {r.timestamp}
-								share {r.share} · crisis score {(scaleValue * r.share).toFixed(2)}</title>
-						</g>
-					{/each}
-
-					<!-- markers -->
-					{#each markers as m (m.label)}
-						{@const mx = (scales.x(m.index) ?? 0) + scales.x.bandwidth() / 2}
-						<line x1={mx} y1="-6" x2={mx} y2={scales.ih}
-							stroke={m.kind === 'breach' ? '#dc2626' : '#94a3b8'} stroke-width="1"
-							stroke-dasharray="2 2" opacity="0.7"></line>
-						<text x={mx} y="-8" text-anchor="middle" font-size="8.5"
-							fill={m.kind === 'breach' ? '#dc2626' : '#64748b'} font-weight="500">{m.label}</text>
-					{/each}
-
-					<!-- x labels -->
-					{#each rows as r (r.index)}
-						{#if !r.timestamp.startsWith('2046-06-05') || r.index % 2 === 0}
-							<text x={(scales.x(r.index) ?? 0) + scales.x.bandwidth() / 2} y={scales.ih + 14}
-								text-anchor="middle" font-size="8.5" fill="#94a3b8">{label(r)}</text>
+				{#each items as it (it.key)}
+					{@const bx = s.x(it.key) ?? 0}
+					{@const bw = s.x.bandwidth()}
+					{@const up = (1 - it.share) * s.upH}
+					{@const down = Math.min(1, (scaleValue * it.share) / s.downMax) * s.downH}
+					{@const sel = kind === 'rounds' ? it.key === selectedIndex : it.id === selectedMessageId}
+					<g class="cursor-pointer" role="button" tabindex="0"
+						aria-label={kind === 'rounds'
+							? `round ${it.key}`
+							: `${shortName(it.agent)} ${it.timestamp.slice(11, 16)}`}
+						onclick={() => (kind === 'rounds' ? onSelect(it.key) : it.id && onSelectMessage?.(it.id))}
+						onkeydown={(e) => e.key === 'Enter' && (kind === 'rounds' ? onSelect(it.key) : it.id && onSelectMessage?.(it.id))}>
+						{#if sel}
+							<rect x={bx - 2} y="-2" width={bw + 4} height={s.ih + 4} fill="none" stroke="#0f172a"
+								stroke-width="1.5" rx="2"></rect>
 						{/if}
+						<rect x={bx} y={s.zero - up} width={bw} height={up} fill={NORMAL} rx="1"></rect>
+						<rect x={bx} y={s.zero} width={bw} height={down} fill={CRISIS} rx="1"></rect>
+						<title>{kind === 'rounds'
+								? `round ${it.key} · ${it.timestamp}`
+								: `${shortName(it.agent)} · ${it.timestamp.slice(11, 16)}`}
+							share {it.share} · crisis {(scaleValue * it.share).toFixed(2)}</title>
+					</g>
+				{/each}
+
+				{#if kind === 'rounds'}
+					{#each roundMarkers as m (m.label)}
+						{@const mx = (s.x(m.index) ?? 0) + s.x.bandwidth() / 2}
+						<line x1={mx} y1="-4" x2={mx} y2={s.ih} stroke="#dc2626" stroke-width="1"
+							stroke-dasharray="2 2" opacity="0.6"></line>
+						<text x={mx} y="-6" text-anchor="middle" font-size="8" fill="#dc2626">{m.label}</text>
 					{/each}
-				</g>
-			</svg>
+				{/if}
+
+				{#each items as it, i (it.key)}
+					{#if i % 2 === 0}
+						<text x={(s.x(it.key) ?? 0) + s.x.bandwidth() / 2} y={s.ih + 12} text-anchor="middle"
+							font-size="8" fill="#94a3b8">
+							{kind === 'messages'
+								? it.timestamp.slice(11, 16)
+								: it.crisisDay
+									? it.timestamp.slice(11, 13) + 'h'
+									: it.timestamp.slice(5, 10)}
+						</text>
+					{/if}
+				{/each}
+			</g>
+		</svg>
+	{/snippet}
+
+	<!-- top: per-round bars -->
+	<div class="min-h-0 flex-1" bind:clientWidth={rw} bind:clientHeight={rh}>
+		{#if roundItems.length}
+			{@render chart(roundItems, rw, rh, 'rounds')}
+		{/if}
+	</div>
+
+	<!-- divider label -->
+	<div class="px-1 text-[10px] font-medium text-slate-500">
+		round {selectedIndex} · {msgItems.length} messages ↓
+	</div>
+
+	<!-- bottom: per-message bars of the selected round -->
+	<div class="min-h-0 flex-1" bind:clientWidth={mw} bind:clientHeight={mh}>
+		{#if msgItems.length}
+			{@render chart(msgItems, mw, mh, 'messages')}
+		{:else}
+			<div class="flex h-full items-center justify-center text-[11px] text-slate-400">
+				No substantial messages in this round.
+			</div>
 		{/if}
 	</div>
 </div>

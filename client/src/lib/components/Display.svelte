@@ -5,6 +5,7 @@
 	import LexiconBars from '$lib/components/charts/LexiconBars.svelte';
 	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
 	import DissonanceHeatmap from '$lib/components/charts/DissonanceHeatmap.svelte';
+	import AgentThemeHeatmap from '$lib/components/charts/AgentThemeHeatmap.svelte';
 	import EnvironmentContextPanel from '$lib/components/EnvironmentContextPanel.svelte';
 	import TopicWordsPanel from '$lib/components/TopicWordsPanel.svelte';
 	import EvidencePanel from '$lib/components/EvidencePanel.svelte';
@@ -18,7 +19,7 @@
 	let selectedChannel = $state<string | null>(null);
 	let selectedMessageId = $state<string | null>(null);
 	let overviewMode = $state<'river' | 'lexicon'>('river');
-	let heatmapMode = $state<'aggregate' | 'round' | 'dissonance'>('aggregate');
+	let heatmapMode = $state<'aggregate' | 'round' | 'dissonance' | 'theme'>('aggregate');
 
 	const roundCount = $derived(data.rounds.length);
 	const agentCount = $derived(data.agent_ids.length);
@@ -67,7 +68,7 @@
 </script>
 
 <div class="h-screen overflow-hidden bg-slate-100 p-2 text-slate-900">
-	<div class="grid h-full grid-rows-[40px_minmax(0,1fr)_340px] gap-2">
+	<div class="grid h-full grid-rows-[40px_minmax(0,1fr)] gap-2">
 		<!-- top bar -->
 		<header
 			class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3"
@@ -99,8 +100,10 @@
 			</div>
 		</header>
 
-		<!-- main area: overview (river + keywords / lexicon) | detail -->
+		<!-- main area: [Topics + Messages] | [Context + Influence] -->
 		<div class="grid min-h-0 grid-cols-[minmax(0,1fr)_500px] gap-2">
+			<!-- left column: overview (top) + messages (bottom) -->
+			<div class="grid min-h-0 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
 			<!-- 1 · overview: topic river (with keywords) or crisis lexicon -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
@@ -147,12 +150,27 @@
 							{data}
 							selectedIndex={selectedRoundIndex}
 							onSelect={(index) => (selectedRoundIndex = index)}
+							{selectedMessageId}
+							onSelectMessage={(id) => (selectedMessageId = id)}
 						/>
 					{/if}
 				</div>
 			</section>
 
-			<!-- detail column: channel flow + evidence -->
+			<!-- 4 · messages of the selected round (channel-filtered, internal_state accordion) -->
+			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+				<div class="border-b border-slate-200 px-3 py-2">
+					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+						4 · Messages — round {selectedRoundIndex}{selectedChannel ? ` · ${selectedChannel}` : ''}
+					</h2>
+				</div>
+				<div class="min-h-0 flex-1 px-3 py-2">
+					<EvidencePanel round={selectedRound} {colorByAgent} {selectedChannel} {selectedMessageId} />
+				</div>
+			</section>
+			</div>
+
+			<!-- right column: context + influence, 50/50 full height -->
 			<div class="grid min-h-0 grid-rows-2 gap-2">
 				<!-- 3 · channel flow -->
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
@@ -172,7 +190,9 @@
 						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
 							3 · {heatmapMode === 'dissonance'
 								? 'Dissonance agent × round'
-								: `Influence · ${heatmapMode === 'round' ? `round ${selectedRoundIndex}` : channelLabel}`}
+								: heatmapMode === 'theme'
+									? 'Dominant topic · agent × round'
+									: `Influence · ${heatmapMode === 'round' ? `round ${selectedRoundIndex}` : channelLabel}`}
 						</h2>
 						<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[10px] font-medium">
 							<button
@@ -193,6 +213,12 @@
 							>
 								dissonance
 							</button>
+							<button
+								onclick={() => (heatmapMode = 'theme')}
+								class={`rounded px-1.5 py-0.5 ${heatmapMode === 'theme' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+							>
+								theme
+							</button>
 						</div>
 					</div>
 					<div class="min-h-0 flex-1 p-2">
@@ -204,6 +230,14 @@
 								onSelect={(index) => (selectedRoundIndex = index)}
 								lang="en"
 							/>
+						{:else if heatmapMode === 'theme' && data.topics}
+							<AgentThemeHeatmap
+								rounds={data.rounds}
+								agents={data.agent_ids}
+								topics={data.topics}
+								selectedIndex={selectedRoundIndex}
+								onSelect={(index) => (selectedRoundIndex = index)}
+							/>
 						{:else if data.topics}
 							<AgentTopicHeatmap topics={data.topics} influence={heatmapInfluence} />
 						{/if}
@@ -211,17 +245,5 @@
 				</section>
 			</div>
 		</div>
-
-		<!-- 5 · messages of the selected round (channel-filtered, internal_state accordion) -->
-		<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-			<div class="border-b border-slate-200 px-3 py-2">
-				<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-					4 · Messages — round {selectedRoundIndex}{selectedChannel ? ` · ${selectedChannel}` : ''}
-				</h2>
-			</div>
-			<div class="min-h-0 flex-1 px-3 py-2">
-				<EvidencePanel round={selectedRound} {colorByAgent} {selectedChannel} {selectedMessageId} />
-			</div>
-		</section>
 	</div>
 </div>

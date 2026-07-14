@@ -26,6 +26,8 @@ export interface VisualizationMessage {
 	content_sentiment: number | null;
 	/** VADER sentence-averaged compound of the internal_state, [-1,1] or null */
 	internal_sentiment: number | null;
+	/** mean crisis_share over the message's tokens, ∈ [0,1] (null if ≤5 tokens) */
+	crisis_share: number | null;
 }
 
 export interface VisualizationParticipant {

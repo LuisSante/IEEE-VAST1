@@ -1,17 +1,28 @@
-| Tema | Color | Keywords | Qué es en realidad | Cuándo domina |
-|---|---|---|---|---|
-| **T3** `resident · proptech` | 🟠 naranja | resident, property, product, analytics, data | **El negocio basal** — hablar del producto, operación normal | Todo el pre-crisis (la banda naranja gigante del river) |
-| **T6** `risk · board` | ⚪ gris | risk, board, language, ag, regulatory | **El framing de riesgo** — resumen para el directorio, inquiries de los AG | Pre-crisis (rondas 0–12), muere el día de la crisis |
-| **T2** `release · personal` | 🔴 **rojo** | release, press, post, **merger, civicloom** | **LA FUGA** — press release, posts personales, el merger | Blip el 28–29 may (@Elena) → explota 16–17h (73%/59%) justo en el marcador "breach" |
-| **T5** `pm · denial` | 🩷 rosa | pm, denial, **residentiq**, counsel, strategic | **La crisis señuelo** — el desmentido de ResidentIQ, "strategic alternatives" | 11h (77%), la banda rosa del mediodía |
-| **T1** `access · audit` | 🟢 verde | access, audit, role, independent, controls | **Las reformas de gobernanza** — auditoría independiente, RBAC | 9–10h del día de crisis (la respuesta al exposé) |
-| **T0** `pinnacle · minutes` | 🔵 azul | pinnacle, minutes, hr, **kowalski** | **El incendio operativo** — la deserción de Pinnacle, deadlines, la reportera Kowalski | 12h (57%), la banda azul de la tarde |
-| **T4** `tenantrights · org` | 🟤 marrón | tenantrights, org, overnight, horizon | **La batalla del aftermath** — el framing contra @TenantRights_Org, monitoreo nocturno | 18h (55%), el cierre |
+| Topic | Rol | ¿Crisis? | Por qué |
+|---|---|---|---|
+| **T0** pm·denial | señuelo | **SÍ** | El desmentido de ResidentIQ (denial, residentiq, kowalski, counsel) — pelea del día de crisis |
+| **T1** audit·access | gobernanza | **NO** | "audit/access/controls" es vocabulario genérico de gobernanza; aparece también en revisiones normales pre-crisis |
+| **T2** post·release | fuga | **SÍ** | La fuga — merger, civicloom, personal posts, press release |
+| **T3** resident·product | negocio | **NO** | El producto/negocio normal — la línea base |
+| **T4** tenantrights·org | aftermath | **SÍ** | El ataque de activistas + deserción de clientes (horizon) |
 
-## La lectura forense que habilitan
+**Crisis = T0, T2, T4. Normal = T1, T3.**
 
-1. **El river cuenta la historia solo**: basal (naranja/T3) → pánico regulatorio (gris/T6) → respuesta de gobernanza (verde/T1) → señuelo ResidentIQ (rosa/T5) → incendio de clientes (azul/T0) → **fuga (rojo/T2) exactamente en la línea "breach"** → aftermath (marrón/T4). Es el argumento de "colapso por fases" en una imagen.
+## La buena noticia: **el backend no necesita cambios**
+La detección en `lexicon.py` es **por keywords**, no por índice fijo. Verifico que `_crisis_topic_indices` ya devuelve los correctos con K=5:
 
-2. **T2 y T5 separados es el hallazgo clave**: el modelo distingue la *historia falsa* de la *fuga real*. Que la banda rosa (señuelo) consuma el mediodía mientras la roja (fuga) crece por debajo es la evidencia visual de que el equipo gastó las horas críticas en el incendio equivocado — y el rojo reservado exclusivamente para la fuga hace que ese contraste sea inconfundible.
+Confirmado — **`_crisis_topic_indices` ya devuelve `[0, 2, 4]`** exactamente los correctos, y **no hay que tocar el backend**:
 
-3. **El heatmap confirma los actores**: legal domina casi todos los temas (el protagonista transversal), pero `release · personal` es de legal (36%) + social_media (32%) — los ejecutores de la brecha — y `tenantrights · org` es de social_media (53%) — la guerra de sentiment del final.
+- **T0 CRISIS** ← matchea `denial`, `residentiq` (señuelo)
+- **T1 normal** ← ningún marker (gobernanza)
+- **T2 CRISIS** ← matchea `release`, `civicloom`, `merger` (fuga)
+- **T3 normal** ← ningún marker (negocio)
+- **T4 CRISIS** ← matchea `tenantrights` (aftermath)
+
+## Por qué no necesita cambios
+La detección es **por keywords** (`_CRISIS_MARKERS` en [lexicon.py](server/app/services/lexicon.py)): revisa las top-8 palabras de cada topic y lo marca crisis si contiene alguna palabra semilla (`merger, civicloom, release, harborcrest, residentedge, tenantrights, denial, residentiq`). Como esas palabras cayeron en T0/T2/T4 con K=5, el sistema los agarra solo. Es robusto justamente para esto: cambiaste K de 7 a 5 y la detección se ajustó sola.
+
+## Lo único que sí debes hacer
+**Reiniciar el uvicorn** para que recompute con K=5 (los servicios cachean en memoria). Cuando lo levantes, el `lexicon` ya usará `[0,2,4]`.
+
+Así que: crisis = **T0, T2, T4**; normal = **T1, T3**; y el backend lo detecta automáticamente. Todo consistente.
