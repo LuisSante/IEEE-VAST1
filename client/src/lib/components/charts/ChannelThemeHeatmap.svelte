@@ -67,7 +67,6 @@
 				T{t}
 			</span>
 		{/each}
-		<span class="text-slate-400">· cell = channel's dominant topic that round</span>
 	</div>
 
 	<div

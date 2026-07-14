@@ -16,9 +16,6 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col overflow-auto pr-1">
-	<p class="mb-2 px-1 text-[10px] text-slate-400">
-		Each topic = weights over all words. Shown here: the highest-weighted ones.
-	</p>
 	<div class="space-y-3">
 		{#each topics.labels as label, t (t)}
 			{@const color = topicColor(t, topics.keywords[t])}
