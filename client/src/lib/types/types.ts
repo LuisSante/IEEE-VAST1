@@ -291,6 +291,12 @@ export interface Question2Data {
 	channels: ChannelUsage[];
 }
 
+export interface VisualizationLexiconRound {
+	index: number;
+	timestamp: string;
+	share: number;
+}
+
 export interface VisualizationData {
 	timestamps: string[];
 	agent_ids: string[];
@@ -300,4 +306,5 @@ export interface VisualizationData {
 	topics?: VisualizationTopics;
 	causal_events?: CausalEvent[];
 	dissonance?: VisualizationDissonance;
+	lexicon?: VisualizationLexiconRound[];
 }

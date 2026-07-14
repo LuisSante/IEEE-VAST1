@@ -2,7 +2,7 @@
 	import type { VisualizationData } from '$lib/types/types';
 	import { CHANNEL_ORDER, buildAgentColorMap, isPublicChannel } from '$lib/constants';
 	import TopicRiver from '$lib/components/charts/TopicRiver.svelte';
-	import MessageGraph from '$lib/components/charts/MessageGraph.svelte';
+	import LexiconBars from '$lib/components/charts/LexiconBars.svelte';
 	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
 	import DissonanceHeatmap from '$lib/components/charts/DissonanceHeatmap.svelte';
 	import EnvironmentContextPanel from '$lib/components/EnvironmentContextPanel.svelte';
@@ -17,7 +17,7 @@
 	let selectedRoundIndex = $state(0);
 	let selectedChannel = $state<string | null>(null);
 	let selectedMessageId = $state<string | null>(null);
-	let overviewMode = $state<'river' | 'graph'>('river');
+	let overviewMode = $state<'river' | 'lexicon'>('river');
 	let heatmapMode = $state<'aggregate' | 'round' | 'dissonance'>('aggregate');
 
 	const roundCount = $derived(data.rounds.length);
@@ -99,29 +99,15 @@
 			</div>
 		</header>
 
-		<!-- main area: control | overview | detail -->
-		<div class="grid min-h-0 grid-cols-[210px_minmax(0,1fr)_500px] gap-2">
-			<!-- 1 · latent factors (top words) -->
-			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="border-b border-slate-200 px-3 py-2">
-					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-						1 · Latent factors
-					</h2>
-				</div>
-				<div class="min-h-0 flex-1 p-2">
-					{#if data.topics}
-						<TopicWordsPanel topics={data.topics} />
-					{/if}
-				</div>
-			</section>
-
-			<!-- 2 · overview -->
+		<!-- main area: overview (river + keywords / lexicon) | detail -->
+		<div class="grid min-h-0 grid-cols-[minmax(0,1fr)_500px] gap-2">
+			<!-- 1 · overview: topic river (with keywords) or crisis lexicon -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-						2 · Overview — {overviewMode === 'river'
-							? `topic river · ${channelLabel}`
-							: `reply graph · round ${selectedRoundIndex}`}
+						1 · Topics — {overviewMode === 'river'
+							? `river + keywords · ${channelLabel}`
+							: 'crisis lexicon — normal vs. crisis language'}
 					</h2>
 					<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[11px] font-medium">
 						<button
@@ -131,28 +117,36 @@
 							river
 						</button>
 						<button
-							onclick={() => (overviewMode = 'graph')}
-							class={`rounded px-2 py-0.5 ${overviewMode === 'graph' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+							onclick={() => (overviewMode = 'lexicon')}
+							class={`rounded px-2 py-0.5 ${overviewMode === 'lexicon' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
 						>
-							graph
+							lexicon
 						</button>
 					</div>
 				</div>
 				<div class="min-h-0 flex-1 p-1">
 					{#if overviewMode === 'river'}
-						<TopicRiver
+						<div class="flex h-full min-h-0">
+							<!-- keywords only make sense alongside the river -->
+							<div class="w-52 shrink-0 overflow-auto border-r border-slate-200 pr-1">
+								{#if data.topics}
+									<TopicWordsPanel topics={data.topics} />
+								{/if}
+							</div>
+							<div class="min-h-0 flex-1 pl-1">
+								<TopicRiver
+									{data}
+									weights={activeWeights}
+									selectedIndex={selectedRoundIndex}
+									onSelect={(index) => (selectedRoundIndex = index)}
+								/>
+							</div>
+						</div>
+					{:else}
+						<LexiconBars
 							{data}
-							weights={activeWeights}
 							selectedIndex={selectedRoundIndex}
 							onSelect={(index) => (selectedRoundIndex = index)}
-						/>
-					{:else}
-						<MessageGraph
-							{data}
-							selectedIndex={selectedRoundIndex}
-							{selectedChannel}
-							{selectedMessageId}
-							onSelectMessage={(id) => (selectedMessageId = id)}
 						/>
 					{/if}
 				</div>
@@ -164,7 +158,7 @@
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="border-b border-slate-200 px-3 py-2">
 						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-							3 · Context (environment)
+							2 · Context (environment)
 						</h2>
 					</div>
 					<div class="min-h-0 flex-1 p-3">
@@ -176,7 +170,7 @@
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-							4 · {heatmapMode === 'dissonance'
+							3 · {heatmapMode === 'dissonance'
 								? 'Dissonance agent × round'
 								: `Influence · ${heatmapMode === 'round' ? `round ${selectedRoundIndex}` : channelLabel}`}
 						</h2>
@@ -222,7 +216,7 @@
 		<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 			<div class="border-b border-slate-200 px-3 py-2">
 				<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-					5 · Messages — round {selectedRoundIndex}{selectedChannel ? ` · ${selectedChannel}` : ''}
+					4 · Messages — round {selectedRoundIndex}{selectedChannel ? ` · ${selectedChannel}` : ''}
 				</h2>
 			</div>
 			<div class="min-h-0 flex-1 px-3 py-2">
