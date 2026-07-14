@@ -26,7 +26,9 @@ _EXTRA_STOPWORDS = {
     "today", "week", "day", "thing", "things", "platform", "flex", "said", "say",
     "look", "looking", "got", "really", "time", "work", "working", "did", "does",
     "don", "ready", "new", "use", "using", "way", "yeah",
-    "pm", "am",  # clock markers — crisis day is dense in "5 PM / 6 PM", no semantic value
+    # time markers — the crisis day is dense in clock/temporal words with no
+    # semantic value (time is the X axis, not topic content)
+    "pm", "am", "minutes", "morning", "tomorrow", "tonight", "overnight",
 }
 
 # Agent identifiers (ids / roles / labels / @mentions) — excluded so topics reflect

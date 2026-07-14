@@ -18,7 +18,7 @@
 
 	const NORMAL = '#2563eb'; // blue up = ordinary language (1 − share)
 	const CRISIS = '#0f172a'; // black down = crisis language (SCALE · share)
-	const MARGIN = { top: 14, right: 12, bottom: 18, left: 28 };
+	const MARGIN = { top: 14, right: 12, bottom: 18, left: 44 };
 	const SCALE_MAX = 10;
 
 	let scaleValue = $state(5);
@@ -77,7 +77,7 @@
 		const x = scaleBand<number>()
 			.domain(items.map((it) => it.key))
 			.range([0, iw])
-			.padding(0.22);
+			.padding(0.5);
 		const maxShare = Math.max(0.001, ...items.map((it) => it.share));
 		return { x, iw, ih, zero, upH: zero, downH: ih - zero, downMax: SCALE_MAX * maxShare };
 	}
@@ -114,6 +114,12 @@
 						opacity="0.05"></rect>
 				{/each}
 				<line x1="0" y1={s.zero} x2={s.iw} y2={s.zero} stroke="#94a3b8" stroke-width="1"></line>
+
+				<!-- Y-axis direction labels -->
+				<text transform={`translate(${-MARGIN.left + 11},${s.zero / 2}) rotate(-90)`}
+					text-anchor="middle" font-size="9" font-weight="600" fill={NORMAL}>normal ↑</text>
+				<text transform={`translate(${-MARGIN.left + 11},${s.zero + (s.ih - s.zero) / 2}) rotate(-90)`}
+					text-anchor="middle" font-size="9" font-weight="600" fill={CRISIS}>crisis ↓</text>
 
 				{#each items as it (it.key)}
 					{@const bx = s.x(it.key) ?? 0}

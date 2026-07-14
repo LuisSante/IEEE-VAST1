@@ -6,6 +6,7 @@
 	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
 	import DissonanceHeatmap from '$lib/components/charts/DissonanceHeatmap.svelte';
 	import AgentThemeHeatmap from '$lib/components/charts/AgentThemeHeatmap.svelte';
+	import ChannelThemeHeatmap from '$lib/components/charts/ChannelThemeHeatmap.svelte';
 	import EnvironmentContextPanel from '$lib/components/EnvironmentContextPanel.svelte';
 	import TopicWordsPanel from '$lib/components/TopicWordsPanel.svelte';
 	import EvidencePanel from '$lib/components/EvidencePanel.svelte';
@@ -100,10 +101,10 @@
 			</div>
 		</header>
 
-		<!-- main area: [Topics + Messages] | [Context + Influence] -->
-		<div class="grid min-h-0 grid-cols-[minmax(0,1fr)_500px] gap-2">
-			<!-- left column: overview (top) + messages (bottom) -->
-			<div class="grid min-h-0 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+		<!-- main area: [Topics | Influence] over [Context | Messages | Channel] -->
+		<div class="grid min-h-0 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+			<!-- top row: topics (wide) + agent heatmaps -->
+			<div class="grid min-h-0 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2">
 			<!-- 1 · overview: topic river (with keywords) or crisis lexicon -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
@@ -157,34 +158,22 @@
 				</div>
 			</section>
 
-			<!-- 4 · messages of the selected round (channel-filtered, internal_state accordion) -->
+			<!-- 2 · context (environment) -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="border-b border-slate-200 px-3 py-2">
 					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-						4 · Messages — round {selectedRoundIndex}{selectedChannel ? ` · ${selectedChannel}` : ''}
+						2 · Context (environment)
 					</h2>
 				</div>
-				<div class="min-h-0 flex-1 px-3 py-2">
-					<EvidencePanel round={selectedRound} {colorByAgent} {selectedChannel} {selectedMessageId} />
+				<div class="min-h-0 flex-1 p-3">
+					<EnvironmentContextPanel environmentContext={selectedRound.environment_context} />
 				</div>
 			</section>
 			</div>
 
-			<!-- right column: context + influence, 50/50 full height -->
-			<div class="grid min-h-0 grid-rows-2 gap-2">
-				<!-- 3 · channel flow -->
-				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-					<div class="border-b border-slate-200 px-3 py-2">
-						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-							2 · Context (environment)
-						</h2>
-					</div>
-					<div class="min-h-0 flex-1 p-3">
-						<EnvironmentContextPanel environmentContext={selectedRound.environment_context} />
-					</div>
-				</section>
-
-				<!-- 4 · evidence -->
+			<!-- bottom row: influence + channel + messages -->
+			<div class="grid min-h-0 grid-cols-3 gap-2">
+				<!-- 3 · agent heatmaps: influence / dissonance / dominant topic -->
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
@@ -241,6 +230,37 @@
 						{:else if data.topics}
 							<AgentTopicHeatmap topics={data.topics} influence={heatmapInfluence} />
 						{/if}
+					</div>
+				</section>
+
+				<!-- 5 · dominant topic · channel × round -->
+				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+					<div class="border-b border-slate-200 px-3 py-2">
+						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+							5 · Dominant topic · channel × round
+						</h2>
+					</div>
+					<div class="min-h-0 flex-1 p-2">
+						{#if data.topics}
+							<ChannelThemeHeatmap
+								rounds={data.rounds}
+								topics={data.topics}
+								selectedIndex={selectedRoundIndex}
+								onSelect={(index) => (selectedRoundIndex = index)}
+							/>
+						{/if}
+					</div>
+				</section>
+
+				<!-- 4 · messages of the selected round -->
+				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+					<div class="border-b border-slate-200 px-3 py-2">
+						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+							4 · Messages — round {selectedRoundIndex}{selectedChannel ? ` · ${selectedChannel}` : ''}
+						</h2>
+					</div>
+					<div class="min-h-0 flex-1 px-3 py-2">
+						<EvidencePanel round={selectedRound} {colorByAgent} {selectedChannel} {selectedMessageId} />
 					</div>
 				</section>
 			</div>
