@@ -113,6 +113,17 @@
 					<rect x={s.x(it.key)} y="0" width={s.x.bandwidth()} height={s.ih} fill="#dc2626"
 						opacity="0.05"></rect>
 				{/each}
+				<!-- horizontal gridlines at quarter intervals, for comparing bar heights -->
+				{#each [0.25, 0.5, 0.75] as f (f)}
+					{@const yu = s.zero - f * s.upH}
+					{@const yd = s.zero + f * s.downH}
+					<line x1="0" y1={yu} x2={s.iw} y2={yu} stroke="#cbd5e1" stroke-width="0.75"
+						stroke-dasharray="2 3" opacity="0.8"></line>
+					<text x="-5" y={yu + 2.5} text-anchor="end" font-size="7" fill="#94a3b8">{f.toFixed(2)}</text>
+					<line x1="0" y1={yd} x2={s.iw} y2={yd} stroke="#cbd5e1" stroke-width="0.75"
+						stroke-dasharray="2 3" opacity="0.8"></line>
+					<text x="-5" y={yd + 2.5} text-anchor="end" font-size="7" fill="#94a3b8">{(f * s.downMax).toFixed(1)}</text>
+				{/each}
 				<line x1="0" y1={s.zero} x2={s.iw} y2={s.zero} stroke="#94a3b8" stroke-width="1"></line>
 
 				<!-- Y-axis direction labels -->
@@ -120,6 +131,16 @@
 					text-anchor="middle" font-size="9" font-weight="600" fill={NORMAL}>normal ↑</text>
 				<text transform={`translate(${-MARGIN.left + 11},${s.zero + (s.ih - s.zero) / 2}) rotate(-90)`}
 					text-anchor="middle" font-size="9" font-weight="600" fill={CRISIS}>crisis ↓</text>
+
+				<!-- Y-axis numeric ticks: normal 0→1 (up), crisis 0→downMax (down) -->
+				<line x1="-3" y1="0" x2="0" y2="0" stroke="#cbd5e1" stroke-width="1"></line>
+				<text x="-5" y="3" text-anchor="end" font-size="8" fill={NORMAL}>1.0</text>
+				<line x1="-3" y1={s.zero} x2="0" y2={s.zero} stroke="#cbd5e1" stroke-width="1"></line>
+				<text x="-5" y={s.zero + 3} text-anchor="end" font-size="8" fill="#94a3b8">0</text>
+				<line x1="-3" y1={s.ih} x2="0" y2={s.ih} stroke="#cbd5e1" stroke-width="1"></line>
+				<text x="-5" y={s.ih} text-anchor="end" font-size="8" fill={CRISIS}>
+					{s.downMax >= 1 ? s.downMax.toFixed(1) : s.downMax.toFixed(2)}
+				</text>
 
 				{#each items as it (it.key)}
 					{@const bx = s.x(it.key) ?? 0}
