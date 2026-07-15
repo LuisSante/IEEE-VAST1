@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { VisualizationData } from '$lib/types/types';
 	import { CHANNEL_ORDER, buildAgentColorMap, isPublicChannel } from '$lib/constants';
+	import { topicColor } from '$lib/topicColors';
 	import TopicRiver from '$lib/components/charts/TopicRiver.svelte';
 	import LexiconBars from '$lib/components/charts/LexiconBars.svelte';
 	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
@@ -19,6 +20,17 @@
 	let selectedRoundIndex = $state(0);
 	let selectedChannel = $state<string | null>(null);
 	let selectedMessageId = $state<string | null>(null);
+	// a topic keyword clicked in panel 1 → painted in the messages panel
+	let selectedKeyword = $state<string | null>(null);
+	let selectedKeywordColor = $state('#000');
+	function pickKeyword(word: string, topic: number): void {
+		if (word === selectedKeyword) {
+			selectedKeyword = null;
+			return;
+		}
+		selectedKeyword = word;
+		selectedKeywordColor = topicColor(topic, data.topics?.keywords?.[topic]);
+	}
 	let overviewMode = $state<'river' | 'lexicon'>('river');
 	let heatmapMode = $state<'aggregate' | 'round' | 'dissonance' | 'theme'>('aggregate');
 
@@ -134,7 +146,11 @@
 							<!-- keywords only make sense alongside the river -->
 							<div class="w-52 shrink-0 overflow-auto border-r border-slate-200 pr-1">
 								{#if data.topics}
-									<TopicWordsPanel topics={data.topics} />
+									<TopicWordsPanel
+										topics={data.topics}
+										{selectedKeyword}
+										onSelectKeyword={pickKeyword}
+									/>
 								{/if}
 							</div>
 							<div class="min-h-0 flex-1 pl-1">
@@ -260,7 +276,14 @@
 						</h2>
 					</div>
 					<div class="min-h-0 flex-1 px-3 py-2">
-						<EvidencePanel round={selectedRound} {colorByAgent} {selectedChannel} {selectedMessageId} />
+						<EvidencePanel
+						round={selectedRound}
+						{colorByAgent}
+						{selectedChannel}
+						{selectedMessageId}
+						highlightWord={selectedKeyword}
+						highlightColor={selectedKeywordColor}
+					/>
 					</div>
 				</section>
 			</div>

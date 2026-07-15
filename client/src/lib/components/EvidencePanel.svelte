@@ -6,12 +6,16 @@
 		round,
 		colorByAgent,
 		selectedChannel = null,
-		selectedMessageId = null
+		selectedMessageId = null,
+		highlightWord = null,
+		highlightColor = '#000'
 	}: {
 		round: VisualizationRound;
 		colorByAgent: Record<string, string>;
 		selectedChannel?: string | null;
 		selectedMessageId?: string | null;
+		highlightWord?: string | null;
+		highlightColor?: string;
 	} = $props();
 
 	const messages = $derived.by<VisualizationMessage[]>(() =>
@@ -49,6 +53,8 @@
 						roundTimestamp={round.timestamp}
 						{colorByAgent}
 						selected={message.message_id === selectedMessageId}
+						{highlightWord}
+						{highlightColor}
 					/>
 				</div>
 			{/each}

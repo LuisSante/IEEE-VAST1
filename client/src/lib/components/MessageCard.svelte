@@ -8,12 +8,17 @@
 		message,
 		roundTimestamp,
 		colorByAgent,
-		selected = false
+		selected = false,
+		highlightWord = null,
+		highlightColor = '#000'
 	}: {
 		message: VisualizationMessage;
 		roundTimestamp: string;
 		colorByAgent: Record<string, string>;
 		selected?: boolean;
+		/** topic keyword to paint wherever it appears in the message */
+		highlightWord?: string | null;
+		highlightColor?: string;
 	} = $props();
 
 	const timestamp = $derived(message.timestamp || roundTimestamp);
@@ -25,7 +30,23 @@
 	function formatRecipients(recipients: string[]): string {
 		return recipients.length === 0 ? 'none' : recipients.join(', ');
 	}
+
+	// split text so occurrences of the selected keyword (whole word, any case) are marked
+	function segments(text: string): { text: string; match: boolean }[] {
+		const w = highlightWord;
+		if (!w) return [{ text, match: false }];
+		const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		const lw = w.toLowerCase();
+		return text
+			.split(new RegExp(`(\\b${esc}\\b)`, 'ig'))
+			.map((p) => ({ text: p, match: p.toLowerCase() === lw }));
+	}
 </script>
+
+{#snippet hl(text: string)}{#each segments(text) as seg, i (i)}{#if seg.match}<mark
+			style={`background:${highlightColor}59;color:inherit;padding:0 1px;border-radius:2px`}
+			>{seg.text}</mark
+		>{:else}{seg.text}{/if}{/each}{/snippet}
 
 <Card.Root
 	class={cn(
@@ -55,7 +76,7 @@
 			<span class="font-mono text-slate-400">↳ replying to: {message.responding_to}</span>
 		{/if}
 	</div>
-	<p class="text-sm leading-6 break-words">{message.message}</p>
+	<p class="text-sm leading-6 break-words">{@render hl(message.message)}</p>
 
 	{#if internalStateEntries.length > 0}
 		<details class="mt-2.5 border-t border-slate-200 pt-2.5">
@@ -68,7 +89,7 @@
 						>
 							{key}
 						</span>
-						<p class="text-sm leading-6 break-words">{value}</p>
+						<p class="text-sm leading-6 break-words">{@render hl(value ?? '')}</p>
 					</div>
 				{/each}
 			</div>
