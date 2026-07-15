@@ -8,6 +8,30 @@ export const CHANNEL_ORDER = [
 ];
 
 /**
+ * Per-channel palette. Fixed hues (more than the theme's --chart-1..5) grouped by
+ * nature: internal channels in cool tones, public FleX posts in warm tones, and the
+ * anonymous leak vector in red. Single source of truth for channel color.
+ */
+export const CHANNEL_COLORS: Record<string, string> = {
+	comms_huddle: '#475569', // slate — main internal huddle
+	one_on_one_chat: '#0891b2', // cyan — private 1-on-1
+	side_huddle: '#7c3aed', // violet — breakaway side channel
+	official_post: '#f59e0b', // amber — official FleX account
+	personal_post: '#ea580c', // orange — personal FleX post
+	anonymous_post: '#dc2626' // red — anonymous leak vector
+};
+
+/** Human-readable channel labels for legends/tooltips. */
+export const CHANNEL_LABELS: Record<string, string> = {
+	comms_huddle: 'Comms huddle',
+	one_on_one_chat: '1-on-1 chat',
+	side_huddle: 'Side huddle',
+	official_post: 'Official post',
+	personal_post: 'Personal post',
+	anonymous_post: 'Anonymous post'
+};
+
+/**
  * Categorical palette for agent series. Kept as fixed hues because we need more
  * distinct colors than the theme's --chart-1..5 provide. Single source of truth.
  */
@@ -47,3 +71,14 @@ export function buildAgentColorMap(agentIds: string[]): Record<string, string> {
 		agentIds.map((agentId, index) => [agentId, AGENT_PALETTE[index % AGENT_PALETTE.length]])
 	);
 }
+
+/** Channel color, with a gray fallback for unknown channels. */
+export const channelColor = (channel: string): string =>
+	CHANNEL_COLORS[channel] ?? UNKNOWN_AGENT_COLOR;
+
+/** Channel label, falling back to the raw id. */
+export const channelLabel = (channel: string): string => CHANNEL_LABELS[channel] ?? channel;
+
+/** "legal_agent" → "legal", "social_manager_agent" → "social manager". */
+export const agentShortName = (id: string): string =>
+	id.replace(/_agent$/, '').replace(/_/g, ' ');

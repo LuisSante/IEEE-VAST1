@@ -9,6 +9,7 @@
 	import AgentThemeHeatmap from '$lib/components/charts/AgentThemeHeatmap.svelte';
 	import ChannelThemeHeatmap from '$lib/components/charts/ChannelThemeHeatmap.svelte';
 	import EnvironmentContextPanel from '$lib/components/EnvironmentContextPanel.svelte';
+	import ChannelSwimlanes from '$lib/components/charts/ChannelSwimlanes.svelte';
 	import TopicWordsPanel from '$lib/components/TopicWordsPanel.svelte';
 	import EvidencePanel from '$lib/components/EvidencePanel.svelte';
 	import ChannelMenu from '$lib/components/controls/ChannelMenu.svelte';
@@ -32,6 +33,7 @@
 		selectedKeywordColor = topicColor(topic, data.topics?.keywords?.[topic]);
 	}
 	let overviewMode = $state<'river' | 'lexicon'>('river');
+	let contextMode = $state<'context' | 'channels'>('context');
 	let heatmapMode = $state<'aggregate' | 'round' | 'dissonance' | 'theme'>('aggregate');
 
 	const roundCount = $derived(data.rounds.length);
@@ -116,7 +118,7 @@
 		<!-- main area: [Topics | Influence] over [Context | Messages | Channel] -->
 		<div class="grid min-h-0 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
 			<!-- top row: topics (wide) + agent heatmaps -->
-			<div class="grid min-h-0 grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2">
+			<div class="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
 			<!-- 1 · overview: topic river (with keywords) or crisis lexicon -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
@@ -174,15 +176,35 @@
 				</div>
 			</section>
 
-			<!-- 2 · context (environment) -->
+			<!-- 2 · context (environment) / channels-per-agent swimlanes -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="border-b border-slate-200 px-3 py-2">
+				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-						2 · Context (environment)
+						2 · {contextMode === 'context'
+							? 'Context (environment)'
+							: 'Channels per agent — ring = channel debut'}
 					</h2>
+					<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[11px] font-medium">
+						<button
+							onclick={() => (contextMode = 'context')}
+							class={`rounded px-2 py-0.5 ${contextMode === 'context' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+						>
+							context
+						</button>
+						<button
+							onclick={() => (contextMode = 'channels')}
+							class={`rounded px-2 py-0.5 ${contextMode === 'channels' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+						>
+							channels
+						</button>
+					</div>
 				</div>
-				<div class="min-h-0 flex-1 p-3">
-					<EnvironmentContextPanel environmentContext={selectedRound.environment_context} />
+				<div class="min-h-0 flex-1 {contextMode === 'context' ? 'p-3' : 'p-1'}">
+					{#if contextMode === 'context'}
+						<EnvironmentContextPanel environmentContext={selectedRound.environment_context} />
+					{:else}
+						<ChannelSwimlanes {data} bind:selectedChannel />
+					{/if}
 				</div>
 			</section>
 			</div>
