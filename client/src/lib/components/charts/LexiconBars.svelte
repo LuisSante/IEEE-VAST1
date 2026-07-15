@@ -70,9 +70,10 @@
 			.filter((m) => m.index >= 0)
 	);
 
-	function scalesFor(items: Item[], w: number, h: number) {
+	function scalesFor(items: Item[], w: number, h: number, ribbon = false) {
 		const iw = Math.max(0, (w || 480) - MARGIN.left - MARGIN.right);
-		const ih = Math.max(0, (h || 150) - MARGIN.top - MARGIN.bottom);
+		// reserve a strip below the axis for the sentiment ribbon (rounds chart only)
+		const ih = Math.max(0, (h || 150) - MARGIN.top - MARGIN.bottom - (ribbon ? 14 : 0));
 		const zero = ih * 0.42;
 		const x = scaleBand<number>()
 			.domain(items.map((it) => it.key))
@@ -83,6 +84,25 @@
 	}
 	function shortName(id: string | undefined): string {
 		return (id ?? '').replace(/_agent$/, '');
+	}
+
+	// market sentiment per round (environment_context.market_snapshot.sentiment):
+	// external corroboration of the crisis lexicon, painted as a ribbon under the axis.
+	const SENT_COLOR: Record<string, string> = {
+		neutral: '#22c55e',
+		cautious: '#a3e635',
+		negative: '#eab308',
+		critical: '#f97316',
+		LOW: '#ef4444',
+		CRITICAL: '#b91c1c',
+		RECOVERING: '#14b8a6'
+	};
+	function roundSentiment(index: number): string | null {
+		const ctx = data.rounds[index]?.environment_context as unknown as
+			| { market_snapshot?: { sentiment?: string } }
+			| undefined;
+		const s = ctx?.market_snapshot?.sentiment;
+		return typeof s === 'string' ? s : null;
 	}
 </script>
 
@@ -96,6 +116,14 @@
 			<span class="inline-flex items-center gap-1">
 				<span class="h-2 w-2 rounded-sm" style="background:{CRISIS}"></span>crisis ↓ (SCALE · share)
 			</span>
+			<span class="inline-flex items-center gap-1" title="market sentiment per round: calm → crisis">
+				<span class="flex gap-px">
+					<span class="h-2 w-2 rounded-sm" style="background:#22c55e"></span>
+					<span class="h-2 w-2 rounded-sm" style="background:#eab308"></span>
+					<span class="h-2 w-2 rounded-sm" style="background:#f97316"></span>
+					<span class="h-2 w-2 rounded-sm" style="background:#b91c1c"></span>
+				</span>mkt sentiment
+			</span>
 		</div>
 		<label class="flex items-center gap-1.5">
 			<span class="font-medium">SCALE</span>
@@ -105,7 +133,7 @@
 	</div>
 
 	{#snippet chart(items: Item[], w: number, h: number, kind: 'rounds' | 'messages')}
-		{@const s = scalesFor(items, w, h)}
+		{@const s = scalesFor(items, w, h, kind === 'rounds')}
 		<svg class="block h-full w-full" viewBox={`0 0 ${w || 480} ${h || 150}`} role="img"
 			aria-label={kind === 'rounds' ? 'Crisis lexicon per round' : 'Crisis lexicon per message'}>
 			<g transform={`translate(${MARGIN.left},${MARGIN.top})`}>
@@ -178,7 +206,8 @@
 
 				{#each items as it, i (it.key)}
 					{#if i % 2 === 0}
-						<text x={(s.x(it.key) ?? 0) + s.x.bandwidth() / 2} y={s.ih + 12} text-anchor="middle"
+						<text x={(s.x(it.key) ?? 0) + s.x.bandwidth() / 2}
+							y={s.ih + (kind === 'rounds' ? 22 : 12)} text-anchor="middle"
 							font-size="8" fill="#94a3b8">
 							{kind === 'messages'
 								? it.timestamp.slice(11, 16)
@@ -188,6 +217,20 @@
 						</text>
 					{/if}
 				{/each}
+
+				<!-- market-sentiment ribbon: one contiguous cell per round, colored by
+				     environment_context.market_snapshot.sentiment (external corroboration) -->
+				{#if kind === 'rounds'}
+					{@const cw = s.iw / items.length}
+					<text x="-3" y={s.ih + 10} text-anchor="end" font-size="7" fill="#94a3b8">mkt</text>
+					{#each items as it, i (it.key)}
+						{@const sc = roundSentiment(it.key)}
+						<rect x={i * cw + 0.5} y={s.ih + 4} width={Math.max(0, cw - 1)} height="9" rx="1.5"
+							fill={sc ? (SENT_COLOR[sc] ?? '#e2e8f0') : '#e2e8f0'}>
+							<title>{it.timestamp.slice(0, 10)} · market: {sc ?? 'n/a'}</title>
+						</rect>
+					{/each}
+				{/if}
 			</g>
 		</svg>
 	{/snippet}

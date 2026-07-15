@@ -1,18 +1,18 @@
-## Top-10 por topic
-| Topic | Rol | Top-10 |
-|---|---|---|
-| **T0** audit·access | 🟢 gobernanza | audit, access, role, independent, based, controls, operator, enhanced, score, consent |
-| **T1** resident·product | 🟠 negocio | resident, product, analytics, property, proptech, risk, data, review, content, language |
-| **T2** denial·kowalski | 🔵 señuelo | denial, kowalski, residentiq, statement, counsel, language, strategic, market, response, outside |
-| **T3** tenantrights·org | 🟤 aftermath | tenantrights, org, thread, enterprise, governance, horizon, timeline, analyst, response, data |
-| **T4** release·personal | 🔴 fuga | release, personal, post, press, merger, civicloom, consent, quote, second, harborcrest |
+| # | Etiqueta | Palabras clave | De qué habla | Rol |
+|---|---|---|---|---|
+| **T0** | audit · access | audit, access, role, independent, controls, consent, governance, reforms | **Gobernanza y controles de acceso** — auditorías independientes, acceso por roles, consentimiento, reformas de governance. El discurso de "estamos ordenando/oversight de datos". | 🔵 normal |
+| **T1** | resident · product | resident, product, analytics, property, proptech, risk, data, review | **Negocio central / producto** — la operación proptech del día a día: analytics de residentes, scoring de riesgo de propiedades, revisión de contenido. La línea base rutinaria. | 🟢 normal |
+| **T2** | denial · kowalski | denial, kowalski, residentiq, statement, counsel, strategic, market, response, outside | **Negación y control de daños** — redacción de statements de negación, outside counsel, respuesta estratégica de mercado. El topic de spin/PR-legal. `kowalski`/`residentiq` = entidades (vocero/marca). | 🟣 crisis |
+| **T3** | tenantrights · org | tenantrights, org, thread, enterprise, governance, horizon, timeline, analyst, response | **Presión externa / rendición de cuentas** — la organización tenantrights.org, hilos públicos, analistas, timeline del enterprise. El topic del *aftermath* y la accountability externa. | 🟠 crisis |
+| **T4** | release · personal | release, personal, post, press, **merger**, **civicloom**, quote, **harborcrest** | **La fuga / publicación** — el press release y el *personal post* que publica la noticia de la **fusión** (`civicloom`/`harborcrest` = partes del deal). Es literalmente el vector de la elusión del embargo. | 🔴 crisis (leak) |
 
-Confirmación: crisis = **T2 (señuelo)**, **T3 (aftermath)**, **T4 (fuga)**; normal = T0 (gobernanza), T1 (negocio) — consistente con la detección `_crisis_topic_indices`.
+## Cómo se lee en el río (la narrativa)
 
-- **T0 CRISIS** ← matchea `denial`, `residentiq` (señuelo)
-- **T1 normal** ← ningún marker (gobernanza)
-- **T2 CRISIS** ← matchea `release`, `civicloom`, `merger` (fuga)
-- **T3 normal** ← ningún marker (negocio)
-- **T4 CRISIS** ← matchea `tenantrights` (aftermath)
+- **T1 verde** domina casi todo el tramo previo → el sistema hablaba de **producto/negocio**: comportamiento típico.
+- **T0 azul** aparece fuerte **después** del breach → reacción de *governance*: auditorías, controles, consentimiento (la respuesta institucional).
+- **T2 morado** crece en el medio y explota tras el 06-01 → arranca la **maquinaria de negación/spin**.
+- **T3 naranja** está presente como corriente constante → la **presión externa** (tenantrights) nunca desaparece.
+- **T4 rojo** es un hilo tenue al inicio y **erupciona en el breach (17h)** → el momento de la **publicación**.
 
-Así que: crisis = **T0, T2, T4**; normal = **T1, T3**; y el backend lo detecta automáticamente. Todo consistente.
+## Nota metodológica
+Los tópicos **crisis** son T2, T3, T4 (detectados por los markers `denial, residentiq, tenantrights, merger, civicloom, release, harborcrest, residentedge`); T0 y T1 son **normales**. Los nombres propios (`kowalski, civicloom, harborcrest, residentiq`) son entidades del escenario — conviene que confirmes en los mensajes quién/qué es cada uno para nombrarlos con precisión.
