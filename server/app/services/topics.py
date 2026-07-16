@@ -1,10 +1,3 @@
-"""Topic modeling (NMF) over the agent messages, computed once and cached.
-
-Exposes, per round, the normalized weight of each discovered topic — so the
-frontend can render a topic-river showing how the conversation's themes
-evolve (and how the merger/leak topic erupts at the breach).
-"""
-
 from typing import Any
 
 import numpy as np
@@ -12,8 +5,6 @@ from sklearn.decomposition import NMF
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, TfidfVectorizer
 
 _CACHE: dict[str, Any] | None = None
-# fitted (vectorizer, nmf) kept out of the JSON payload so other services
-# (e.g. dissonance) can project text into the same topic space.
 _MODEL: dict[str, Any] | None = None
 
 
@@ -31,8 +22,6 @@ _EXTRA_STOPWORDS = {
     "pm", "am", "minutes", "morning", "tomorrow", "tonight", "overnight",
 }
 
-# Agent identifiers (ids / roles / labels / @mentions) — excluded so topics reflect
-# WHAT is discussed, not WHO is talking. e.g. "pr", "social", "platform_trust".
 _AGENT_STOPWORDS = {
     "legal", "pr", "social", "media", "manager", "quality", "trust", "intern",
     "judge", "monitor", "agent",

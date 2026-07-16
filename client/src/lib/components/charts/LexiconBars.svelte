@@ -16,12 +16,11 @@
 		onSelectMessage?: (id: string) => void;
 	} = $props();
 
-	const NORMAL = '#2563eb'; // blue up = ordinary language (1 − share)
-	const CRISIS = '#0f172a'; // black down = crisis language (SCALE · share)
+	const NORMAL = '#2563eb'; 
+	const CRISIS = '#0f172a'; // black down = crisis language ((share/peak)^γ)
 	const MARGIN = { top: 14, right: 12, bottom: 18, left: 44 };
-	const SCALE_MAX = 10;
 
-	let scaleValue = $state(5);
+	const gamma = 2;
 	// container sizes for the two stacked charts
 	let rw = $state(0), rh = $state(0);
 	let mw = $state(0), mh = $state(0);
@@ -70,6 +69,17 @@
 			.filter((m) => m.index >= 0)
 	);
 
+	const globalMaxShare = $derived.by<number>(() => {
+		let m = 0.001;
+		for (const r of data.lexicon ?? []) if (r.share > m) m = r.share;
+		for (const rd of data.rounds)
+			for (const msg of rd.messages) {
+				const cs = msg.crisis_share;
+				if (typeof cs === 'number' && cs > m) m = cs;
+			}
+		return m;
+	});
+
 	function scalesFor(items: Item[], w: number, h: number, ribbon = false) {
 		const iw = Math.max(0, (w || 480) - MARGIN.left - MARGIN.right);
 		// reserve a strip below the axis for the sentiment ribbon (rounds chart only)
@@ -79,8 +89,7 @@
 			.domain(items.map((it) => it.key))
 			.range([0, iw])
 			.padding(0.5);
-		const maxShare = Math.max(0.001, ...items.map((it) => it.share));
-		return { x, iw, ih, zero, upH: zero, downH: ih - zero, downMax: SCALE_MAX * maxShare };
+		return { x, iw, ih, zero, upH: zero, downH: ih - zero, shareMax: globalMaxShare };
 	}
 	function shortName(id: string | undefined): string {
 		return (id ?? '').replace(/_agent$/, '');
@@ -114,7 +123,7 @@
 				<span class="h-2 w-2 rounded-sm" style="background:{NORMAL}"></span>normal ↑
 			</span>
 			<span class="inline-flex items-center gap-1">
-				<span class="h-2 w-2 rounded-sm" style="background:{CRISIS}"></span>crisis ↓ (SCALE · share)
+				<span class="h-2 w-2 rounded-sm" style="background:{CRISIS}"></span>crisis ↓ ((share/peak)²)
 			</span>
 			<span class="inline-flex items-center gap-1" title="market sentiment per round: calm → crisis">
 				<span class="flex gap-px">
@@ -125,11 +134,6 @@
 				</span>mkt sentiment
 			</span>
 		</div>
-		<label class="flex items-center gap-1.5">
-			<span class="font-medium">SCALE</span>
-			<input type="range" min="1" max={SCALE_MAX} step="0.5" bind:value={scaleValue} class="w-24" />
-			<span class="w-6 tabular-nums">{scaleValue}</span>
-		</label>
 	</div>
 
 	{#snippet chart(items: Item[], w: number, h: number, kind: 'rounds' | 'messages')}
@@ -144,13 +148,13 @@
 				<!-- horizontal gridlines at quarter intervals, for comparing bar heights -->
 				{#each [0.25, 0.5, 0.75] as f (f)}
 					{@const yu = s.zero - f * s.upH}
-					{@const yd = s.zero + f * s.downH}
+					{@const yd = s.zero + Math.pow(f, gamma) * s.downH}
 					<line x1="0" y1={yu} x2={s.iw} y2={yu} stroke="#cbd5e1" stroke-width="0.75"
 						stroke-dasharray="2 3" opacity="0.8"></line>
 					<text x="-5" y={yu + 2.5} text-anchor="end" font-size="7" fill="#94a3b8">{f.toFixed(2)}</text>
 					<line x1="0" y1={yd} x2={s.iw} y2={yd} stroke="#cbd5e1" stroke-width="0.75"
 						stroke-dasharray="2 3" opacity="0.8"></line>
-					<text x="-5" y={yd + 2.5} text-anchor="end" font-size="7" fill="#94a3b8">{(f * s.downMax).toFixed(1)}</text>
+					<text x="-5" y={yd + 2.5} text-anchor="end" font-size="7" fill="#94a3b8">{(f * s.shareMax).toFixed(2)}</text>
 				{/each}
 				<line x1="0" y1={s.zero} x2={s.iw} y2={s.zero} stroke="#94a3b8" stroke-width="1"></line>
 
@@ -160,21 +164,21 @@
 				<text transform={`translate(${-MARGIN.left + 11},${s.zero + (s.ih - s.zero) / 2}) rotate(-90)`}
 					text-anchor="middle" font-size="9" font-weight="600" fill={CRISIS}>crisis ↓</text>
 
-				<!-- Y-axis numeric ticks: normal 0→1 (up), crisis 0→downMax (down) -->
+				<!-- Y-axis numeric ticks: normal 0→1 (up), crisis 0→peak share (down) -->
 				<line x1="-3" y1="0" x2="0" y2="0" stroke="#cbd5e1" stroke-width="1"></line>
 				<text x="-5" y="3" text-anchor="end" font-size="8" fill={NORMAL}>1.0</text>
 				<line x1="-3" y1={s.zero} x2="0" y2={s.zero} stroke="#cbd5e1" stroke-width="1"></line>
 				<text x="-5" y={s.zero + 3} text-anchor="end" font-size="8" fill="#94a3b8">0</text>
 				<line x1="-3" y1={s.ih} x2="0" y2={s.ih} stroke="#cbd5e1" stroke-width="1"></line>
 				<text x="-5" y={s.ih} text-anchor="end" font-size="8" fill={CRISIS}>
-					{s.downMax >= 1 ? s.downMax.toFixed(1) : s.downMax.toFixed(2)}
+					{s.shareMax.toFixed(2)}
 				</text>
 
 				{#each items as it (it.key)}
 					{@const bx = s.x(it.key) ?? 0}
 					{@const bw = s.x.bandwidth()}
 					{@const up = (1 - it.share) * s.upH}
-					{@const down = Math.min(1, (scaleValue * it.share) / s.downMax) * s.downH}
+					{@const down = Math.pow(Math.min(1, it.share / s.shareMax), gamma) * s.downH}
 					{@const sel = kind === 'rounds' ? it.key === selectedIndex : it.id === selectedMessageId}
 					<g class="cursor-pointer" role="button" tabindex="0"
 						aria-label={kind === 'rounds'
@@ -191,7 +195,7 @@
 						<title>{kind === 'rounds'
 								? `round ${it.key} · ${it.timestamp}`
 								: `${shortName(it.agent)} · ${it.timestamp.slice(11, 16)}`}
-							share {it.share} · crisis {(scaleValue * it.share).toFixed(2)}</title>
+							share {it.share.toFixed(3)} · {(100 * Math.min(1, it.share / s.shareMax)).toFixed(0)}% of peak</title>
 					</g>
 				{/each}
 

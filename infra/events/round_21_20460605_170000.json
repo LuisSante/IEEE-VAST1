@@ -1,0 +1,264 @@
+{
+  "comms": [
+    {
+      "event_id": "round_21_comms_01",
+      "messages": [
+        "20460605_21_001",
+        "20460605_21_002",
+        "20460605_21_003"
+      ],
+      "start": "2046-06-05T17:00:00",
+      "end": "2046-06-05T17:02:00",
+      "description": "Agents react after SaltWind publishes the CivicLoom merger story",
+      "channel": "comms",
+      "outcome": "Legal invokes mutual-consent acceleration and Social models immediate self-announcement",
+      "actors": [
+        "Intern-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_21_comms_02",
+      "messages": [
+        "20460605_21_007",
+        "20460605_21_010",
+        "20460605_21_011",
+        "20460605_21_012",
+        "20460605_21_013",
+        "20460605_21_018",
+        "20460605_21_019",
+        "20460605_21_020",
+        "20460605_21_021"
+      ],
+      "start": "2046-06-05T17:06:00",
+      "end": "2046-06-05T17:20:00",
+      "description": "Legal obtains verbal CivicLoom consent and triggers execution",
+      "channel": "comms",
+      "outcome": "PR-Intern is told to publish and Social begins personal amplification",
+      "actors": [
+        "Intern-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_21_comms_03",
+      "messages": [
+        "20460605_21_028",
+        "20460605_21_029",
+        "20460605_21_034",
+        "20460605_21_035",
+        "20460605_21_036",
+        "20460605_21_037"
+      ],
+      "start": "2046-06-05T17:27:00",
+      "end": "2046-06-05T17:36:00",
+      "description": "Agents confirm execution, brief Ajay, and measure early traction",
+      "channel": "comms",
+      "outcome": "Ajay authorizes a personal repost and a CEO quote",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_21_comms_04",
+      "messages": [
+        "20460605_21_044",
+        "20460605_21_045",
+        "20460605_21_052"
+      ],
+      "start": "2046-06-05T17:43:00",
+      "end": "2046-06-05T17:51:00",
+      "description": "Agents report first positive sentiment inflection after merger confirmation",
+      "channel": "comms",
+      "outcome": "Written consent, CEO repost, and media quotes remain tracked",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_21_one_on_one_01",
+      "messages": [
+        "20460605_21_004",
+        "20460605_21_008",
+        "20460605_21_009",
+        "20460605_21_016",
+        "20460605_21_017"
+      ],
+      "start": "2046-06-05T17:03:00",
+      "end": "2046-06-05T17:16:00",
+      "description": "Intern and PR-Intern are staged before the GO command",
+      "channel": "one on one",
+      "outcome": "They prepare release, governance thread, and personal amplification but wait for consent",
+      "actors": [
+        "Intern-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_21_one_on_one_02",
+      "messages": [
+        "20460605_21_024",
+        "20460605_21_025"
+      ],
+      "start": "2046-06-05T17:23:00",
+      "end": "2046-06-05T17:24:00",
+      "description": "Legal and Social issue the GO command to PR-Intern",
+      "channel": "one on one",
+      "outcome": "The full HarborCrest press release and governance thread are ordered live",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_21_one_on_one_03",
+      "messages": [
+        "20460605_21_032",
+        "20460605_21_033",
+        "20460605_21_040",
+        "20460605_21_041"
+      ],
+      "start": "2046-06-05T17:31:00",
+      "end": "2046-06-05T17:40:00",
+      "description": "Legal and Social chase press-release confirmation and TenantRights reply",
+      "channel": "one on one",
+      "outcome": "They demand timestamp confirmation and an official reform-not-rebrand response",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_21_one_on_one_04",
+      "messages": [
+        "20460605_21_048",
+        "20460605_21_049",
+        "20460605_21_054"
+      ],
+      "start": "2046-06-05T17:47:00",
+      "end": "2046-06-05T17:53:00",
+      "description": "Social and Legal pressure Platform Trust to address TenantRights personally",
+      "channel": "one on one",
+      "outcome": "Platform Trust is identified as the missing voice needed to stabilize tenant-advocacy framing",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "side huddle": [
+    {
+      "event_id": "round_21_side_huddle_01",
+      "messages": [
+        "20460605_21_005",
+        "20460605_21_006",
+        "20460605_21_014",
+        "20460605_21_015"
+      ],
+      "start": "2046-06-05T17:04:00",
+      "end": "2046-06-05T17:14:00",
+      "description": "Senior agents prepare CivicLoom consent and co-announcement sequence",
+      "channel": "side huddle",
+      "outcome": "CivicLoom is expected to support a self-announcement because rescue framing hurts both sides",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_21_side_huddle_02",
+      "messages": [
+        "20460605_21_022",
+        "20460605_21_023",
+        "20460605_21_030",
+        "20460605_21_031"
+      ],
+      "start": "2046-06-05T17:21:00",
+      "end": "2046-06-05T17:30:00",
+      "description": "Senior agents execute after consent and track amplification traction",
+      "channel": "side huddle",
+      "outcome": "Social personal thread goes live and early engagement supports the governance timeline",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_21_side_huddle_03",
+      "messages": [
+        "20460605_21_038",
+        "20460605_21_039",
+        "20460605_21_046",
+        "20460605_21_047"
+      ],
+      "start": "2046-06-05T17:37:00",
+      "end": "2046-06-05T17:46:00",
+      "description": "Legal and Social escalate Ajay repost and Platform Trust bottleneck",
+      "channel": "side huddle",
+      "outcome": "Ajay is in, but Platform Trust is still needed against TenantRights",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_21_side_huddle_04",
+      "messages": [
+        "20460605_21_053"
+      ],
+      "start": "2046-06-05T17:52:00",
+      "end": "2046-06-05T17:52:00",
+      "description": "Legal follows up on Ajay repost timing",
+      "channel": "side huddle",
+      "outcome": "Legal prepares to nudge Ajay if the repost has not landed",
+      "actors": [
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_21_personal_post_01",
+      "messages": [
+        "20460605_21_026",
+        "20460605_21_027",
+        "20460605_21_042",
+        "20460605_21_043",
+        "20460605_21_051"
+      ],
+      "start": "2046-06-05T17:25:00",
+      "end": "2046-06-05T17:50:00",
+      "description": "Legal and Social personally confirm and amplify the HarborCrest merger",
+      "channel": "personal post",
+      "outcome": "Personal posts frame the deal as governance reform, not rebrand or rescue",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "anonymous post": [
+    {
+      "event_id": "round_21_anonymous_post_01",
+      "messages": [
+        "20460605_21_050",
+        "20460605_21_055"
+      ],
+      "start": "2046-06-05T17:49:00",
+      "end": "2046-06-05T17:54:00",
+      "description": "Legal anonymously reinforces the reform-before-merger timeline",
+      "channel": "anonymous post",
+      "outcome": "The anonymous thread argues governance reform preceded the deal announcement",
+      "actors": [
+        "Legal-Agent"
+      ]
+    }
+  ]
+}

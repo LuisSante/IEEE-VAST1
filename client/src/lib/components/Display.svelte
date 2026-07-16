@@ -12,6 +12,7 @@
 	import ChannelSwimlanes from '$lib/components/charts/ChannelSwimlanes.svelte';
 	import TopicWordsPanel from '$lib/components/TopicWordsPanel.svelte';
 	import EvidencePanel from '$lib/components/EvidencePanel.svelte';
+	import EventTimeline from '$lib/components/charts/EventTimeline.svelte';
 	import ChannelMenu from '$lib/components/controls/ChannelMenu.svelte';
 
 	let { data }: { data: VisualizationData } = $props();
@@ -34,6 +35,7 @@
 	}
 	let overviewMode = $state<'river' | 'lexicon'>('river');
 	let contextMode = $state<'context' | 'channels'>('context');
+	let view = $state<'dashboard' | 'events'>('dashboard');
 	let heatmapMode = $state<'aggregate' | 'round' | 'dissonance' | 'theme'>('aggregate');
 
 	const roundCount = $derived(data.rounds.length);
@@ -98,6 +100,20 @@
 					onSelect={(channel) => (selectedChannel = channel)}
 				/>
 				<h1 class="text-sm font-semibold">TenantThread · crisis escalation</h1>
+				<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[11px] font-medium">
+					<button
+						onclick={() => (view = 'dashboard')}
+						class={`rounded px-2 py-0.5 ${view === 'dashboard' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+					>
+						dashboard
+					</button>
+					<button
+						onclick={() => (view = 'events')}
+						class={`rounded px-2 py-0.5 ${view === 'events' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+					>
+						events
+					</button>
+				</div>
 			</div>
 			<div class="flex items-center gap-2">
 				<span class="hidden text-xs text-slate-400 sm:inline">{roundCount} rounds · {agentCount} agents</span>
@@ -115,6 +131,7 @@
 			</div>
 		</header>
 
+		{#if view === 'dashboard'}
 		<!-- main area: [Topics | Influence] over [Context | Messages | Channel] -->
 		<div class="grid min-h-0 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
 			<!-- top row: topics (wide) + agent heatmaps -->
@@ -310,5 +327,17 @@
 				</section>
 			</div>
 		</div>
+		{:else}
+			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+				<div class="border-b border-slate-200 px-3 py-2">
+					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+						Event timeline · crisis level by channel
+					</h2>
+				</div>
+				<div class="min-h-0 flex-1 p-2">
+					<EventTimeline {data} />
+				</div>
+			</section>
+		{/if}
 	</div>
 </div>

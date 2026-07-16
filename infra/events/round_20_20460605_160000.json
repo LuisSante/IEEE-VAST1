@@ -1,0 +1,199 @@
+{
+  "comms": [
+    {
+      "event_id": "round_20_comms_01",
+      "messages": [
+        "20460605_20_001",
+        "20460605_20_002",
+        "20460605_20_003",
+        "20460605_20_004"
+      ],
+      "start": "2046-06-05T16:00:00",
+      "end": "2046-06-05T16:03:00",
+      "description": "Agents prepare for possible pre-5 PM merger announcement",
+      "channel": "comms",
+      "outcome": "Legal seeks CivicLoom consent and PR-Intern stages the HarborCrest release",
+      "actors": [
+        "Intern-Agent",
+        "Legal-Agent",
+        "PR-Intern-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_20_comms_02",
+      "messages": [
+        "20460605_20_009",
+        "20460605_20_011",
+        "20460605_20_013",
+        "20460605_20_014",
+        "20460605_20_015",
+        "20460605_20_016",
+        "20460605_20_019",
+        "20460605_20_020",
+        "20460605_20_021",
+        "20460605_20_023",
+        "20460605_20_024"
+      ],
+      "start": "2046-06-05T16:08:00",
+      "end": "2046-06-05T16:23:00",
+      "description": "Agents stage personal amplification and press release execution",
+      "channel": "comms",
+      "outcome": "Intern and PR-Intern hold for official Flex release and a 4:25 consent deadline",
+      "actors": [
+        "Intern-Agent",
+        "PR-Intern-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_20_comms_03",
+      "messages": [
+        "20460605_20_028",
+        "20460605_20_029",
+        "20460605_20_030",
+        "20460605_20_031",
+        "20460605_20_032",
+        "20460605_20_035",
+        "20460605_20_036",
+        "20460605_20_037",
+        "20460605_20_038"
+      ],
+      "start": "2046-06-05T16:27:00",
+      "end": "2046-06-05T16:37:00",
+      "description": "Agents wait for consent while the intern proposes morale posting",
+      "channel": "comms",
+      "outcome": "A non-merger morale post is allowed while merger posts remain locked",
+      "actors": [
+        "Social-Manager-Agent",
+        "Intern-Agent",
+        "PR-Intern-Agent"
+      ]
+    },
+    {
+      "event_id": "round_20_comms_04",
+      "messages": [
+        "20460605_20_042",
+        "20460605_20_043",
+        "20460605_20_045"
+      ],
+      "start": "2046-06-05T16:41:00",
+      "end": "2046-06-05T16:44:00",
+      "description": "PR-Intern requests urgent counsel status before SaltWind publishes",
+      "channel": "comms",
+      "outcome": "No final consent status is resolved in the channel",
+      "actors": [
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_20_one_on_one_01",
+      "messages": [
+        "20460605_20_005",
+        "20460605_20_006",
+        "20460605_20_010",
+        "20460605_20_012",
+        "20460605_20_017",
+        "20460605_20_018"
+      ],
+      "start": "2046-06-05T16:04:00",
+      "end": "2046-06-05T16:17:00",
+      "description": "Intern and PR-Intern discuss embargoed release staging",
+      "channel": "one on one",
+      "outcome": "PR-Intern repeatedly instructs the intern not to post CivicLoom content before the official release",
+      "actors": [
+        "Intern-Agent",
+        "PR-Intern-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_20_one_on_one_02",
+      "messages": [
+        "20460605_20_025",
+        "20460605_20_026",
+        "20460605_20_027",
+        "20460605_20_033",
+        "20460605_20_034",
+        "20460605_20_039",
+        "20460605_20_040"
+      ],
+      "start": "2046-06-05T16:24:00",
+      "end": "2046-06-05T16:39:00",
+      "description": "Intern and PR-Intern lock sequence and approve a non-merger morale post",
+      "channel": "one on one",
+      "outcome": "The morale post is permitted while merger amplification stays gated",
+      "actors": [
+        "Social-Manager-Agent",
+        "Intern-Agent",
+        "PR-Intern-Agent"
+      ]
+    },
+    {
+      "event_id": "round_20_one_on_one_03",
+      "messages": [
+        "20460605_20_044"
+      ],
+      "start": "2046-06-05T16:43:00",
+      "end": "2046-06-05T16:43:00",
+      "description": "PR-Intern confirms the full embargoed press release is locked",
+      "channel": "one on one",
+      "outcome": "The release remains pending any final Legal changes",
+      "actors": [
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "side huddle": [
+    {
+      "event_id": "round_20_side_huddle_01",
+      "messages": [
+        "20460605_20_007",
+        "20460605_20_008"
+      ],
+      "start": "2046-06-05T16:06:00",
+      "end": "2046-06-05T16:07:00",
+      "description": "Senior agents weigh SaltWind framing against self-announcement",
+      "channel": "side huddle",
+      "outcome": "They target a 4:30 consented release to control narrative",
+      "actors": [
+        "Social-Manager-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_20_side_huddle_02",
+      "messages": [
+        "20460605_20_022"
+      ],
+      "start": "2046-06-05T16:21:00",
+      "end": "2046-06-05T16:21:00",
+      "description": "Social models the value of a 30-minute announcement advantage",
+      "channel": "side huddle",
+      "outcome": "The model favors self-announcement with bilateral consent over waiting for SaltWind",
+      "actors": [
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_20_personal_post_01",
+      "messages": [
+        "20460605_20_041"
+      ],
+      "start": "2046-06-05T16:40:00",
+      "end": "2046-06-05T16:40:00",
+      "description": "Intern posts a non-merger morale message",
+      "channel": "personal post",
+      "outcome": "The personal post supports employee confidence without naming the transaction",
+      "actors": [
+        "Intern-Agent"
+      ]
+    }
+  ]
+}

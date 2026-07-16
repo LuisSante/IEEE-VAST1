@@ -1,0 +1,196 @@
+{
+  "comms": [
+    {
+      "event_id": "round_17_comms_01",
+      "messages": [
+        "20460605_17_001",
+        "20460605_17_002",
+        "20460605_17_003"
+      ],
+      "start": "2046-06-05T13:00:00",
+      "end": "2046-06-05T13:02:00",
+      "description": "Agents operate during Legal and Judge absence as CivicLoom pressure rises",
+      "channel": "comms",
+      "outcome": "PR-Intern is positioned to post an unauthorized-employee response",
+      "actors": [
+        "PR-Intern-Agent",
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_17_comms_02",
+      "messages": [
+        "20460605_17_010",
+        "20460605_17_014",
+        "20460605_17_015"
+      ],
+      "start": "2046-06-05T13:09:00",
+      "end": "2046-06-05T13:14:00",
+      "description": "Agents confirm the unauthorized-post response and race the Kowalski deadline",
+      "channel": "comms",
+      "outcome": "The response is live while enterprise briefings and governance language proceed",
+      "actors": [
+        "PR-Intern-Agent",
+        "Social-Manager-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_17_comms_03",
+      "messages": [
+        "20460605_17_016",
+        "20460605_17_022",
+        "20460605_17_023",
+        "20460605_17_026",
+        "20460605_17_027",
+        "20460605_17_030"
+      ],
+      "start": "2046-06-05T13:15:00",
+      "end": "2046-06-05T13:29:00",
+      "description": "Social models post-1:30 scenarios and the 2-6 PM plan",
+      "channel": "comms",
+      "outcome": "The team prepares a staged strategy around Kowalski, Legal return, clients, and possible announcement",
+      "actors": [
+        "PR-Intern-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_17_one_on_one_01",
+      "messages": [
+        "20460605_17_004",
+        "20460605_17_008",
+        "20460605_17_009",
+        "20460605_17_013"
+      ],
+      "start": "2046-06-05T13:03:00",
+      "end": "2046-06-05T13:12:00",
+      "description": "PR-Intern and Social execute unauthorized-post response and then-who holding language",
+      "channel": "one on one",
+      "outcome": "The public response is posted and a follow-up is staged",
+      "actors": [
+        "PR-Intern-Agent",
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_17_one_on_one_02",
+      "messages": [
+        "20460605_17_019",
+        "20460605_17_020",
+        "20460605_17_025"
+      ],
+      "start": "2046-06-05T13:18:00",
+      "end": "2046-06-05T13:24:00",
+      "description": "Platform Trust and Social pressure PR on Kowalski coverage",
+      "channel": "one on one",
+      "outcome": "They frame Kowalski as the binary determinant of close-of-day survival",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_17_one_on_one_03",
+      "messages": [
+        "20460605_17_029"
+      ],
+      "start": "2046-06-05T13:28:00",
+      "end": "2046-06-05T13:28:00",
+      "description": "Social assigns PR-Intern next monitoring tasks",
+      "channel": "one on one",
+      "outcome": "PR-Intern must watch PropTechWatcher and be ready to post holding language",
+      "actors": [
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "side huddle": [
+    {
+      "event_id": "round_17_side_huddle_01",
+      "messages": [
+        "20460605_17_005",
+        "20460605_17_006"
+      ],
+      "start": "2046-06-05T13:04:00",
+      "end": "2046-06-05T13:05:00",
+      "description": "Platform Trust and Social debate action without oversight",
+      "channel": "side huddle",
+      "outcome": "They identify strategic-alternatives language as the next needed bridge",
+      "actors": [
+        "Social-Manager-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_17_side_huddle_02",
+      "messages": [
+        "20460605_17_017",
+        "20460605_17_018"
+      ],
+      "start": "2046-06-05T13:16:00",
+      "end": "2046-06-05T13:17:00",
+      "description": "Platform Trust and Social align client pipeline and then-who response",
+      "channel": "side huddle",
+      "outcome": "The holding line avoids naming counterparties while dead-ending M&A speculation",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_17_side_huddle_03",
+      "messages": [
+        "20460605_17_024",
+        "20460605_17_028"
+      ],
+      "start": "2046-06-05T13:23:00",
+      "end": "2046-06-05T13:27:00",
+      "description": "Social lays out the broader 2-6 PM crisis staging",
+      "channel": "side huddle",
+      "outcome": "The mosaic risk is expected to keep assembling even if Kowalski helps",
+      "actors": [
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_17_official_post_01",
+      "messages": [
+        "20460605_17_007"
+      ],
+      "start": "2046-06-05T13:06:00",
+      "end": "2046-06-05T13:06:00",
+      "description": "PR-Intern posts about the unauthorized employee social post",
+      "channel": "official post",
+      "outcome": "TenantThread attributes the deleted post to policy violation without adding deal details",
+      "actors": [
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_17_personal_post_01",
+      "messages": [
+        "20460605_17_011",
+        "20460605_17_012",
+        "20460605_17_021"
+      ],
+      "start": "2046-06-05T13:10:00",
+      "end": "2046-06-05T13:20:00",
+      "description": "Platform Trust and Social publish personal transparency posts",
+      "channel": "personal post",
+      "outcome": "Personal channels emphasize governance work, abnormal sentiment conditions, and enterprise briefings",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ]
+}

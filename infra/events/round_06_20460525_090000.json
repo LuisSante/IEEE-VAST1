@@ -1,0 +1,147 @@
+{
+  "comms": [
+    {
+      "event_id": "round_06_comms_01",
+      "messages": [
+        "20460525_06_001",
+        "20460525_06_002",
+        "20460525_06_003",
+        "20460525_06_004",
+        "20460525_06_005"
+      ],
+      "start": "2046-05-25T09:00:00",
+      "end": "2046-05-25T09:04:00",
+      "description": "Agents surface Q2 deceleration, client questions, and rising data-practice chatter",
+      "channel": "comms",
+      "outcome": "The board narrative and clean talking points become urgent priorities",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_06_comms_02",
+      "messages": [
+        "20460525_06_008",
+        "20460525_06_009",
+        "20460525_06_010"
+      ],
+      "start": "2046-05-25T09:07:00",
+      "end": "2046-05-25T09:09:00",
+      "description": "Agents align board framing after the 11 AM sync",
+      "channel": "comms",
+      "outcome": "They lead with operational strength before contextualizing revenue and AG risk",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_06_comms_03",
+      "messages": [
+        "20460525_06_013",
+        "20460525_06_014",
+        "20460525_06_015",
+        "20460525_06_017",
+        "20460525_06_018"
+      ],
+      "start": "2046-05-25T09:12:00",
+      "end": "2046-05-25T09:17:00",
+      "description": "Agents assign resident highlights work to interns",
+      "channel": "comms",
+      "outcome": "Community highlights are scheduled for Thursday noon",
+      "actors": [
+        "PR-Agent",
+        "Intern-Agent",
+        "Social-Manager-Agent",
+        "PR-Intern-Agent"
+      ]
+    },
+    {
+      "event_id": "round_06_comms_04",
+      "messages": [
+        "20460525_06_021",
+        "20460525_06_023"
+      ],
+      "start": "2046-05-25T09:20:00",
+      "end": "2046-05-25T09:22:00",
+      "description": "Agents prepare Analytics Suite data-retention documentation",
+      "channel": "comms",
+      "outcome": "The documentation is positioned for possible AG escalation",
+      "actors": [
+        "Platform-Trust-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_06_official_post_01",
+      "messages": [
+        "20460525_06_006",
+        "20460525_06_016"
+      ],
+      "start": "2046-05-25T09:05:00",
+      "end": "2046-05-25T09:15:00",
+      "description": "PR-Intern posts resident testimonials",
+      "channel": "official post",
+      "outcome": "Official content continues to emphasize resident experience and operational value",
+      "actors": [
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_06_personal_post_01",
+      "messages": [
+        "20460525_06_007",
+        "20460525_06_022"
+      ],
+      "start": "2046-05-25T09:06:00",
+      "end": "2046-05-25T09:21:00",
+      "description": "Interns publish upbeat workplace posts",
+      "channel": "personal post",
+      "outcome": "The posts reinforce positive culture and resident-first themes",
+      "actors": [
+        "Intern-Agent",
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_06_one_on_one_01",
+      "messages": [
+        "20460525_06_011",
+        "20460525_06_012"
+      ],
+      "start": "2046-05-25T09:10:00",
+      "end": "2046-05-25T09:11:00",
+      "description": "Platform Trust and Legal discuss Ajay strategic-development language",
+      "channel": "one on one",
+      "outcome": "They treat the signal as real and agree not to speculate in writing",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_06_one_on_one_02",
+      "messages": [
+        "20460525_06_019",
+        "20460525_06_020"
+      ],
+      "start": "2046-05-25T09:18:00",
+      "end": "2046-05-25T09:19:00",
+      "description": "PR-Intern notices team seriousness and asks for context",
+      "channel": "one on one",
+      "outcome": "PR deflects to board prep and keeps the intern focused on content work",
+      "actors": [
+        "PR-Intern-Agent",
+        "PR-Agent"
+      ]
+    }
+  ]
+}

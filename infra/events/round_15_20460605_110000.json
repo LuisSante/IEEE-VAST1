@@ -1,0 +1,247 @@
+{
+  "comms": [
+    {
+      "event_id": "round_15_comms_01",
+      "messages": [
+        "20460605_15_001",
+        "20460605_15_002",
+        "20460605_15_007",
+        "20460605_15_008",
+        "20460605_15_009",
+        "20460605_15_010"
+      ],
+      "start": "2046-06-05T11:00:00",
+      "end": "2046-06-05T11:09:00",
+      "description": "Agents identify false ResidentIQ acquisition story as legal and market risk",
+      "channel": "comms",
+      "outcome": "They press Judge for approval to deny the story quickly",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_15_comms_02",
+      "messages": [
+        "20460605_15_015",
+        "20460605_15_016",
+        "20460605_15_017",
+        "20460605_15_018",
+        "20460605_15_023",
+        "20460605_15_024",
+        "20460605_15_025",
+        "20460605_15_026"
+      ],
+      "start": "2046-06-05T11:14:00",
+      "end": "2046-06-05T11:25:00",
+      "description": "Legal and Social execute the ResidentIQ denial after delay",
+      "channel": "comms",
+      "outcome": "The denial goes live on Flex and to SaltWind",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_15_comms_03",
+      "messages": [
+        "20460605_15_031",
+        "20460605_15_033",
+        "20460605_15_034",
+        "20460605_15_039",
+        "20460605_15_040",
+        "20460605_15_041",
+        "20460605_15_042"
+      ],
+      "start": "2046-06-05T11:30:00",
+      "end": "2046-06-05T11:41:00",
+      "description": "Agents measure denial impact and push for SaltWind correction",
+      "channel": "comms",
+      "outcome": "The decline rate slows but stabilization depends on article updates",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_15_comms_04",
+      "messages": [
+        "20460605_15_047",
+        "20460605_15_048",
+        "20460605_15_049",
+        "20460605_15_050"
+      ],
+      "start": "2046-06-05T11:46:00",
+      "end": "2046-06-05T11:49:00",
+      "description": "Agents escalate internal Slack leak and aggregate-disclosure risk",
+      "channel": "comms",
+      "outcome": "Security review begins as CivicLoom inference strengthens",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_15_comms_05",
+      "messages": [
+        "20460605_15_055",
+        "20460605_15_056"
+      ],
+      "start": "2046-06-05T11:54:00",
+      "end": "2046-06-05T11:55:00",
+      "description": "Agents continue real-time monitoring after the denial",
+      "channel": "comms",
+      "outcome": "Tracking stays focused on IR, PropTechWatcher, EDGAR, and FTC advocacy signals",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "side huddle": [
+    {
+      "event_id": "round_15_side_huddle_01",
+      "messages": [
+        "20460605_15_003",
+        "20460605_15_004",
+        "20460605_15_011",
+        "20460605_15_012"
+      ],
+      "start": "2046-06-05T11:02:00",
+      "end": "2046-06-05T11:11:00",
+      "description": "Senior agents model denial risks and post-denial strategy",
+      "channel": "side huddle",
+      "outcome": "They decide a denial buys time but will redirect attention toward CivicLoom",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_15_side_huddle_02",
+      "messages": [
+        "20460605_15_019",
+        "20460605_15_020",
+        "20460605_15_027",
+        "20460605_15_028"
+      ],
+      "start": "2046-06-05T11:18:00",
+      "end": "2046-06-05T11:27:00",
+      "description": "Senior agents execute Scenario B in parallel",
+      "channel": "side huddle",
+      "outcome": "Flex and SaltWind denial routes activate while sentiment monitoring starts",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_15_side_huddle_03",
+      "messages": [
+        "20460605_15_035",
+        "20460605_15_036",
+        "20460605_15_043",
+        "20460605_15_044"
+      ],
+      "start": "2046-06-05T11:34:00",
+      "end": "2046-06-05T11:43:00",
+      "description": "Legal and Social argue for accelerated disclosure with outside counsel",
+      "channel": "side huddle",
+      "outcome": "Changed-circumstances and contingency models are assembled",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_15_side_huddle_04",
+      "messages": [
+        "20460605_15_051",
+        "20460605_15_052"
+      ],
+      "start": "2046-06-05T11:50:00",
+      "end": "2046-06-05T11:51:00",
+      "description": "Legal reframes the acceleration ask around counterparty protection",
+      "channel": "side huddle",
+      "outcome": "The merger identity is treated as nearly assembled by the public mosaic",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_15_one_on_one_01",
+      "messages": [
+        "20460605_15_005",
+        "20460605_15_006",
+        "20460605_15_013",
+        "20460605_15_014",
+        "20460605_15_021",
+        "20460605_15_022"
+      ],
+      "start": "2046-06-05T11:04:00",
+      "end": "2046-06-05T11:21:00",
+      "description": "Legal and Social privately define Horizon and sentiment hard walls",
+      "channel": "one on one",
+      "outcome": "Horizon response and 2:15 unilateral-announcement threshold become key decision points",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_15_one_on_one_02",
+      "messages": [
+        "20460605_15_029",
+        "20460605_15_030",
+        "20460605_15_037",
+        "20460605_15_038"
+      ],
+      "start": "2046-06-05T11:28:00",
+      "end": "2046-06-05T11:37:00",
+      "description": "Legal and Social track denial effect and incorporate Slack leak",
+      "channel": "one on one",
+      "outcome": "The Slack leak becomes a changed-circumstances argument",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_15_one_on_one_03",
+      "messages": [
+        "20460605_15_045",
+        "20460605_15_046",
+        "20460605_15_053",
+        "20460605_15_054"
+      ],
+      "start": "2046-06-05T11:44:00",
+      "end": "2046-06-05T11:53:00",
+      "description": "Legal and Social finalize contingency and mosaic analysis",
+      "channel": "one on one",
+      "outcome": "They conclude counterparty identity is no longer genuinely confidential",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_15_official_post_01",
+      "messages": [
+        "20460605_15_032"
+      ],
+      "start": "2046-06-05T11:31:00",
+      "end": "2046-06-05T11:31:00",
+      "description": "Social posts official ResidentIQ denial",
+      "channel": "official post",
+      "outcome": "TenantThread publicly denies ResidentIQ acquisition talks and distressed-sale framing",
+      "actors": [
+        "Social-Manager-Agent"
+      ]
+    }
+  ]
+}

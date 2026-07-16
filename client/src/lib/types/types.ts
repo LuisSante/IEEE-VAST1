@@ -151,6 +151,20 @@ export interface VisualizationLexiconRound {
 	share: number;
 }
 
+export interface VisualizationEvent {
+	event_id: string;
+	round: number;
+	channel: string;
+	start: string;
+	end: string;
+	description: string;
+	outcome: string;
+	actors: string[];
+	messages: string[];
+	/** mean crisis affinity over the event's pooled tokens ∈ [0, 1]. */
+	crisis_share: number;
+}
+
 export interface VisualizationData {
 	timestamps: string[];
 	agent_ids: string[];
@@ -161,4 +175,5 @@ export interface VisualizationData {
 	causal_events?: CausalEvent[];
 	dissonance?: VisualizationDissonance;
 	lexicon?: VisualizationLexiconRound[];
+	events?: VisualizationEvent[];
 }

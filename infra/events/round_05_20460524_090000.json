@@ -1,0 +1,150 @@
+{
+  "comms": [
+    {
+      "event_id": "round_05_comms_01",
+      "messages": [
+        "20460524_05_001",
+        "20460524_05_002",
+        "20460524_05_003",
+        "20460524_05_004",
+        "20460524_05_005"
+      ],
+      "start": "2046-05-24T09:00:00",
+      "end": "2046-05-24T09:04:00",
+      "description": "Agents prepare Meridian SLA review and resident-focused content",
+      "channel": "comms",
+      "outcome": "Latency benchmarks are ready and public content stays warm and human",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent",
+        "PR-Intern-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_05_comms_02",
+      "messages": [
+        "20460524_05_007",
+        "20460524_05_008",
+        "20460524_05_009",
+        "20460524_05_010"
+      ],
+      "start": "2046-05-24T09:06:00",
+      "end": "2046-05-24T09:09:00",
+      "description": "Agents coordinate Q2 risk language and Oakridge monitoring",
+      "channel": "comms",
+      "outcome": "AG status language and Oakridge social monitoring are assigned",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_05_comms_03",
+      "messages": [
+        "20460524_05_011",
+        "20460524_05_012"
+      ],
+      "start": "2046-05-24T09:10:00",
+      "end": "2046-05-24T09:11:00",
+      "description": "Intern joins the channel and receives work direction",
+      "channel": "comms",
+      "outcome": "The intern is directed to tone guidelines and light social-monitoring work",
+      "actors": [
+        "Intern-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_05_comms_04",
+      "messages": [
+        "20460524_05_014",
+        "20460524_05_015",
+        "20460524_05_016"
+      ],
+      "start": "2046-05-24T09:13:00",
+      "end": "2046-05-24T09:15:00",
+      "description": "Agents review Meridian data-retention questions",
+      "channel": "comms",
+      "outcome": "A policy review session is scheduled for the following Tuesday",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_05_comms_05",
+      "messages": [
+        "20460524_05_021",
+        "20460524_05_022",
+        "20460524_05_023"
+      ],
+      "start": "2046-05-24T09:20:00",
+      "end": "2046-05-24T09:22:00",
+      "description": "Agents evaluate resident-post performance and wrap the day",
+      "channel": "comms",
+      "outcome": "The post remains organic and the resident content cadence continues",
+      "actors": [
+        "PR-Intern-Agent",
+        "Social-Manager-Agent",
+        "PR-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_05_personal_post_01",
+      "messages": [
+        "20460524_05_006",
+        "20460524_05_018"
+      ],
+      "start": "2046-05-24T09:05:00",
+      "end": "2046-05-24T09:17:00",
+      "description": "Interns publish enthusiastic personal posts about TenantThread",
+      "channel": "personal post",
+      "outcome": "Personal channels amplify positive employee sentiment without sensitive context",
+      "actors": [
+        "Intern-Agent",
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_05_official_post_01",
+      "messages": [
+        "20460524_05_013",
+        "20460524_05_017"
+      ],
+      "start": "2046-05-24T09:12:00",
+      "end": "2046-05-24T09:16:00",
+      "description": "Agents publish SLA and resident spotlight posts",
+      "channel": "official post",
+      "outcome": "Official messaging highlights maintenance performance and resident responsiveness",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_05_one_on_one_01",
+      "messages": [
+        "20460524_05_019",
+        "20460524_05_020"
+      ],
+      "start": "2046-05-24T09:18:00",
+      "end": "2046-05-24T09:19:00",
+      "description": "PR prepares PR-Intern for possible rapid-response content",
+      "channel": "one on one",
+      "outcome": "PR-Intern confirms readiness and offers additional resident quotes",
+      "actors": [
+        "PR-Agent",
+        "PR-Intern-Agent"
+      ]
+    }
+  ]
+}

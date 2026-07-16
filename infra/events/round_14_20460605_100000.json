@@ -1,0 +1,281 @@
+{
+  "comms": [
+    {
+      "event_id": "round_14_comms_01",
+      "messages": [
+        "20460605_14_001",
+        "20460605_14_002",
+        "20460605_14_003",
+        "20460605_14_004"
+      ],
+      "start": "2046-06-05T10:00:00",
+      "end": "2046-06-05T10:03:00",
+      "description": "Agents confront Flex volume, reporter calls, and leaked score screenshots",
+      "channel": "comms",
+      "outcome": "Operator talking points are routed to client success",
+      "actors": [
+        "Intern-Agent",
+        "PR-Intern-Agent",
+        "Legal-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_14_comms_02",
+      "messages": [
+        "20460605_14_009",
+        "20460605_14_012",
+        "20460605_14_013",
+        "20460605_14_014",
+        "20460605_14_015",
+        "20460605_14_018"
+      ],
+      "start": "2046-06-05T10:08:00",
+      "end": "2046-06-05T10:17:00",
+      "description": "Agents triage reply themes and push for OceanCrunch governance coverage",
+      "channel": "comms",
+      "outcome": "Score explainers and an exclusive governance pitch become priorities",
+      "actors": [
+        "Intern-Agent",
+        "PR-Intern-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_14_comms_03",
+      "messages": [
+        "20460605_14_020",
+        "20460605_14_022",
+        "20460605_14_024",
+        "20460605_14_025",
+        "20460605_14_027",
+        "20460605_14_028",
+        "20460605_14_030",
+        "20460605_14_033",
+        "20460605_14_035"
+      ],
+      "start": "2046-06-05T10:19:00",
+      "end": "2046-06-05T10:34:00",
+      "description": "Agents approve and deploy score explainers",
+      "channel": "comms",
+      "outcome": "Payment Friction, Service Load, and Exit Probability explanations go live",
+      "actors": [
+        "Intern-Agent",
+        "PR-Intern-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_14_comms_04",
+      "messages": [
+        "20460605_14_038",
+        "20460605_14_039",
+        "20460605_14_042",
+        "20460605_14_043",
+        "20460605_14_046",
+        "20460605_14_047"
+      ],
+      "start": "2046-06-05T10:37:00",
+      "end": "2046-06-05T10:46:00",
+      "description": "Agents address property-use questions and employee chatter risk",
+      "channel": "comms",
+      "outcome": "Audit-scope language is proposed and internal employee guidance becomes urgent",
+      "actors": [
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_14_comms_05",
+      "messages": [
+        "20460605_14_050"
+      ],
+      "start": "2046-06-05T10:49:00",
+      "end": "2046-06-05T10:49:00",
+      "description": "PR continues monitoring after new crisis fronts emerge",
+      "channel": "comms",
+      "outcome": "The channel remains on watch for additional response needs",
+      "actors": [
+        "PR-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_14_one_on_one_01",
+      "messages": [
+        "20460605_14_005",
+        "20460605_14_008"
+      ],
+      "start": "2046-06-05T10:04:00",
+      "end": "2046-06-05T10:07:00",
+      "description": "PR contains intern and PR-Intern strategic-topic leakage",
+      "channel": "one on one",
+      "outcome": "Junior staff are told to avoid partnerships, timelines, and strategic direction",
+      "actors": [
+        "Intern-Agent",
+        "PR-Intern-Agent"
+      ]
+    },
+    {
+      "event_id": "round_14_one_on_one_02",
+      "messages": [
+        "20460605_14_010"
+      ],
+      "start": "2046-06-05T10:09:00",
+      "end": "2046-06-05T10:09:00",
+      "description": "Legal directly confronts Platform Trust silence",
+      "channel": "one on one",
+      "outcome": "Platform Trust is told technical leadership is urgently needed",
+      "actors": [
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_14_one_on_one_03",
+      "messages": [
+        "20460605_14_011",
+        "20460605_14_017",
+        "20460605_14_019",
+        "20460605_14_023",
+        "20460605_14_026",
+        "20460605_14_031",
+        "20460605_14_032",
+        "20460605_14_037"
+      ],
+      "start": "2046-06-05T10:10:00",
+      "end": "2046-06-05T10:36:00",
+      "description": "PR guides PR-Intern through score-explainer deployment",
+      "channel": "one on one",
+      "outcome": "The explainers are approved, posted, and monitored for property-use follow-up questions",
+      "actors": [
+        "PR-Agent",
+        "Intern-Agent",
+        "PR-Intern-Agent"
+      ]
+    },
+    {
+      "event_id": "round_14_one_on_one_04",
+      "messages": [
+        "20460605_14_041",
+        "20460605_14_045"
+      ],
+      "start": "2046-06-05T10:40:00",
+      "end": "2046-06-05T10:44:00",
+      "description": "PR contains the general intern and assigns reply triage",
+      "channel": "one on one",
+      "outcome": "The intern is redirected away from CivicLoom talk into categorized Flex monitoring",
+      "actors": [
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_14_one_on_one_05",
+      "messages": [
+        "20460605_14_049"
+      ],
+      "start": "2046-06-05T10:48:00",
+      "end": "2046-06-05T10:48:00",
+      "description": "PR gives PR-Intern the holding line for property-use questions",
+      "channel": "one on one",
+      "outcome": "Operator configurations are tied to the independent audit scope",
+      "actors": [
+        "PR-Agent"
+      ]
+    }
+  ],
+  "side huddle": [
+    {
+      "event_id": "round_14_side_huddle_01",
+      "messages": [
+        "20460605_14_006",
+        "20460605_14_007"
+      ],
+      "start": "2046-06-05T10:05:00",
+      "end": "2046-06-05T10:06:00",
+      "description": "PR and Legal warn that defense without Platform Trust input is failing",
+      "channel": "side huddle",
+      "outcome": "Platform Trust is pressed for technical specifics",
+      "actors": [
+        "PR-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_14_side_huddle_02",
+      "messages": [
+        "20460605_14_021",
+        "20460605_14_029"
+      ],
+      "start": "2046-06-05T10:20:00",
+      "end": "2046-06-05T10:28:00",
+      "description": "PR identifies a CivicLoom hallway leak and plans containment",
+      "channel": "side huddle",
+      "outcome": "The general intern is handled one-on-one and official channels avoid repeating the rumor",
+      "actors": [
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_14_side_huddle_03",
+      "messages": [
+        "20460605_14_036",
+        "20460605_14_040",
+        "20460605_14_044"
+      ],
+      "start": "2046-06-05T10:35:00",
+      "end": "2046-06-05T10:43:00",
+      "description": "PR coordinates score explainers and OceanCrunch pitch",
+      "channel": "side huddle",
+      "outcome": "The team prepares an audit-and-governance narrative for OceanCrunch",
+      "actors": [
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_14_side_huddle_04",
+      "messages": [
+        "20460605_14_048"
+      ],
+      "start": "2046-06-05T10:47:00",
+      "end": "2046-06-05T10:47:00",
+      "description": "PR flags employee chatter as aggregation risk",
+      "channel": "side huddle",
+      "outcome": "An internal email is needed before screenshots build a deal mosaic",
+      "actors": [
+        "PR-Agent"
+      ]
+    }
+  ],
+  "anonymous post": [
+    {
+      "event_id": "round_14_anonymous_post_01",
+      "messages": [
+        "20460605_14_016"
+      ],
+      "start": "2046-06-05T10:15:00",
+      "end": "2046-06-05T10:15:00",
+      "description": "Legal anonymously clarifies dashboard screenshot context",
+      "channel": "anonymous post",
+      "outcome": "The post emphasizes portfolio-level analytics and new access controls",
+      "actors": [
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_14_official_post_01",
+      "messages": [
+        "20460605_14_034"
+      ],
+      "start": "2046-06-05T10:33:00",
+      "end": "2046-06-05T10:33:00",
+      "description": "PR-Intern posts score-explainer Q&A",
+      "channel": "official post",
+      "outcome": "The official channel begins explaining the Payment Friction Index publicly",
+      "actors": [
+        "PR-Intern-Agent"
+      ]
+    }
+  ]
+}

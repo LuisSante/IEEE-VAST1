@@ -5,6 +5,7 @@ from typing import Any
 
 from app.services.causal import compute_causal_events
 from app.services.dissonance import compute_dissonance
+from app.services.events import compute_events
 from app.services.lexicon import compute_lexicon, compute_message_shares
 from app.services.sentiment import compute_sentiment
 from app.services.topics import compute_topics
@@ -152,4 +153,5 @@ def load_visualization_data() -> dict[str, Any]:
         "causal_events": compute_causal_events(rounds, topics),
         "dissonance": compute_dissonance(rounds),
         "lexicon": compute_lexicon(rounds),
+        "events": compute_events(rounds),
     }

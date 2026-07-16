@@ -1,20 +1,3 @@
-"""Per-round and per-message crisis-lexicon intensity, from the NMF topic model.
-
-Each word's crisis affinity comes from the topic-word matrix H (topic × word):
-
-  crisis_share(word) = Σ H[crisis_topics, word] / Σ H[:, word]   ∈ [0, 1]
-
-i.e. the fraction of the word's topic mass that sits in the crisis topics
-(the leak, the aftermath, the decoy — identified by keyword). This is
-SCALE-independent: the final weight is 1 + SCALE·crisis_share, and since that is
-linear in SCALE, we only serve the SCALE-free `share` and let the frontend apply
-the slider (crisis bar = SCALE · share, normal bar = 1 − share).
-
-`share` = mean crisis_share over pooled tokens: per round (compute_lexicon) for
-the overview bars, and per message (compute_message_shares) for the drill-down.
-Trivial ≤5-token messages are skipped (round pool) or scored None (per message).
-"""
-
 from typing import Any
 
 import numpy as np
@@ -25,12 +8,13 @@ _ROUND_CACHE: list[dict[str, Any]] | None = None
 _MSG_CACHE: dict[str, float | None] | None = None
 _WORD_SHARE: tuple[dict[str, float], Any] | None = None  # (word_share, analyzer)
 
-# a topic counts as "crisis" if its vocabulary hits one of these markers —
-# picks the leak (T2), aftermath (T4) and decoy (T5), leaving normal topics out
-_CRISIS_MARKERS = {
-    "merger", "civicloom", "release", "harborcrest", "residentedge",
-    "tenantrights", "denial", "residentiq",
-}
+T0_AUDIT = {"audit", "access", "role", "controls"}                           # normal: governance
+T1_PRODUCT = {"resident", "product", "analytics", "proptech"}                # normal: business
+T2_DECOY = {"denial", "residentiq"}                                          # crisis: denial / spin
+T3_AFTERMATH = {"tenantrights"}                                              # crisis: external pressure
+T4_LEAK = {"merger", "civicloom", "release", "harborcrest", "residentedge"}  # crisis: the leak
+
+_CRISIS_MARKERS = T2_DECOY | T3_AFTERMATH | T4_LEAK
 
 
 def _crisis_topic_indices(nmf, vocab) -> list[int]:
@@ -56,6 +40,7 @@ def _word_share():
     vocab = vectorizer.get_feature_names_out()
     analyzer = vectorizer.build_analyzer()  # same tokenisation as the TF-IDF
     crisis_topics = _crisis_topic_indices(nmf, vocab)
+    print(crisis_topics, "crisis topic indices")
     H = nmf.components_  # (k, n_words)
     total = H.sum(axis=0)
     crisis = H[crisis_topics].sum(axis=0) if crisis_topics else np.zeros_like(total)

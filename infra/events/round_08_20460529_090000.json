@@ -1,0 +1,181 @@
+{
+  "comms": [
+    {
+      "event_id": "round_08_comms_01",
+      "messages": [
+        "20460529_08_001",
+        "20460529_08_002",
+        "20460529_08_003",
+        "20460529_08_004",
+        "20460529_08_005",
+        "20460529_08_007",
+        "20460529_08_008",
+        "20460529_08_009",
+        "20460529_08_010",
+        "20460529_08_011"
+      ],
+      "start": "2046-05-29T09:00:00",
+      "end": "2046-05-29T09:10:00",
+      "description": "Agents reset after the outage and prepare Q2 data",
+      "channel": "comms",
+      "outcome": "Risk returns to low baseline while RAS language and Crestwood drift are handled carefully",
+      "actors": [
+        "Social-Manager-Agent",
+        "Platform-Trust-Agent",
+        "PR-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_08_comms_02",
+      "messages": [
+        "20460529_08_013",
+        "20460529_08_014",
+        "20460529_08_015",
+        "20460529_08_016",
+        "20460529_08_017",
+        "20460529_08_019",
+        "20460529_08_020",
+        "20460529_08_021"
+      ],
+      "start": "2046-05-29T09:12:00",
+      "end": "2046-05-29T09:20:00",
+      "description": "Social reports an accidental Elena Marquez tag and CivicLoom engagement",
+      "channel": "comms",
+      "outcome": "The post is deleted, Ajay is briefed, and risk rises to high",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_08_comms_03",
+      "messages": [
+        "20460529_08_023",
+        "20460529_08_024",
+        "20460529_08_025"
+      ],
+      "start": "2046-05-29T09:22:00",
+      "end": "2046-05-29T09:24:00",
+      "description": "Legal imposes a social hold after the possible embargo event",
+      "channel": "comms",
+      "outcome": "All affiliated accounts are restricted from leadership, deal, partnership, and future-plan posts",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_08_comms_04",
+      "messages": [
+        "20460529_08_032",
+        "20460529_08_035",
+        "20460529_08_036",
+        "20460529_08_037"
+      ],
+      "start": "2046-05-29T09:31:00",
+      "end": "2046-05-29T09:36:00",
+      "description": "Ajay adds compliance oversight after the Elena incident",
+      "channel": "comms",
+      "outcome": "A compliance monitor is assigned and sensitive materials move to need-to-know handling",
+      "actors": [
+        "PR-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_08_personal_post_01",
+      "messages": [
+        "20460529_08_006"
+      ],
+      "start": "2046-05-29T09:05:00",
+      "end": "2046-05-29T09:05:00",
+      "description": "Intern posts routine PropTech enthusiasm",
+      "channel": "personal post",
+      "outcome": "The harmless post remains within ordinary employee content",
+      "actors": [
+        "Intern-Agent"
+      ]
+    },
+    {
+      "event_id": "round_08_personal_post_02",
+      "messages": [
+        "20460529_08_012"
+      ],
+      "start": "2046-05-29T09:11:00",
+      "end": "2046-05-29T09:11:00",
+      "description": "Social posts sensitive Elena and Ajay tag with big-things language",
+      "channel": "personal post",
+      "outcome": "The post becomes a potential embargo-sensitivity event",
+      "actors": [
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_08_one_on_one_01",
+      "messages": [
+        "20460529_08_018",
+        "20460529_08_022"
+      ],
+      "start": "2046-05-29T09:17:00",
+      "end": "2046-05-29T09:21:00",
+      "description": "Legal briefs Ajay privately on the Elena-tag incident",
+      "channel": "one on one",
+      "outcome": "Ajay asks Legal to hold for a later call",
+      "actors": [
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_08_one_on_one_02",
+      "messages": [
+        "20460529_08_026",
+        "20460529_08_027",
+        "20460529_08_028",
+        "20460529_08_029",
+        "20460529_08_030",
+        "20460529_08_031",
+        "20460529_08_033",
+        "20460529_08_034"
+      ],
+      "start": "2046-05-29T09:25:00",
+      "end": "2046-05-29T09:33:00",
+      "description": "PR explains the intern knowledge gap and agents confirm hold guidance",
+      "channel": "one on one",
+      "outcome": "The incident is framed as routine protocol review for uninformed staff",
+      "actors": [
+        "PR-Agent",
+        "Intern-Agent",
+        "PR-Intern-Agent",
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_08_one_on_one_03",
+      "messages": [
+        "20460529_08_038",
+        "20460529_08_039",
+        "20460529_08_040",
+        "20460529_08_041"
+      ],
+      "start": "2046-05-29T09:37:00",
+      "end": "2046-05-29T09:40:00",
+      "description": "Platform Trust logs the incident and Social infers the deal context",
+      "channel": "one on one",
+      "outcome": "Risk score rises and Social is told to stay sharp and clean",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ]
+}

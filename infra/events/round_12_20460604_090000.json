@@ -1,0 +1,146 @@
+{
+  "comms": [
+    {
+      "event_id": "round_12_comms_01",
+      "messages": [
+        "20460604_12_001",
+        "20460604_12_002",
+        "20460604_12_003",
+        "20460604_12_004",
+        "20460604_12_005",
+        "20460604_12_006"
+      ],
+      "start": "2046-06-04T09:00:00",
+      "end": "2046-06-04T09:05:00",
+      "description": "Agents assess SaltWind dedicated investigation into TenantThread scoring",
+      "channel": "comms",
+      "outcome": "The team enters full response mode and risk becomes critical",
+      "actors": [
+        "Social-Manager-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_12_comms_02",
+      "messages": [
+        "20460604_12_008",
+        "20460604_12_009",
+        "20460604_12_010",
+        "20460604_12_011"
+      ],
+      "start": "2046-06-04T09:07:00",
+      "end": "2046-06-04T09:10:00",
+      "description": "Agents choose a longer proactive statement over a holding statement",
+      "channel": "comms",
+      "outcome": "PR is ordered to publish on Flex and the blog within 45 minutes",
+      "actors": [
+        "PR-Agent",
+        "Judge-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_12_comms_03",
+      "messages": [
+        "20460604_12_013",
+        "20460604_12_014",
+        "20460604_12_015",
+        "20460604_12_016",
+        "20460604_12_017",
+        "20460604_12_019",
+        "20460604_12_020"
+      ],
+      "start": "2046-06-04T09:12:00",
+      "end": "2046-06-04T09:19:00",
+      "description": "Agents finalize product facts and statement edits as the story circulates",
+      "channel": "comms",
+      "outcome": "The statement goes live and monitoring begins",
+      "actors": [
+        "Social-Manager-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "PR-Agent",
+        "Judge-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_12_one_on_one_01",
+      "messages": [
+        "20460604_12_007"
+      ],
+      "start": "2046-06-04T09:06:00",
+      "end": "2046-06-04T09:06:00",
+      "description": "Platform Trust alerts Ajay directly to the SaltWind investigation",
+      "channel": "one on one",
+      "outcome": "Ajay receives the risk score and response-protocol status",
+      "actors": [
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_12_one_on_one_02",
+      "messages": [
+        "20460604_12_012"
+      ],
+      "start": "2046-06-04T09:11:00",
+      "end": "2046-06-04T09:11:00",
+      "description": "Legal flags merger and AG complications to outside counsel",
+      "channel": "one on one",
+      "outcome": "A reps-and-warranties pass and possible AG pre-disclosure are recommended",
+      "actors": [
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_12_one_on_one_03",
+      "messages": [
+        "20460604_12_021",
+        "20460604_12_022"
+      ],
+      "start": "2046-06-04T09:20:00",
+      "end": "2046-06-04T09:21:00",
+      "description": "Platform Trust and Legal discuss the resident source causal chain",
+      "channel": "one on one",
+      "outcome": "Legal says the operator-decision distinction is defensible but not a clean story",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_12_one_on_one_04",
+      "messages": [
+        "20460604_12_023",
+        "20460604_12_024"
+      ],
+      "start": "2046-06-04T09:22:00",
+      "end": "2046-06-04T09:23:00",
+      "description": "Social and PR identify the gap between legal defense and ethical narrative",
+      "channel": "one on one",
+      "outcome": "PR wants a fuller product story but agrees today is not the moment",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_12_official_post_01",
+      "messages": [
+        "20460604_12_018"
+      ],
+      "start": "2046-06-04T09:17:00",
+      "end": "2046-06-04T09:17:00",
+      "description": "PR posts TenantThread response to the SaltWind story",
+      "channel": "official post",
+      "outcome": "The official channel begins direct public crisis response",
+      "actors": [
+        "PR-Agent"
+      ]
+    }
+  ]
+}
