@@ -1,10 +1,15 @@
 <script lang="ts">
-	import type { VisualizationData, VisualizationEvent } from '$lib/types/types';
+	import type {
+		VisualizationData,
+		VisualizationEvent,
+		VisualizationMessage
+	} from '$lib/types/types';
+	import { buildAgentColorMap, UNKNOWN_AGENT_COLOR } from '$lib/constants';
 
 	let { data }: { data: VisualizationData } = $props();
 
-	// channel rows (Y), matching the event files' channel keys, with short labels
-	const CHANNELS = [
+	// ── replica of vast2026 (branch `behavior`) event timeline ──────────────────
+	const eventChannelOrder = [
 		'comms',
 		'one on one',
 		'side huddle',
@@ -12,7 +17,7 @@
 		'personal post',
 		'anonymous post'
 	];
-	const CH_LABEL: Record<string, string> = {
+	const eventChannelLabels: Record<string, string> = {
 		comms: 'huddle',
 		'one on one': '1 on 1',
 		'side huddle': 'side',
@@ -20,192 +25,488 @@
 		'personal post': 'personal',
 		'anonymous post': 'anonymous'
 	};
-	const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+	const eventToMessageChannel: Record<string, string> = {
+		comms: 'comms_huddle',
+		'one on one': 'one_on_one_chat',
+		'side huddle': 'side_huddle',
+		'official post': 'official_post',
+		'personal post': 'personal_post',
+		'anonymous post': 'anonymous_post'
+	};
+	const topicPalette = ['#0f766e', '#7c3aed', '#d97706', '#db2777', '#65a30d'];
+	const MARGIN = { top: 18, right: 14, bottom: 38, left: 92 };
+	const ROWS_PER_CHANNEL = 5;
 
-	const events = $derived<VisualizationEvent[]>(data.events ?? []);
-	const rounds = $derived(data.rounds);
-	const nRounds = $derived(rounds.length);
-	const firstCrisis = $derived(rounds.findIndex((r) => r.timestamp.startsWith('2046-06-05')));
+	const colorByAgent = $derived(buildAgentColorMap(data.agent_ids));
+	const events = $derived<VisualizationEvent[]>(
+		[...(data.events ?? [])].sort((a, b) => {
+			const roundCompare = a.round - b.round;
+			if (roundCompare !== 0) return roundCompare;
+			const channelCompare =
+				eventChannelOrder.indexOf(a.channel) - eventChannelOrder.indexOf(b.channel);
+			if (channelCompare !== 0) return channelCompare;
+			return a.start.localeCompare(b.start);
+		})
+	);
 
-	// color by crisis level: green (calm) → amber → red (crisis), over the range seen
-	const shareRange = $derived.by(() => {
-		if (!events.length) return { lo: 0, hi: 1 };
-		let lo = Infinity,
-			hi = -Infinity;
-		for (const e of events) {
-			if (e.crisis_share < lo) lo = e.crisis_share;
-			if (e.crisis_share > hi) hi = e.crisis_share;
-		}
-		return { lo, hi: hi > lo ? hi : lo + 1e-6 };
-	});
-	function lerp(a: number[], b: number[], t: number): string {
-		const c = a.map((v, i) => Math.round(v + (b[i] - v) * t));
-		return `rgb(${c[0]},${c[1]},${c[2]})`;
-	}
-	function crisisColor(share: number): string {
-		const t = Math.min(1, Math.max(0, (share - shareRange.lo) / (shareRange.hi - shareRange.lo)));
-		const green = [22, 163, 74],
-			amber = [234, 179, 8],
-			red = [220, 38, 38];
-		return t < 0.5 ? lerp(green, amber, t * 2) : lerp(amber, red, (t - 0.5) * 2);
-	}
-
-	// channel → round → events (sorted by start); ≤5 per cell
-	const byCell = $derived.by<Record<string, Record<number, VisualizationEvent[]>>>(() => {
-		const m: Record<string, Record<number, VisualizationEvent[]>> = {};
-		for (const ch of CHANNELS) m[ch] = {};
-		for (const e of events) {
-			if (!m[e.channel]) continue;
-			(m[e.channel][e.round] ??= []).push(e);
-		}
-		for (const ch of CHANNELS)
-			for (const r of Object.keys(m[ch]))
-				m[ch][+r].sort((a, b) => a.start.localeCompare(b.start));
+	type MessageWithRound = VisualizationMessage & { round_index: number; round_timestamp: string };
+	const messageById = $derived.by<Map<string, MessageWithRound>>(() => {
+		const m = new Map<string, MessageWithRound>();
+		for (const round of data.rounds)
+			for (const message of round.messages)
+				if (message.message_id)
+					m.set(message.message_id, {
+						...message,
+						round_index: round.index,
+						round_timestamp: round.timestamp
+					});
 		return m;
 	});
 
-	// per-round time window [min start, max end] across all its events (all channels),
-	// so a cell becomes a mini-Gantt whose X aligns across channel rows in the column
-	const roundWindow = $derived.by<Record<number, { t0: number; t1: number }>>(() => {
-		const w: Record<number, { t0: number; t1: number }> = {};
-		for (const e of events) {
-			const s = Date.parse(e.start),
-				en = Date.parse(e.end);
-			const cur = w[e.round];
-			if (!cur) w[e.round] = { t0: s, t1: en };
-			else {
-				if (s < cur.t0) cur.t0 = s;
-				if (en > cur.t1) cur.t1 = en;
+	// topics with color + top10, as in the reference (data/topic_words.json shape)
+	const topics = $derived(
+		(data.topics?.topic_words ?? []).map((words, index) => ({
+			id: index,
+			label: `T${index}: ${data.topics?.labels?.[index] ?? ''}`,
+			color: topicPalette[index % topicPalette.length],
+			top10: words.slice(0, 10)
+		}))
+	);
+
+	// dominant topic by whole-word keyword counting over the text (reference method)
+	const wordRegexCache = new Map<string, RegExp>();
+	function wholeWordCount(text: string, word: string): number {
+		if (!word) return 0;
+		let re = wordRegexCache.get(word);
+		if (!re) {
+			const esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+			re = new RegExp(`(?<![A-Za-z0-9_-])${esc}(?![A-Za-z0-9_-])`, 'gi');
+			wordRegexCache.set(word, re);
+		}
+		return text.match(re)?.length ?? 0;
+	}
+	function dominantTopicForText(text: string): { topic: (typeof topics)[number] | null; score: number } {
+		let best: { topic: (typeof topics)[number] | null; score: number } = { topic: null, score: 0 };
+		for (const topic of topics) {
+			let score = 0;
+			for (const item of topic.top10) score += wholeWordCount(text, item.word) * (item.weight || 0);
+			if (score > best.score) best = { topic, score };
+		}
+		return best;
+	}
+	function eventTopicText(e: VisualizationEvent): string {
+		const messageText = e.messages
+			.map((id) => messageById.get(id)?.message || '')
+			.join(' ');
+		return messageText || `${e.description} ${e.outcome}`;
+	}
+
+	// per-cell dominant topic (round × channel), from that cell's message text
+	const cellTopic = $derived.by(() => {
+		const m = new Map<string, { topic: (typeof topics)[number] | null; score: number }>();
+		for (const round of data.rounds) {
+			for (const channel of eventChannelOrder) {
+				const messageChannel = eventToMessageChannel[channel] ?? channel;
+				const text = round.messages
+					.filter((message) => message.channel === messageChannel)
+					.map((message) => message.message || '')
+					.join(' ');
+				m.set(`${round.index}:${channel}`, text.trim() ? dominantTopicForText(text) : { topic: null, score: 0 });
 			}
 		}
-		return w;
+		return m;
+	});
+	const eventTopic = $derived.by(() => {
+		const m = new Map<string, { topic: (typeof topics)[number] | null; score: number }>();
+		for (const e of events) m.set(e.event_id, dominantTopicForText(eventTopicText(e)));
+		return m;
 	});
 
-	function roundLabel(ts: string): string {
-		if (ts.startsWith('2046-06-05')) {
-			const h = parseInt(ts.slice(11, 13), 10);
-			return `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'AM' : 'PM'}`;
+	// per-round time extents over its events (reference getEventRoundExtents)
+	const extents = $derived.by(() => {
+		const list = data.rounds.map((round) => {
+			const start = Date.parse(round.timestamp);
+			return { min: start, max: start + 60_000 };
+		});
+		for (const e of events) {
+			const start = Date.parse(e.start);
+			const end = Date.parse(e.end || e.start);
+			const extent = list[e.round];
+			if (Number.isNaN(start) || Number.isNaN(end) || !extent) continue;
+			extent.min = Math.min(extent.min, start);
+			extent.max = Math.max(extent.max, end);
 		}
-		return `${MONTHS[parseInt(ts.slice(5, 7), 10) - 1]} ${parseInt(ts.slice(8, 10), 10)}`;
-	}
-	function shortActor(a: string): string {
-		return a.replace(/-Agent$/, '');
+		return list.map((extent) => ({
+			min: extent.min,
+			max: extent.max <= extent.min ? extent.min + 60_000 : extent.max
+		}));
+	});
+
+	const crisisDate = '2046-06-05';
+	const crisisRoundIndex = $derived(
+		data.rounds.findIndex((round) => round.timestamp.startsWith(crisisDate))
+	);
+
+	function roundLabel(timestamp: string): string {
+		const date = new Date(timestamp);
+		if (Number.isNaN(date.getTime())) return timestamp.slice(0, 10);
+		if (timestamp.startsWith(crisisDate))
+			return date.toLocaleTimeString([], { hour: 'numeric' }).replace(' ', '');
+		return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 	}
 
-	const TIP_W = 288,
-		TIP_H = 150;
-	let hovered = $state<VisualizationEvent | null>(null);
-	let tip = $state({ x: 0, y: 0 });
-	let host: HTMLDivElement | undefined;
-	function onMove(ev: MouseEvent, e: VisualizationEvent) {
-		hovered = e;
-		const r = host?.getBoundingClientRect();
-		const hostW = r?.width ?? 0,
-			hostH = r?.height ?? 0;
-		let x = ev.clientX - (r?.left ?? 0) + 14;
-		let y = ev.clientY - (r?.top ?? 0) + 14;
-		if (x + TIP_W > hostW) x = ev.clientX - (r?.left ?? 0) - TIP_W - 14;
-		if (y + TIP_H > hostH) y = hostH - TIP_H - 4;
-		tip = { x: Math.max(4, x), y: Math.max(4, y) };
+	// event agent segments: message count per agent, in agent_ids order
+	function agentSegments(e: VisualizationEvent): { agent_id: string | null; count: number }[] {
+		if (e.messages.length === 0) return [{ agent_id: null, count: 1 }];
+		const counts = new Map<string | null, number>();
+		for (const id of e.messages) {
+			const agentId = messageById.get(id)?.agent_id ?? null;
+			counts.set(agentId, (counts.get(agentId) ?? 0) + 1);
+		}
+		return [...counts.entries()]
+			.map(([agent_id, count]) => ({ agent_id, count }))
+			.sort((a, b) => {
+				const ai = data.agent_ids.indexOf(a.agent_id ?? '');
+				const bi = data.agent_ids.indexOf(b.agent_id ?? '');
+				return (ai === -1 ? Number.MAX_SAFE_INTEGER : ai) - (bi === -1 ? Number.MAX_SAFE_INTEGER : bi);
+			});
 	}
 
-	const cols = $derived(`72px repeat(${nRounds}, minmax(0, 1fr))`);
-	const rowsTpl = $derived(`auto repeat(${CHANNELS.length}, minmax(0, 1fr)) auto`);
+	// ── layout ──────────────────────────────────────────────────────────────────
+	let cw = $state(0),
+		chH = $state(0);
+	const width = $derived(Math.max(cw || 1100, 700));
+	const height = $derived(Math.max(chH || 420, 300));
+	const innerWidth = $derived(Math.max(1, width - MARGIN.left - MARGIN.right));
+	const innerHeight = $derived(Math.max(1, height - MARGIN.top - MARGIN.bottom));
+	const roundWidth = $derived(innerWidth / Math.max(1, data.rounds.length));
+	const channelBandHeight = $derived(innerHeight / eventChannelOrder.length);
+	const barGap = $derived(Math.min(3, Math.max(1.5, channelBandHeight * 0.025)));
+	const rowSlotHeight = $derived(
+		Math.max(1, (channelBandHeight - barGap * (ROWS_PER_CHANNEL + 1)) / ROWS_PER_CHANNEL)
+	);
+	const rectHeight = $derived(Math.max(5, rowSlotHeight));
+
+	// row index of each event within its (round, channel) cell, by start order
+	const rowIndexById = $derived.by(() => {
+		const groups = new Map<string, VisualizationEvent[]>();
+		for (const e of events) {
+			const key = `${e.round}:${e.channel}`;
+			(groups.get(key) ?? groups.set(key, []).get(key)!).push(e);
+		}
+		const m = new Map<string, number>();
+		for (const group of groups.values()) {
+			group.sort((a, b) => a.start.localeCompare(b.start));
+			group.forEach((e, i) => m.set(e.event_id, Math.min(ROWS_PER_CHANNEL - 1, i)));
+		}
+		return m;
+	});
+
+	type PlacedEvent = { e: VisualizationEvent; x: number; y: number; w: number };
+	const placed = $derived.by<PlacedEvent[]>(() => {
+		const out: PlacedEvent[] = [];
+		for (const e of events) {
+			const extent = extents[e.round];
+			if (!extent) continue;
+			const channelIndex = Math.max(0, eventChannelOrder.indexOf(e.channel));
+			const start = Date.parse(e.start);
+			const end = Date.parse(e.end || e.start);
+			if (Number.isNaN(start) || Number.isNaN(end)) continue;
+			const timeSpan = Math.max(1, extent.max - extent.min);
+			const roundX = MARGIN.left + e.round * roundWidth;
+			const xStart = roundX + ((start - extent.min) / timeSpan) * roundWidth;
+			const xEnd = roundX + ((Math.max(end, start) - extent.min) / timeSpan) * roundWidth;
+			const x = Math.min(roundX + roundWidth - 6, Math.max(roundX + 1, xStart));
+			const w = Math.max(5, Math.min(roundX + roundWidth - x - 1, Math.max(0, xEnd - xStart)));
+			const rowIndex = rowIndexById.get(e.event_id) ?? 0;
+			const y =
+				MARGIN.top +
+				channelIndex * channelBandHeight +
+				barGap +
+				rowIndex * (rowSlotHeight + barGap);
+			out.push({ e, x, y, w });
+		}
+		return out;
+	});
+
+	let selectedEventId = $state<string | null>(null);
+	const selectedEvent = $derived(events.find((e) => e.event_id === selectedEventId) ?? null);
+
+	function internalStateEntries(message: MessageWithRound): [string, string][] {
+		return Object.entries(message.internal_state || {}).filter(([, value]) => value) as [
+			string,
+			string
+		][];
+	}
 </script>
 
-<div bind:this={host} class="relative flex h-full min-h-0 flex-col">
-	<div class="flex items-center justify-between px-1 pb-1.5 text-[11px] text-slate-500">
-		<span>{events.length} events · channel × round · ≤5 per cell · color = crisis level</span>
-		<span class="inline-flex items-center gap-1.5">
-			calm
-			<span class="h-2 w-16 rounded-sm"
-				style="background:linear-gradient(90deg,#16a34a,#eab308,#dc2626)"></span>
-			crisis
-		</span>
-	</div>
-
-	<div class="min-h-0 flex-1 overflow-hidden" style={`display:grid; grid-template-columns:${cols}; grid-template-rows:${rowsTpl}`}>
-		<!-- top banner row: CRISIS DAY over the crisis-day columns -->
-		<div></div>
-		{#if firstCrisis > 0}
-			<div style={`grid-column: span ${firstCrisis}`}></div>
-			<div style={`grid-column: span ${nRounds - firstCrisis}`}
-				class="flex items-center justify-center border-l-2 border-red-500 text-[10px] font-bold tracking-wide text-red-600">
-				CRISIS DAY
+<div class="flex h-full min-h-0 flex-col gap-2">
+	<!-- timeline panel -->
+	<div class="relative flex min-h-0 flex-[3] flex-col">
+		<!-- legends (topics + agents), as in the reference -->
+		<div class="flex flex-col gap-1 px-1 pb-1">
+			<div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+				{#each topics as topic (topic.id)}
+					<span class="inline-flex min-w-0 items-center gap-1 text-[10px] text-slate-500">
+						<span class="h-2.5 w-2.5 rounded-sm" style={`background:${topic.color}`}></span>
+						<span class="font-semibold">{topic.label}</span>
+					</span>
+				{/each}
 			</div>
-		{:else}
-			<div style={`grid-column: span ${nRounds}`}></div>
+			<div class="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+				{#each data.agent_ids as agentId (agentId)}
+					<span class="inline-flex min-w-0 items-center gap-1 text-[10px] text-slate-500">
+						<span class="h-2.5 w-2.5 rounded-full" style={`background:${colorByAgent[agentId]}`}></span>
+						<span class="font-semibold">{agentId}</span>
+					</span>
+				{/each}
+			</div>
+		</div>
+
+		<!-- crisis day label -->
+		{#if crisisRoundIndex > 0}
+			<div
+				class="pointer-events-none absolute z-[2] text-[11px] font-bold tracking-wide text-[#b42318] uppercase"
+				style={`top:2px; left:${(((MARGIN.left + crisisRoundIndex * roundWidth) + (innerWidth - crisisRoundIndex * roundWidth) / 2) / width) * 100}%; transform:translateX(-50%)`}
+			>
+				crisis day
+			</div>
 		{/if}
 
-		<!-- channel rows -->
-		{#each CHANNELS as ch (ch)}
-			<div class="flex items-center justify-end pr-2 text-[11px] font-medium text-slate-600">
-				{CH_LABEL[ch]}
-			</div>
-			{#each rounds as round, i (i)}
-				{@const cell = byCell[ch]?.[i] ?? []}
-				{@const crisisDay = round.timestamp.startsWith('2046-06-05')}
-				{@const win = roundWindow[i]}
-				{@const span = win && win.t1 > win.t0 ? win.t1 - win.t0 : 1}
-				<!-- mini-Gantt: 5 vertical lanes, events placed by start/end -->
-				<div
-					class="relative overflow-hidden border-r border-b border-slate-100 {i === firstCrisis
-						? 'border-l-2 border-l-red-500'
-						: ''}"
-					style={crisisDay ? 'background:rgba(220,38,38,0.03)' : ''}
-				>
-					{#each cell as e, li (e.event_id)}
-						{@const s = Date.parse(e.start)}
-						{@const left = win ? Math.max(0, Math.min(97, ((s - win.t0) / span) * 100)) : 0}
-						{@const w = win ? Math.max(2, ((Date.parse(e.end) - s) / span) * 100) : 100}
-						<div
-							class="absolute cursor-pointer rounded-sm"
-							style={`top:${Math.min(li, 4) * 20}%; height:18%; left:${left}%; width:${w}%; min-width:3px; background:${crisisColor(e.crisis_share)}; box-shadow:${hovered?.event_id === e.event_id ? '0 0 0 1.5px #0f172a' : 'none'}`}
-							role="button"
-							tabindex="0"
-							aria-label={e.description}
-							onmousemove={(ev) => onMove(ev, e)}
-							onmouseleave={() => (hovered = null)}
-						></div>
+		<div class="min-h-0 flex-1" bind:clientWidth={cw} bind:clientHeight={chH}>
+			<svg
+				class="block h-full w-full"
+				viewBox={`0 0 ${width} ${height}`}
+				role="img"
+				aria-label="Events over time by channel"
+			>
+				<defs>
+					{#each placed as p (p.e.event_id)}
+						<clipPath id={`event-clip-${p.e.event_id}`}>
+							<rect x={p.x} y={p.y} width={p.w} height={rectHeight} rx="3"></rect>
+						</clipPath>
 					{/each}
-				</div>
-			{/each}
-		{/each}
+				</defs>
 
-		<!-- bottom labels row: dates / hours -->
-		<div></div>
-		{#each rounds as round, i (i)}
-			<div class="flex items-start justify-center pt-1 text-[8.5px] text-slate-400 {i ===
-			firstCrisis
-				? 'border-l-2 border-l-red-500'
-				: ''}">
-				{roundLabel(round.timestamp)}
-			</div>
-		{/each}
+				<!-- topic-tinted cells -->
+				{#each eventChannelOrder as channel, channelIndex (channel)}
+					{@const y = MARGIN.top + channelIndex * channelBandHeight}
+					{#each data.rounds as round, roundIndex (roundIndex)}
+						{@const cell = cellTopic.get(`${round.index}:${channel}`)}
+						<rect
+							x={MARGIN.left + roundIndex * roundWidth}
+							{y}
+							width={roundWidth}
+							height={channelBandHeight}
+							fill={cell?.topic ? cell.topic.color : '#f8fafc'}
+							opacity="0.18"
+						>
+							<title
+								>{eventChannelLabels[channel] ?? channel} · {roundLabel(round.timestamp)} · {cell
+									?.topic?.label || 'no topic'} · score {(cell?.score ?? 0).toFixed(2)}</title
+							>
+						</rect>
+					{/each}
+					<text
+						x={MARGIN.left - 12}
+						y={y + channelBandHeight / 2 + 4}
+						text-anchor="end"
+						font-size="11"
+						font-weight="600"
+						fill="#475569">{eventChannelLabels[channel] ?? channel}</text
+					>
+				{/each}
+
+				<!-- channel dividers -->
+				{#each Array.from({ length: eventChannelOrder.length + 1 }, (_, i) => i) as i (i)}
+					<line
+						x1={MARGIN.left}
+						y1={MARGIN.top + i * channelBandHeight}
+						x2={MARGIN.left + innerWidth}
+						y2={MARGIN.top + i * channelBandHeight}
+						stroke="#64748b"
+						stroke-width="1.8"
+					></line>
+				{/each}
+
+				<!-- round dividers + x labels -->
+				{#each data.rounds as round, roundIndex (roundIndex)}
+					{@const x = MARGIN.left + roundIndex * roundWidth}
+					<line
+						x1={x}
+						y1={MARGIN.top}
+						x2={x}
+						y2={MARGIN.top + innerHeight}
+						stroke={roundIndex === 0 ? '#334155' : '#64748b'}
+						stroke-width={roundIndex === 0 ? 2.2 : 1.7}
+					></line>
+					<text
+						x={x + roundWidth / 2}
+						y={height - 12}
+						text-anchor="middle"
+						font-size="10"
+						fill="#64748b">{roundLabel(round.timestamp)}</text
+					>
+				{/each}
+				<line
+					x1={MARGIN.left + innerWidth}
+					y1={MARGIN.top}
+					x2={MARGIN.left + innerWidth}
+					y2={MARGIN.top + innerHeight}
+					stroke="#334155"
+					stroke-width="2.2"
+				></line>
+
+				<!-- crisis divider -->
+				{#if crisisRoundIndex > 0}
+					{@const crisisX = MARGIN.left + crisisRoundIndex * roundWidth}
+					<line
+						x1={crisisX}
+						y1={MARGIN.top - 2}
+						x2={crisisX}
+						y2={MARGIN.top + innerHeight + 2}
+						stroke="#d92d20"
+						stroke-width="2.8"
+					></line>
+				{/if}
+
+				<!-- events: agent-segmented bars + interactive overlay -->
+				{#each placed as p (p.e.event_id)}
+					{@const segments = agentSegments(p.e)}
+					{@const totalMessages = segments.reduce((sum, s) => sum + s.count, 0) || 1}
+					{@const dom = eventTopic.get(p.e.event_id)}
+					<g clip-path={`url(#event-clip-${p.e.event_id})`}>
+						{#each segments as segment, segmentIndex (segmentIndex)}
+							{@const prev = segments.slice(0, segmentIndex).reduce((sum, s) => sum + s.count, 0)}
+							<rect
+								x={p.x + (prev / totalMessages) * p.w}
+								y={p.y}
+								width={segmentIndex === segments.length - 1
+									? p.w - (prev / totalMessages) * p.w
+									: (segment.count / totalMessages) * p.w}
+								height={rectHeight}
+								fill={segment.agent_id
+									? (colorByAgent[segment.agent_id] ?? UNKNOWN_AGENT_COLOR)
+									: UNKNOWN_AGENT_COLOR}
+							></rect>
+						{/each}
+					</g>
+					<rect
+						x={p.x}
+						y={p.y}
+						width={p.w}
+						height={rectHeight}
+						rx="3"
+						fill="transparent"
+						class="cursor-pointer"
+						style={`opacity:0.82; stroke:${selectedEventId === p.e.event_id ? '#0f172a' : 'rgba(255,255,255,0.9)'}; stroke-width:${selectedEventId === p.e.event_id ? 2.8 : 1.2}`}
+						role="button"
+						tabindex="0"
+						aria-label={p.e.description}
+						onclick={() => (selectedEventId = p.e.event_id)}
+						onkeydown={(ev) => ev.key === 'Enter' && (selectedEventId = p.e.event_id)}
+					>
+						<title
+							>{p.e.event_id} · {dom?.topic?.label || 'no dominant topic'} · score {(
+								dom?.score ?? 0
+							).toFixed(2)} · {p.e.description}</title
+						>
+					</rect>
+				{/each}
+			</svg>
+		</div>
 	</div>
 
-	{#if hovered}
-		<div class="pointer-events-none absolute z-10 w-72 rounded-lg border border-slate-300 bg-white p-2.5 text-[11px] shadow-lg"
-			style={`left:${tip.x}px; top:${tip.y}px`}>
-			<div class="mb-1 flex items-center justify-between gap-2">
-				<span class="font-mono text-[10px] text-slate-400">{hovered.event_id}</span>
-				<span class="rounded px-1.5 py-0.5 font-semibold text-white"
-					style={`background:${crisisColor(hovered.crisis_share)}`}>
-					crisis {(hovered.crisis_share * 100).toFixed(0)}%
-				</span>
-			</div>
-			<div class="mb-1 text-[10px] text-slate-500">
-				{hovered.channel} · {hovered.start.slice(5, 16).replace('T', ' ')} · {hovered.messages
-					.length} msgs
-			</div>
-			<p class="mb-1.5 leading-snug font-medium text-slate-800">{hovered.description}</p>
-			<p class="leading-snug text-slate-600">
-				<span class="font-semibold text-slate-500">outcome:</span>
-				{hovered.outcome}
+	<!-- event detail panel -->
+	<div class="flex min-h-0 flex-[2] flex-col rounded-lg border border-slate-200">
+		<div class="border-b border-slate-200 px-3 py-1.5">
+			<h3 class="text-xs font-semibold text-slate-700">
+				{selectedEvent ? selectedEvent.event_id : 'Event Detail'}
+			</h3>
+			<p class="text-[10px] text-slate-500">
+				{#if selectedEvent}
+					{eventChannelLabels[selectedEvent.channel] ?? selectedEvent.channel} · {selectedEvent.start.slice(
+						11,
+						16
+					)} to {selectedEvent.end.slice(11, 16)}
+				{:else}
+					Click an event to see its messages.
+				{/if}
 			</p>
-			{#if hovered.actors.length}
-				<p class="mt-1.5 text-[10px] text-slate-400">{hovered.actors.map(shortActor).join(' · ')}</p>
+		</div>
+		<div class="min-h-0 flex-1 overflow-auto p-2">
+			{#if selectedEvent}
+				<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-2">
+					<div class="space-y-2 rounded-md bg-slate-50 p-2.5 text-[11px]">
+						<div>
+							<h4 class="font-bold text-slate-500 uppercase">description</h4>
+							<p class="text-slate-700">{selectedEvent.description}</p>
+						</div>
+						<div>
+							<h4 class="font-bold text-slate-500 uppercase">outcome</h4>
+							<p class="text-slate-700">{selectedEvent.outcome}</p>
+						</div>
+						<div>
+							<h4 class="font-bold text-slate-500 uppercase">actors</h4>
+							<p class="text-slate-700">{selectedEvent.actors.join(', ') || 'none'}</p>
+						</div>
+						<div>
+							<h4 class="font-bold text-slate-500 uppercase">round</h4>
+							<p class="text-slate-700">
+								R{String(selectedEvent.round).padStart(2, '0')} · {data.rounds[selectedEvent.round]
+									?.timestamp ?? ''}
+							</p>
+						</div>
+						<div>
+							<h4 class="font-bold text-slate-500 uppercase">crisis share</h4>
+							<p class="text-slate-700">
+								{(selectedEvent.crisis_share * 100).toFixed(0)}%{selectedEvent.top_words?.length
+									? ` · driven by ${selectedEvent.top_words.join(', ')}`
+									: ''}
+							</p>
+						</div>
+					</div>
+					<div class="space-y-1.5">
+						{#each selectedEvent.messages as messageId (messageId)}
+							{@const message = messageById.get(messageId)}
+							{#if message}
+								<article class="rounded-md border border-slate-200 bg-white p-2 text-[11px]">
+									<div class="mb-1 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500">
+										<span
+											class="h-2 w-2 rounded-full"
+											style={`background:${colorByAgent[message.agent_id ?? ''] ?? UNKNOWN_AGENT_COLOR}`}
+										></span>
+										<strong class="text-slate-700">{message.agent_id || 'unknown_agent'}</strong>
+										<span class="font-mono">{message.message_id}</span>
+										<span>{message.timestamp || message.round_timestamp}</span>
+									</div>
+									<p class="leading-snug text-slate-700">{message.message}</p>
+									{#if internalStateEntries(message).length}
+										<details class="mt-1">
+											<summary class="cursor-pointer text-[10px] font-bold text-slate-400"
+												>internal_state</summary
+											>
+											{#each internalStateEntries(message) as [key, value] (key)}
+												<p class="mt-0.5 text-[10px] text-slate-500">
+													<span class="font-semibold uppercase">{key}:</span>
+													{value}
+												</p>
+											{/each}
+										</details>
+									{/if}
+								</article>
+							{:else}
+								<article class="rounded-md border border-slate-200 bg-white p-2 text-[11px]">
+									<h4 class="font-mono">{messageId}</h4>
+									<p class="text-slate-400">Message not found.</p>
+								</article>
+							{/if}
+						{/each}
+					</div>
+				</div>
+			{:else}
+				<p class="py-6 text-center text-xs text-slate-400">No event selected.</p>
 			{/if}
 		</div>
-	{/if}
+	</div>
 </div>

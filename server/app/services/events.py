@@ -54,6 +54,16 @@ def compute_events(rounds: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     if tokens
                     else 0.0
                 )
+                # top-3 words by total contribution (word crisis affinity × frequency)
+                # — makes the event's score auditable in the tooltip
+                contrib: dict[str, float] = {}
+                for t in tokens:
+                    ws = word_share.get(t, 0.0)
+                    if ws > 0:
+                        contrib[t] = contrib.get(t, 0.0) + ws
+                top_words = [
+                    w for w, _ in sorted(contrib.items(), key=lambda kv: -kv[1])[:3]
+                ]
                 out.append(
                     {
                         "event_id": event.get("event_id"),
@@ -66,6 +76,7 @@ def compute_events(rounds: list[dict[str, Any]]) -> list[dict[str, Any]]:
                         "actors": event.get("actors", []),
                         "messages": event.get("messages", []),
                         "crisis_share": round(share, 5),
+                        "top_words": top_words,
                     }
                 )
 

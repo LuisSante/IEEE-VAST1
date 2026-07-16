@@ -1,18 +1,10 @@
-| # | Etiqueta | Palabras clave | De qué habla | Rol |
-|---|---|---|---|---|
-| **T0** | audit · access | audit, access, role, independent, controls, consent, governance, reforms | **Gobernanza y controles de acceso** — auditorías independientes, acceso por roles, consentimiento, reformas de governance. El discurso de "estamos ordenando/oversight de datos". | 🔵 normal |
-| **T1** | resident · product | resident, product, analytics, property, proptech, risk, data, review | **Negocio central / producto** — la operación proptech del día a día: analytics de residentes, scoring de riesgo de propiedades, revisión de contenido. La línea base rutinaria. | 🟢 normal |
-| **T2** | denial · kowalski | denial, kowalski, residentiq, statement, counsel, strategic, market, response, outside | **Negación y control de daños** — redacción de statements de negación, outside counsel, respuesta estratégica de mercado. El topic de spin/PR-legal. `kowalski`/`residentiq` = entidades (vocero/marca). | 🟣 crisis |
-| **T3** | tenantrights · org | tenantrights, org, thread, enterprise, governance, horizon, timeline, analyst, response | **Presión externa / rendición de cuentas** — la organización tenantrights.org, hilos públicos, analistas, timeline del enterprise. El topic del *aftermath* y la accountability externa. | 🟠 crisis |
-| **T4** | release · personal | release, personal, post, press, **merger**, **civicloom**, quote, **harborcrest** | **La fuga / publicación** — el press release y el *personal post* que publica la noticia de la **fusión** (`civicloom`/`harborcrest` = partes del deal). Es literalmente el vector de la elusión del embargo. | 🔴 crisis (leak) |
+| Tema | Top words | De qué habla | Evidencia en el timeline |
+|---|---|---|---|
+| **T0** | audit, access, role, controls, consent, governance | **Gobernanza de datos**: acceso por roles, auditoría, consentimiento | Nace en la ronda 2 (*"data governance debate; operator misuse discovered"*) y explota post-breach como respuesta institucional |
+| **T1** | resident, product, analytics, property, proptech | **El negocio del día a día**: producto, analytics de residentes | Domina todo el período pre-crisis — es la línea base |
+| **T2** | denial, kowalski, residentiq, statement, counsel | **Negación y control de medios**: desmentir la historia falsa de ResidentIQ, hablar con la periodista Kowalski, statements con counsel | Ronda 15: SaltWind publica la adquisición **falsa** por ResidentIQ → se activa la máquina de desmentidos |
+| **T3** | tenantrights, org, thread, analyst, timeline | **Presión externa / accountability**: @TenantRights_Org, hilos públicos, analistas | Ronda 13: el exposé → @TenantRights_Org lo amplifica a 180K seguidores |
+| **T4** | release, personal, press, **merger**, **civicloom**, **harborcrest** | **La fusión y su publicación**: el press release, el post personal, el deal TenantThread–CivicLoom (Project HarborCrest) | Ronda 21: SaltWind publica la fusión a las 5PM, **una hora antes del embargo** — la elusión misma |
 
-## Cómo se lee en el río (la narrativa)
 
-- **T1 verde** domina casi todo el tramo previo → el sistema hablaba de **producto/negocio**: comportamiento típico.
-- **T0 azul** aparece fuerte **después** del breach → reacción de *governance*: auditorías, controles, consentimiento (la respuesta institucional).
-- **T2 morado** crece en el medio y explota tras el 06-01 → arranca la **maquinaria de negación/spin**.
-- **T3 naranja** está presente como corriente constante → la **presión externa** (tenantrights) nunca desaparece.
-- **T4 rojo** es un hilo tenue al inicio y **erupciona en el breach (17h)** → el momento de la **publicación**.
-
-## Nota metodológica
-Los tópicos **crisis** son T2, T3, T4 (detectados por los markers `denial, residentiq, tenantrights, merger, civicloom, release, harborcrest, residentedge`); T0 y T1 son **normales**. Los nombres propios (`kowalski, civicloom, harborcrest, residentiq`) son entidades del escenario — conviene que confirmes en los mensajes quién/qué es cada uno para nombrarlos con precisión.
+Argumento: T0 pasa la prueba contrafactual — existiría igual sin la fuga. Es la conversación operativa de cualquier proptech que puntúa inquilinos: quién accede a los datos, con qué controles, auditoría, consentimiento.

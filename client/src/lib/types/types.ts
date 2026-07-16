@@ -163,6 +163,8 @@ export interface VisualizationEvent {
 	messages: string[];
 	/** mean crisis affinity over the event's pooled tokens ∈ [0, 1]. */
 	crisis_share: number;
+	/** top words by total crisis contribution — what drove the score. */
+	top_words: string[];
 }
 
 export interface VisualizationData {
