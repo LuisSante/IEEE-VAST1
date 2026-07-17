@@ -13,6 +13,9 @@
 	import TopicWordsPanel from '$lib/components/TopicWordsPanel.svelte';
 	import EvidencePanel from '$lib/components/EvidencePanel.svelte';
 	import EventTimeline from '$lib/components/charts/EventTimeline.svelte';
+	import AgentGraph from '$lib/components/charts/AgentGraph.svelte';
+	import AgentSankey from '$lib/components/charts/AgentSankey.svelte';
+	import RoundSankey from '$lib/components/charts/RoundSankey.svelte';
 	import ChannelMenu from '$lib/components/controls/ChannelMenu.svelte';
 
 	let { data }: { data: VisualizationData } = $props();
@@ -35,7 +38,7 @@
 	}
 	let overviewMode = $state<'river' | 'lexicon'>('river');
 	let contextMode = $state<'context' | 'channels'>('context');
-	let view = $state<'dashboard' | 'events'>('dashboard');
+	let view = $state<'dashboard' | 'events' | 'graph' | 'sankey' | 'volume'>('dashboard');
 	let heatmapMode = $state<'aggregate' | 'round' | 'dissonance' | 'theme'>('aggregate');
 
 	const roundCount = $derived(data.rounds.length);
@@ -112,6 +115,24 @@
 						class={`rounded px-2 py-0.5 ${view === 'events' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
 					>
 						events
+					</button>
+					<button
+						onclick={() => (view = 'graph')}
+						class={`rounded px-2 py-0.5 ${view === 'graph' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+					>
+						graph
+					</button>
+					<button
+						onclick={() => (view = 'sankey')}
+						class={`rounded px-2 py-0.5 ${view === 'sankey' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+					>
+						sankey
+					</button>
+					<button
+						onclick={() => (view = 'volume')}
+						class={`rounded px-2 py-0.5 ${view === 'volume' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+					>
+						volume
 					</button>
 				</div>
 			</div>
@@ -327,7 +348,7 @@
 				</section>
 			</div>
 		</div>
-		{:else}
+		{:else if view === 'events'}
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="border-b border-slate-200 px-3 py-2">
 					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
@@ -336,6 +357,47 @@
 				</div>
 				<div class="min-h-0 flex-1 p-2">
 					<EventTimeline {data} />
+				</div>
+			</section>
+		{:else if view === 'graph'}
+			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+				<div class="border-b border-slate-200 px-3 py-2">
+					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+						Communication graph · round {selectedRoundIndex}
+					</h2>
+				</div>
+				<div class="min-h-0 flex-1 p-2">
+					<AgentGraph
+						{data}
+						{selectedRoundIndex}
+						onSelectRound={(index) => (selectedRoundIndex = index)}
+					/>
+				</div>
+			</section>
+		{:else if view === 'sankey'}
+			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+				<div class="border-b border-slate-200 px-3 py-2">
+					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+						Message flow · sender → channel → recipient
+					</h2>
+				</div>
+				<div class="min-h-0 flex-1 p-2">
+					<AgentSankey {data} />
+				</div>
+			</section>
+		{:else}
+			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+				<div class="border-b border-slate-200 px-3 py-2">
+					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+						Channel flow · rounds as sankey columns
+					</h2>
+				</div>
+				<div class="min-h-0 flex-1 p-2">
+					<RoundSankey
+						{data}
+						{selectedRoundIndex}
+						onSelectRound={(index) => (selectedRoundIndex = index)}
+					/>
 				</div>
 			</section>
 		{/if}
