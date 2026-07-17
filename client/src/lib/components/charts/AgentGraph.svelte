@@ -8,6 +8,7 @@
 		agentShortName,
 		UNKNOWN_AGENT_COLOR
 	} from '$lib/constants';
+	import { topicColor } from '$lib/topicColors';
 
 	let {
 		data,
@@ -45,6 +46,18 @@
 	type ACEdge = { agent: string; channel: string; messages: VisualizationMessage[] };
 	type Graph = { aa: AAEdge[]; ac: ACEdge[]; active: Set<string>; channels: Set<string> };
 
+	// who a message addresses: specific recipients ∪ resolved reply author
+	function targetsOf(m: VisualizationMessage): Set<string> {
+		const targets = new Set<string>();
+		for (const rp of m.recipients ?? []) {
+			const B = ROLE_TO_ID[rp];
+			if (rp !== 'ALL' && B && B !== m.agent_id) targets.add(B);
+		}
+		const parent = m.responding_to ? messageById.get(m.responding_to) : undefined;
+		if (parent?.agent_id && parent.agent_id !== m.agent_id) targets.add(parent.agent_id);
+		return targets;
+	}
+
 	// per-round graph: agent→agent edges (specific recipients ∪ resolved replies)
 	// and agent→channel edges (participation). Isolated agents = no edges at all.
 	function buildGraph(index: number): Graph {
@@ -61,14 +74,7 @@
 			ac.set(ck, ace);
 			active.add(A);
 
-			const targets = new Set<string>();
-			for (const rp of m.recipients ?? []) {
-				const B = ROLE_TO_ID[rp];
-				if (rp !== 'ALL' && B && B !== A) targets.add(B);
-			}
-			const parent = m.responding_to ? messageById.get(m.responding_to) : undefined;
-			if (parent?.agent_id && parent.agent_id !== A) targets.add(parent.agent_id);
-			for (const B of targets) {
+			for (const B of targetsOf(m)) {
 				const k = `${A}→${B}`;
 				const e = aa.get(k) ?? { source: A, target: B, messages: [] };
 				e.messages.push(m);
@@ -129,36 +135,40 @@
 		return `M ${s.x} ${s.y} Q ${mx - (dy / len) * bend} ${my + (dx / len) * bend} ${t.x} ${t.y}`;
 	}
 
+	// selections are filters, not snapshots — they persist across round changes
+	// (a selected pair keeps its panel while you scrub the timeline)
 	type Selection =
-		| { kind: 'edge'; edge: AAEdge }
+		| { kind: 'pair'; source: string; target: string }
 		| { kind: 'ac'; agent: string; channel: string }
 		| { kind: 'agent'; id: string }
 		| { kind: 'channel'; channel: string }
 		| null;
 	let selection = $state<Selection>(null);
-	$effect(() => {
-		void selectedRoundIndex;
-		selection = null; // round changed → stale selection
-	});
+
+	// the selection is a message filter — same rule applied to any round
+	function messagesFor(
+		sel: Exclude<Selection, null>,
+		messages: VisualizationMessage[]
+	): VisualizationMessage[] {
+		if (sel.kind === 'pair')
+			return messages.filter((m) => m.agent_id === sel.source && targetsOf(m).has(sel.target));
+		if (sel.kind === 'ac')
+			return messages.filter((m) => m.agent_id === sel.agent && m.channel === sel.channel);
+		if (sel.kind === 'agent') return messages.filter((m) => m.agent_id === sel.id);
+		return messages.filter((m) => m.channel === sel.channel);
+	}
 
 	const panelMessages = $derived.by<VisualizationMessage[]>(() => {
 		const sel = selection;
 		if (!sel) return [];
-		let list: VisualizationMessage[] = [];
-		if (sel.kind === 'edge') list = sel.edge.messages;
-		else if (sel.kind === 'ac')
-			list = (round?.messages ?? []).filter(
-				(m) => m.agent_id === sel.agent && m.channel === sel.channel
-			);
-		else if (sel.kind === 'agent')
-			list = (round?.messages ?? []).filter((m) => m.agent_id === sel.id);
-		else list = (round?.messages ?? []).filter((m) => m.channel === sel.channel);
-		return [...list].sort((a, b) => (a.timestamp ?? '').localeCompare(b.timestamp ?? ''));
+		return [...messagesFor(sel, round?.messages ?? [])].sort((a, b) =>
+			(a.timestamp ?? '').localeCompare(b.timestamp ?? '')
+		);
 	});
 	const panelTitle = $derived.by(() => {
 		if (!selection) return null;
-		if (selection.kind === 'edge')
-			return `${agentShortName(selection.edge.source)} → ${agentShortName(selection.edge.target)}`;
+		if (selection.kind === 'pair')
+			return `${agentShortName(selection.source)} → ${agentShortName(selection.target)}`;
 		if (selection.kind === 'ac')
 			return `${agentShortName(selection.agent)} @ ${channelLabel(selection.channel)}`;
 		if (selection.kind === 'agent') return agentShortName(selection.id);
@@ -166,9 +176,73 @@
 	});
 
 	const isSelectedEdge = (e: AAEdge) =>
-		selection?.kind === 'edge' &&
-		selection.edge.source === e.source &&
-		selection.edge.target === e.target;
+		selection?.kind === 'pair' &&
+		selection.source === e.source &&
+		selection.target === e.target;
+
+	// ── triplet analytics: (A₁, A₂, R) → feature vector, and the pair's series ──
+	function crisisColor(share: number | null): string {
+		if (share == null) return '#cbd5e1';
+		const t = Math.min(1, share / 0.9);
+		const lerp = (a: number[], b: number[], k: number) =>
+			`rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+		return t < 0.5
+			? lerp([22, 163, 74], [234, 179, 8], t * 2)
+			: lerp([234, 179, 8], [220, 38, 38], (t - 0.5) * 2);
+	}
+
+	// the selection's history across all rounds: volume + mean crisis share
+	const selectionHistory = $derived.by<{ count: number; crisis: number | null }[] | null>(() => {
+		const sel = selection;
+		if (!sel) return null;
+		return data.rounds.map((r) => {
+			const msgs = messagesFor(sel, r.messages);
+			const shares = msgs
+				.map((m) => m.crisis_share)
+				.filter((x): x is number => typeof x === 'number');
+			return {
+				count: msgs.length,
+				crisis: shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null
+			};
+		});
+	});
+	const historyMaxCount = $derived(
+		selectionHistory ? Math.max(1, ...selectionHistory.map((h) => h.count)) : 1
+	);
+
+	// stats of the current triplet (selected pair, current round)
+	const STOPWORDS = new Set(
+		`the a an to and of in on for we i you is are be it that this with as at our my your if not no have has will can do was were they their them but or so just me us from by about what when how get need its all out up now one more than then there here been who which before after into over under both same too very still also because while where why am pm re ll ve don isn didn doesn`.split(
+			' '
+		)
+	);
+	const tripletStats = $derived.by(() => {
+		if (!selection || !panelMessages.length) return null;
+		const shares = panelMessages
+			.map((m) => m.crisis_share)
+			.filter((x): x is number => typeof x === 'number');
+		const crisis = shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null;
+		// dominant topic = mode of message_topic over the triplet's messages
+		const mt = data.topics?.message_topic ?? {};
+		const counts = new Map<number, number>();
+		for (const m of panelMessages) {
+			const t = m.message_id != null ? mt[m.message_id] : undefined;
+			if (t != null) counts.set(t, (counts.get(t) ?? 0) + 1);
+		}
+		let topic: number | null = null,
+			max = 0;
+		for (const [t, c] of counts) if (c > max) ((max = c), (topic = t));
+		// most frequent content words (local approximation of "important words")
+		const freq = new Map<string, number>();
+		for (const m of panelMessages)
+			for (const w of (m.message ?? '').toLowerCase().match(/[a-z]{3,}/g) ?? [])
+				if (!STOPWORDS.has(w)) freq.set(w, (freq.get(w) ?? 0) + 1);
+		const topWords = [...freq.entries()]
+			.sort((a, b) => b[1] - a[1])
+			.slice(0, 4)
+			.map(([w]) => w);
+		return { crisis, topic, topWords };
+	});
 
 	function shortTs(index: number): string {
 		return data.rounds[index]?.timestamp.slice(5, 16).replace('T', ' ') ?? '';
@@ -252,9 +326,12 @@
 				role="button"
 				tabindex="0"
 				aria-label={`${e.source} to ${e.target}, ${e.messages.length} messages`}
-				onclick={() => interactive && (selection = { kind: 'edge', edge: e })}
+				onclick={() =>
+					interactive && (selection = { kind: 'pair', source: e.source, target: e.target })}
 				onkeydown={(ev) =>
-					ev.key === 'Enter' && interactive && (selection = { kind: 'edge', edge: e })}
+					ev.key === 'Enter' &&
+					interactive &&
+					(selection = { kind: 'pair', source: e.source, target: e.target })}
 			>
 				<title>{agentShortName(e.source)} → {agentShortName(e.target)} · {e.messages.length} msgs</title>
 			</path>
@@ -402,10 +479,76 @@
 			</h3>
 			<p class="text-[10px] text-slate-500">
 				{selection
-					? `${panelMessages.length} message${panelMessages.length === 1 ? '' : 's'}`
+					? `${panelMessages.length} message${panelMessages.length === 1 ? '' : 's'} · round ${selectedRoundIndex}`
 					: 'Click an edge, agent or channel in the current round.'}
 			</p>
 		</div>
+
+		{#if selection && selectionHistory}
+			<div class="border-b border-slate-200 px-3 py-2">
+				{#if tripletStats}
+					<div class="mb-1.5 flex flex-wrap items-center gap-1 text-[10px]">
+						{#if tripletStats.crisis != null}
+							<span
+								class="rounded px-1.5 py-0.5 font-semibold text-white"
+								style={`background:${crisisColor(tripletStats.crisis)}`}
+							>
+								crisis {(tripletStats.crisis * 100).toFixed(0)}%
+							</span>
+						{/if}
+						{#if tripletStats.topic != null}
+							<span
+								class="rounded px-1.5 py-0.5 font-semibold text-white"
+								style={`background:${topicColor(tripletStats.topic, data.topics?.keywords?.[tripletStats.topic])}`}
+							>
+								T{tripletStats.topic}: {data.topics?.labels?.[tripletStats.topic] ?? ''}
+							</span>
+						{/if}
+						{#if tripletStats.topWords.length}
+							<span class="font-mono text-slate-500">{tripletStats.topWords.join(' · ')}</span>
+						{/if}
+					</div>
+				{/if}
+				<!-- the selection's series across all rounds: height = volume, color = crisis -->
+				<svg viewBox="0 0 236 50" class="block w-full" role="img"
+					aria-label="Selection message volume per round">
+					{#each selectionHistory as h, i (i)}
+						{@const bw = 236 / selectionHistory.length}
+						{@const hpx = h.count ? Math.max(3, (h.count / historyMaxCount) * 34) : 1}
+						<rect
+							x={i * bw + 1}
+							y={40 - hpx}
+							width={bw - 2}
+							height={hpx}
+							rx="1"
+							fill={h.count ? crisisColor(h.crisis) : '#e2e8f0'}
+							stroke={i === selectedRoundIndex ? '#0f172a' : 'none'}
+							stroke-width="1.2"
+							class="cursor-pointer"
+							role="button"
+							tabindex="0"
+							aria-label={`round ${i}: ${h.count} messages`}
+							onclick={() => onSelectRound(i)}
+							onkeydown={(ev) => ev.key === 'Enter' && onSelectRound(i)}
+						>
+							<title
+								>round {i} · {h.count} msgs{h.crisis != null
+									? ` · crisis ${(h.crisis * 100).toFixed(0)}%`
+									: ''}</title
+							>
+						</rect>
+						{#if i === selectedRoundIndex}
+							<text x={i * bw + bw / 2} y="49" text-anchor="middle" font-size="7"
+								font-weight="700" fill="#0f172a">{i}</text>
+						{/if}
+					{/each}
+				</svg>
+				<p class="mt-0.5 text-[9px] text-slate-400">
+					selection across 23 rounds · height = volume · color = crisis · click a bar to jump
+				</p>
+			</div>
+		{/if}
+
 		<div class="min-h-0 flex-1 space-y-1.5 overflow-auto p-2">
 			{#each panelMessages as m (m.message_id)}
 				<article class="rounded-md border border-slate-200 bg-white p-2 text-[11px]">
