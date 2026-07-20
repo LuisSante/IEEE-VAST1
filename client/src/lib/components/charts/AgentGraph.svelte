@@ -145,8 +145,12 @@
 	let brushDraft = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
 	let brushSelection = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
 	let brushing = $state(false);
+	let panEnabled = $state(false);
+	let panning = $state(false);
+	let panOffset = $state({ x: 0, y: 0 });
+	let panOrigin = $state<{ pointerX: number; pointerY: number; x: number; y: number } | null>(null);
 
-	function svgPoint(ev: PointerEvent): { x: number; y: number } {
+	function svgPoint(ev: PointerEvent, clamp = true, graphSpace = false): { x: number; y: number } {
 		const el = ev.currentTarget as SVGSVGElement;
 		const pt = el.createSVGPoint();
 		pt.x = ev.clientX;
@@ -154,21 +158,25 @@
 		const ctm = el.getScreenCTM();
 		if (!ctm) return { x: 0, y: 0 };
 		const local = pt.matrixTransform(ctm.inverse());
+		const z = zoomFrame ?? { scale: 1, tx: 0, ty: 0 };
+		const x = graphSpace ? (local.x - z.tx - panOffset.x) / z.scale : local.x;
+		const y = graphSpace ? (local.y - z.ty - panOffset.y) / z.scale : local.y;
+		if (!clamp) return { x, y };
 		return {
-			x: Math.max(0, Math.min(W, local.x)),
-			y: Math.max(0, Math.min(H, local.y))
+			x: Math.max(0, Math.min(W, x)),
+			y: Math.max(0, Math.min(H, y))
 		};
 	}
 	function brushStart(ev: PointerEvent) {
 		if (!brushEnabled) return;
 		brushing = true;
-		const p = svgPoint(ev);
+		const p = svgPoint(ev, true, true);
 		brushDraft = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
 		(ev.currentTarget as SVGSVGElement).setPointerCapture(ev.pointerId);
 	}
 	function brushMove(ev: PointerEvent) {
 		if (!brushing || !brushDraft) return;
-		const p = svgPoint(ev);
+		const p = svgPoint(ev, true, true);
 		brushDraft = { ...brushDraft, x1: p.x, y1: p.y };
 	}
 	function brushEnd() {
@@ -179,11 +187,12 @@
 			(Math.abs(brushDraft.x1 - brushDraft.x0) < 5 || Math.abs(brushDraft.y1 - brushDraft.y0) < 5)
 		) {
 			brushDraft = null;
-			brushSelection = null;
 			return;
 		}
 		brushSelection = brushDraft;
 		brushDraft = null;
+		selection = null;
+		panOffset = { x: 0, y: 0 };
 	}
 	function brushCancel() {
 		brushing = false;
@@ -192,6 +201,47 @@
 	function resetBrush() {
 		brushDraft = null;
 		brushSelection = null;
+		brushing = false;
+		panning = false;
+		panOrigin = null;
+		panOffset = { x: 0, y: 0 };
+	}
+
+	function panStart(ev: PointerEvent) {
+		if (!panEnabled) return;
+		ev.preventDefault();
+		panning = true;
+		const p = svgPoint(ev, false);
+		panOrigin = { pointerX: p.x, pointerY: p.y, x: panOffset.x, y: panOffset.y };
+		(ev.currentTarget as SVGSVGElement).setPointerCapture(ev.pointerId);
+	}
+	function panMove(ev: PointerEvent) {
+		if (!panning || !panOrigin) return;
+		const p = svgPoint(ev, false);
+		panOffset = {
+			x: Math.max(-W * 0.8, Math.min(W * 0.8, panOrigin.x + p.x - panOrigin.pointerX)),
+			y: Math.max(-H * 0.8, Math.min(H * 0.8, panOrigin.y + p.y - panOrigin.pointerY))
+		};
+	}
+	function panEnd() {
+		panning = false;
+		panOrigin = null;
+	}
+	function interactionStart(ev: PointerEvent) {
+		if (brushEnabled) brushStart(ev);
+		else if (panEnabled) panStart(ev);
+	}
+	function interactionMove(ev: PointerEvent) {
+		if (brushing) brushMove(ev);
+		else if (panning) panMove(ev);
+	}
+	function interactionEnd() {
+		if (brushing) brushEnd();
+		if (panning) panEnd();
+	}
+	function interactionCancel() {
+		brushCancel();
+		panEnd();
 	}
 
 	function normalizeBrushRect(rect: { x0: number; y0: number; x1: number; y1: number } | null) {
@@ -223,10 +273,11 @@
 	// each column evaluates it on its own round
 	type Filter = Exclude<GraphSelection, null> | { kind: 'brush'; agents: string[] };
 	const activeFilter = $derived<Filter | null>(
-		selectionBrushBox && brushedAgents.length ? { kind: 'brush', agents: brushedAgents } : selection
+		selection ??
+			(selectionBrushBox && brushedAgents.length ? { kind: 'brush', agents: brushedAgents } : null)
 	);
 	const zoomFrame = $derived.by(() => {
-		if (!(activeFilter?.kind === 'brush') || !selectionBrushBox || !brushedAgents.length) return null;
+		if (!selectionBrushBox || !brushedAgents.length) return null;
 		const pad = 28;
 		const x0 = Math.max(0, selectionBrushBox.x - pad);
 		const y0 = Math.max(0, selectionBrushBox.y - pad);
@@ -240,6 +291,11 @@
 			tx: (W - width * scale) / 2 - x0 * scale,
 			ty: (H - height * scale) / 2 - y0 * scale
 		};
+	});
+	const graphTransform = $derived.by(() => {
+		const z = zoomFrame ?? { scale: 1, tx: 0, ty: 0 };
+		if (!zoomFrame && panOffset.x === 0 && panOffset.y === 0) return undefined;
+		return `translate(${z.tx + panOffset.x} ${z.ty + panOffset.y}) scale(${z.scale})`;
 	});
 
 	function messagesFor(f: Filter, messages: VisualizationMessage[]): VisualizationMessage[] {
@@ -257,7 +313,7 @@
 		);
 	}
 	function displayedGraph(g: Graph): Graph {
-		if (!(activeFilter?.kind === 'brush') || !brushedAgentSet.size) return g;
+		if (!selectionBrushBox || !brushedAgentSet.size) return g;
 		const aa = g.aa.filter(
 			(e) => brushedAgentSet.has(e.source) && brushedAgentSet.has(e.target)
 		);
@@ -365,11 +421,15 @@
 		viewBox={`0 0 ${W} ${H}`}
 		role="img"
 		aria-label="Communication graph"
-		style={brushEnabled ? 'cursor:crosshair; touch-action:none' : ''}
-		onpointerdown={brushStart}
-		onpointermove={brushMove}
-		onpointerup={brushEnd}
-		onpointercancel={brushCancel}
+		style={brushEnabled
+			? 'cursor:crosshair; touch-action:none'
+			: panEnabled
+				? `cursor:${panning ? 'grabbing' : 'grab'}; touch-action:none`
+				: ''}
+		onpointerdown={interactionStart}
+		onpointermove={interactionMove}
+		onpointerup={interactionEnd}
+		onpointercancel={interactionCancel}
 	>
 		<defs>
 			<marker
@@ -387,8 +447,8 @@
 
 		<!-- while brush mode is on, the graph elements yield pointer events to the svg -->
 		<g
-			transform={zoomFrame ? `translate(${zoomFrame.tx} ${zoomFrame.ty}) scale(${zoomFrame.scale})` : undefined}
-			style={brushEnabled ? 'pointer-events:none' : ''}
+			transform={graphTransform}
+			style={brushEnabled || panEnabled ? 'pointer-events:none' : ''}
 		>
 			<!-- agent → channel participation (click = that agent's messages there) -->
 			{#each g.ac as e (e.agent + e.channel)}
@@ -512,18 +572,20 @@
 
 		<!-- brush rectangle, mirrored in every column -->
 		{#if visibleBrushBox}
-			<rect
-				x={visibleBrushBox.x}
-				y={visibleBrushBox.y}
-				width={visibleBrushBox.w}
-				height={visibleBrushBox.h}
-				fill="#0f172a"
-				fill-opacity="0.06"
-				stroke="#0f172a"
-				stroke-width="1"
-				stroke-dasharray="4 3"
-				pointer-events="none"
-			></rect>
+			<g transform={graphTransform} pointer-events="none">
+				<rect
+					x={visibleBrushBox.x}
+					y={visibleBrushBox.y}
+					width={visibleBrushBox.w}
+					height={visibleBrushBox.h}
+					fill="#0f172a"
+					fill-opacity="0.06"
+					stroke="#0f172a"
+					stroke-width="1"
+					stroke-dasharray="4 3"
+					vector-effect="non-scaling-stroke"
+				></rect>
+			</g>
 		{/if}
 	</svg>
 {/snippet}
@@ -591,10 +653,20 @@
 					type="checkbox"
 					bind:checked={brushEnabled}
 					onchange={() => {
-						if (!brushEnabled) resetBrush();
+						if (brushEnabled) panEnabled = false;
 					}}
 				/>
 				brush
+			</label>
+			<label class="flex cursor-pointer items-center gap-1 text-slate-600">
+				<input
+					type="checkbox"
+					bind:checked={panEnabled}
+					onchange={() => {
+						if (panEnabled) brushEnabled = false;
+					}}
+				/>
+				hand
 			</label>
 			{#if (draftBrushBox || selectionBrushBox) && (brushing ? draftBrushedAgents.length : brushedAgents.length)}
 				<span class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">
@@ -603,7 +675,7 @@
 			{/if}
 			<button
 				class="rounded border border-slate-200 px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
-				disabled={!draftBrushBox && !selectionBrushBox}
+				disabled={!draftBrushBox && !selectionBrushBox && panOffset.x === 0 && panOffset.y === 0}
 				onclick={resetBrush}
 			>
 				reset
