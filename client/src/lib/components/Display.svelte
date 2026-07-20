@@ -1,11 +1,10 @@
 <script lang="ts">
-	import type { VisualizationData } from '$lib/types/types';
+	import type { GraphSelection, VisualizationData } from '$lib/types/types';
 	import { CHANNEL_ORDER, buildAgentColorMap, isPublicChannel } from '$lib/constants';
 	import { topicColor } from '$lib/topicColors';
 	import TopicRiver from '$lib/components/charts/TopicRiver.svelte';
 	import LexiconBars from '$lib/components/charts/LexiconBars.svelte';
 	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
-	import DissonanceHeatmap from '$lib/components/charts/DissonanceHeatmap.svelte';
 	import AgentThemeHeatmap from '$lib/components/charts/AgentThemeHeatmap.svelte';
 	import ChannelThemeHeatmap from '$lib/components/charts/ChannelThemeHeatmap.svelte';
 	import EnvironmentContextPanel from '$lib/components/EnvironmentContextPanel.svelte';
@@ -39,7 +38,9 @@
 	let overviewMode = $state<'river' | 'lexicon'>('river');
 	let contextMode = $state<'context' | 'channels'>('context');
 	let view = $state<'dashboard' | 'events' | 'graph' | 'sankey' | 'volume'>('dashboard');
-	let heatmapMode = $state<'aggregate' | 'round' | 'dissonance' | 'theme'>('aggregate');
+	// graph-tab edge selection — lives here so it survives tab switches
+	let graphSelection = $state<GraphSelection>(null);
+	let heatmapMode = $state<'aggregate' | 'round' | 'theme'>('aggregate');
 
 	const roundCount = $derived(data.rounds.length);
 	const agentCount = $derived(data.agent_ids.length);
@@ -249,15 +250,13 @@
 
 			<!-- bottom row: influence + channel + messages -->
 			<div class="grid min-h-0 grid-cols-3 gap-2">
-				<!-- 3 · agent heatmaps: influence / dissonance / dominant topic -->
+				<!-- 3 · agent heatmaps: influence / dominant topic -->
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-							3 · {heatmapMode === 'dissonance'
-								? 'Dissonance agent × round'
-								: heatmapMode === 'theme'
-									? 'Dominant topic · agent × round'
-									: `Influence · ${heatmapMode === 'round' ? `round ${selectedRoundIndex}` : channelLabel}`}
+							3 · {heatmapMode === 'theme'
+								? 'Dominant topic · agent × round'
+								: `Influence · ${heatmapMode === 'round' ? `round ${selectedRoundIndex}` : channelLabel}`}
 						</h2>
 						<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[10px] font-medium">
 							<button
@@ -273,12 +272,6 @@
 								round
 							</button>
 							<button
-								onclick={() => (heatmapMode = 'dissonance')}
-								class={`rounded px-1.5 py-0.5 ${heatmapMode === 'dissonance' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-							>
-								dissonance
-							</button>
-							<button
 								onclick={() => (heatmapMode = 'theme')}
 								class={`rounded px-1.5 py-0.5 ${heatmapMode === 'theme' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
 							>
@@ -287,15 +280,7 @@
 						</div>
 					</div>
 					<div class="min-h-0 flex-1 p-2">
-						{#if heatmapMode === 'dissonance' && data.dissonance}
-							<DissonanceHeatmap
-								dissonance={data.dissonance}
-								rounds={data.rounds}
-								selectedIndex={selectedRoundIndex}
-								onSelect={(index) => (selectedRoundIndex = index)}
-								lang="en"
-							/>
-						{:else if heatmapMode === 'theme' && data.topics}
+						{#if heatmapMode === 'theme' && data.topics}
 							<AgentThemeHeatmap
 								rounds={data.rounds}
 								agents={data.agent_ids}
@@ -361,16 +346,12 @@
 			</section>
 		{:else if view === 'graph'}
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="border-b border-slate-200 px-3 py-2">
-					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-						Communication graph · round {selectedRoundIndex}
-					</h2>
-				</div>
 				<div class="min-h-0 flex-1 p-2">
 					<AgentGraph
 						{data}
 						{selectedRoundIndex}
 						onSelectRound={(index) => (selectedRoundIndex = index)}
+						bind:selection={graphSelection}
 					/>
 				</div>
 			</section>

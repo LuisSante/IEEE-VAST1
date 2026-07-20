@@ -5,6 +5,7 @@
 		VisualizationMessage
 	} from '$lib/types/types';
 	import { buildAgentColorMap, UNKNOWN_AGENT_COLOR } from '$lib/constants';
+	import { topicColor } from '$lib/topicColors';
 
 	let { data }: { data: VisualizationData } = $props();
 
@@ -33,7 +34,6 @@
 		'personal post': 'personal_post',
 		'anonymous post': 'anonymous_post'
 	};
-	const topicPalette = ['#0f766e', '#7c3aed', '#d97706', '#db2777', '#65a30d'];
 	const MARGIN = { top: 18, right: 14, bottom: 38, left: 92 };
 	const ROWS_PER_CHANNEL = 5;
 
@@ -68,7 +68,7 @@
 		(data.topics?.topic_words ?? []).map((words, index) => ({
 			id: index,
 			label: `T${index}: ${data.topics?.labels?.[index] ?? ''}`,
-			color: topicPalette[index % topicPalette.length],
+			color: topicColor(index, data.topics?.keywords?.[index]),
 			top10: words.slice(0, 10)
 		}))
 	);

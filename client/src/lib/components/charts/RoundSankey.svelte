@@ -101,15 +101,9 @@
 		return out;
 	});
 
-	// declutter controls: same-channel continuity ribbons carry little info and
-	// dominate the ink — dim them (or hide in migration mode); tiny flows are noise
-	let mode = $state<'all' | 'migration'>('all');
-	let minFlow = $state(1);
-	const visibleFlows = $derived(
-		flows.filter(
-			(f) => f.value >= minFlow && (mode === 'all' || f.from !== f.to)
-		)
-	);
+	// full accounting view: every flow is drawn, including sub-message fractions
+	// (proportional attribution splits an agent's activity across channel pairs)
+	const visibleFlows = $derived(flows);
 
 	type Ribbon = Flow & { d: string; width: number };
 	// pack ribbons on each node edge (sankey-style): outgoing stacked on the right
@@ -160,38 +154,13 @@
 			column = round · node = channel (6 per column) · ribbon = where each sender's activity moves
 			next round
 		</span>
-		<span class="flex shrink-0 items-center gap-3">
-			<span class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-				{#each CHANNEL_ORDER as c (c)}
-					<span class="inline-flex items-center gap-1 text-[10px] text-slate-500">
-						<span class="h-2.5 w-2.5 rounded-sm" style={`background:${channelColor(c)}`}></span>
-						{channelLabel(c)}
-					</span>
-				{/each}
-			</span>
-			<label
-				class="flex items-center gap-1 text-[10px] text-slate-500"
-				title="hide ribbons carrying less than this many messages"
-			>
-				min
-				<input type="range" min="0" max="4" step="0.5" bind:value={minFlow} class="w-14" />
-				<span class="w-4 tabular-nums">{minFlow}</span>
-			</label>
-			<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[10px] font-medium">
-				<button
-					onclick={() => (mode = 'all')}
-					class={`rounded px-1.5 py-0.5 ${mode === 'all' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-				>
-					all
-				</button>
-				<button
-					onclick={() => (mode = 'migration')}
-					class={`rounded px-1.5 py-0.5 ${mode === 'migration' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-					title="only ribbons that change channel — the behavior shifts"
-				>
-					migration
-				</button>
-			</div>
+		<span class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+			{#each CHANNEL_ORDER as c (c)}
+				<span class="inline-flex items-center gap-1 text-[10px] text-slate-500">
+					<span class="h-2.5 w-2.5 rounded-sm" style={`background:${channelColor(c)}`}></span>
+					{channelLabel(c)}
+				</span>
+			{/each}
 		</span>
 	</div>
 

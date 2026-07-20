@@ -151,6 +151,12 @@ export interface VisualizationLexiconRound {
 	share: number;
 }
 
+/** edge selection in the communication graph — persisted across tab switches */
+export type GraphSelection =
+	| { kind: 'pair'; source: string; target: string }
+	| { kind: 'ac'; agent: string; channel: string }
+	| null;
+
 export interface VisualizationEvent {
 	event_id: string;
 	round: number;
