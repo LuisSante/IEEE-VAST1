@@ -349,7 +349,7 @@
 	// ── per-column analytics for the active filter ──────────────────────────────
 	function crisisColor(share: number | null): string {
 		if (share == null) return '#cbd5e1';
-		const t = Math.min(1, share / 0.9);
+		const t = Math.max(0, Math.min(1, share));
 		const lerp = (a: number[], b: number[], k: number) =>
 			`rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
 		return t < 0.5
