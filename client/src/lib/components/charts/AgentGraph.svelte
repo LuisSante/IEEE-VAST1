@@ -147,10 +147,29 @@
 	let brushing = $state(false);
 	let panEnabled = $state(false);
 	let panning = $state(false);
-	let panOffset = $state({ x: 0, y: 0 });
 	let panOrigin = $state<{ pointerX: number; pointerY: number; x: number; y: number } | null>(null);
 
-	function svgPoint(ev: PointerEvent, clamp = true, graphSpace = false): { x: number; y: number } {
+	// ── unified view transform for the graph group: screenPoint = k·graphPoint + (x,y).
+	// One state drives every transform — auto-fit (brush / node pair), hand-pan and
+	// ctrl+wheel zoom all just write into it.
+	const MIN_K = 1;
+	const MAX_K = 6;
+	let view = $state({ k: 1, x: 0, y: 0 });
+	function resetView() {
+		view = { k: 1, x: 0, y: 0 };
+	}
+
+	// ── node pick: ctrl/⌘ + left-click builds a *pair* (max 2 nodes). Two nodes → zoom
+	// to them and show the messages between them; a lone node shows nothing (there is
+	// no single-node edge). It is a "brush" for two nodes a rectangle can't isolate.
+	let pickedAgents = $state<string[]>([]);
+	const pickedAgentSet = $derived(new Set(pickedAgents));
+	const pickedPair = $derived(
+		pickedAgents.length === 2 ? { a: pickedAgents[0], b: pickedAgents[1] } : null
+	);
+	const pickedPairSet = $derived(new Set(pickedPair ? [pickedPair.a, pickedPair.b] : []));
+
+	function svgPoint(ev: MouseEvent, clamp = true, graphSpace = false): { x: number; y: number } {
 		const el = ev.currentTarget as SVGSVGElement;
 		const pt = el.createSVGPoint();
 		pt.x = ev.clientX;
@@ -158,15 +177,47 @@
 		const ctm = el.getScreenCTM();
 		if (!ctm) return { x: 0, y: 0 };
 		const local = pt.matrixTransform(ctm.inverse());
-		const z = zoomFrame ?? { scale: 1, tx: 0, ty: 0 };
-		const x = graphSpace ? (local.x - z.tx - panOffset.x) / z.scale : local.x;
-		const y = graphSpace ? (local.y - z.ty - panOffset.y) / z.scale : local.y;
+		const x = graphSpace ? (local.x - view.x) / view.k : local.x;
+		const y = graphSpace ? (local.y - view.y) / view.k : local.y;
 		if (!clamp) return { x, y };
 		return {
 			x: Math.max(0, Math.min(W, x)),
 			y: Math.max(0, Math.min(H, y))
 		};
 	}
+	// nearest agent node under the pointer (graph-space), within the node radius
+	function agentAtPoint(p: { x: number; y: number }): string | null {
+		let best: string | null = null;
+		let bestDist = 16; // node radius (13) + small margin
+		for (const id of data.agent_ids) {
+			const a = agentPos(id);
+			const d = Math.hypot(a.x - p.x, a.y - p.y);
+			if (d <= bestDist) ((bestDist = d), (best = id));
+		}
+		return best;
+	}
+	// ctrl/⌘ + click on a node toggles it into a max-2 pair (FIFO: a third click drops
+	// the oldest). Supersedes the box brush and any edge selection. Works in every mode
+	// — in brush/pan mode the group yields pointer events, so the pointerdown lands on
+	// the svg and we hit-test in graph space.
+	function tryPickAgent(ev: PointerEvent): boolean {
+		if (ev.button !== 0 || !(ev.ctrlKey || ev.metaKey)) return false;
+		const id = agentAtPoint(svgPoint(ev, false, true));
+		if (!id) return false;
+		ev.preventDefault();
+		const next = pickedAgentSet.has(id)
+			? pickedAgents.filter((a) => a !== id)
+			: [...pickedAgents, id].slice(-2);
+		pickedAgents = next;
+		selection = null;
+		brushSelection = null;
+		brushDraft = null;
+		// two nodes → zoom to the pair; otherwise reset the auto-zoom
+		if (next.length === 2) view = fitBox(boxOfAgents(next));
+		else resetView();
+		return true;
+	}
+
 	function brushStart(ev: PointerEvent) {
 		if (!brushEnabled) return;
 		brushing = true;
@@ -192,7 +243,9 @@
 		brushSelection = brushDraft;
 		brushDraft = null;
 		selection = null;
-		panOffset = { x: 0, y: 0 };
+		pickedAgents = [];
+		const box = normalizeBrushRect(brushSelection);
+		view = box && agentsInBrushBox(box).length ? fitBox(box, 28, 3.2) : { k: 1, x: 0, y: 0 };
 	}
 	function brushCancel() {
 		brushing = false;
@@ -204,7 +257,8 @@
 		brushing = false;
 		panning = false;
 		panOrigin = null;
-		panOffset = { x: 0, y: 0 };
+		pickedAgents = [];
+		resetView();
 	}
 
 	function panStart(ev: PointerEvent) {
@@ -212,22 +266,38 @@
 		ev.preventDefault();
 		panning = true;
 		const p = svgPoint(ev, false);
-		panOrigin = { pointerX: p.x, pointerY: p.y, x: panOffset.x, y: panOffset.y };
+		panOrigin = { pointerX: p.x, pointerY: p.y, x: view.x, y: view.y };
 		(ev.currentTarget as SVGSVGElement).setPointerCapture(ev.pointerId);
 	}
 	function panMove(ev: PointerEvent) {
 		if (!panning || !panOrigin) return;
 		const p = svgPoint(ev, false);
-		panOffset = {
-			x: Math.max(-W * 0.8, Math.min(W * 0.8, panOrigin.x + p.x - panOrigin.pointerX)),
-			y: Math.max(-H * 0.8, Math.min(H * 0.8, panOrigin.y + p.y - panOrigin.pointerY))
-		};
+		view = clampView({
+			k: view.k,
+			x: panOrigin.x + p.x - panOrigin.pointerX,
+			y: panOrigin.y + p.y - panOrigin.pointerY
+		});
 	}
 	function panEnd() {
 		panning = false;
 		panOrigin = null;
 	}
+	// ctrl/⌘ + wheel: zoom in/out keeping the point under the cursor fixed
+	function zoomWheel(ev: WheelEvent) {
+		if (!(ev.ctrlKey || ev.metaKey)) return;
+		ev.preventDefault();
+		const k0 = view.k;
+		const k1 = Math.max(MIN_K, Math.min(MAX_K, k0 * Math.exp(-ev.deltaY * 0.0015)));
+		if (k1 === k0) return;
+		const p = svgPoint(ev, false); // local (pre-transform) coords
+		view = clampView({
+			k: k1,
+			x: p.x - (k1 / k0) * (p.x - view.x),
+			y: p.y - (k1 / k0) * (p.y - view.y)
+		});
+	}
 	function interactionStart(ev: PointerEvent) {
+		if (tryPickAgent(ev)) return;
 		if (brushEnabled) brushStart(ev);
 		else if (panEnabled) panStart(ev);
 	}
@@ -242,6 +312,16 @@
 	function interactionCancel() {
 		brushCancel();
 		panEnd();
+	}
+
+	// edge / participation selection replaces any node picks
+	function selectPair(source: string, target: string) {
+		selection = { kind: 'pair', source, target };
+		pickedAgents = [];
+	}
+	function selectAc(agent: string, channel: string) {
+		selection = { kind: 'ac', agent, channel };
+		pickedAgents = [];
 	}
 
 	function normalizeBrushRect(rect: { x0: number; y0: number; x1: number; y1: number } | null) {
@@ -261,6 +341,41 @@
 			return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 		});
 	}
+	// tight bounding box (graph space) around a set of agent nodes
+	function boxOfAgents(ids: string[]): { x: number; y: number; w: number; h: number } {
+		const ps = ids.map(agentPos);
+		const xs = ps.map((p) => p.x);
+		const ys = ps.map((p) => p.y);
+		const x = Math.min(...xs);
+		const y = Math.min(...ys);
+		return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+	}
+	// view transform that fits a graph-space box (+ padding for the node labels) into
+	// the WxH viewport
+	function fitBox(
+		b: { x: number; y: number; w: number; h: number },
+		pad = 34,
+		maxScale = 3.6
+	): { k: number; x: number; y: number } {
+		const x0 = Math.max(0, b.x - pad);
+		const y0 = Math.max(0, b.y - pad);
+		const x1 = Math.min(W, b.x + b.w + pad);
+		const y1 = Math.min(H, b.y + b.h + pad);
+		const width = Math.max(24, x1 - x0);
+		const height = Math.max(24, y1 - y0);
+		const k = Math.min(maxScale, Math.max(1, Math.min(W / width, H / height)));
+		return { k, x: (W - width * k) / 2 - x0 * k, y: (H - height * k) / 2 - y0 * k };
+	}
+	// keep the (scaled) graph from being dragged/zoomed entirely out of view
+	function clampView(v: { k: number; x: number; y: number }): { k: number; x: number; y: number } {
+		const slackX = W * 0.35;
+		const slackY = H * 0.35;
+		return {
+			k: v.k,
+			x: Math.max(-(v.k - 1) * W - slackX, Math.min(slackX, v.x)),
+			y: Math.max(-(v.k - 1) * H - slackY, Math.min(slackY, v.y))
+		};
+	}
 
 	const draftBrushBox = $derived(normalizeBrushRect(brushDraft));
 	const selectionBrushBox = $derived(normalizeBrushRect(brushSelection));
@@ -271,38 +386,36 @@
 
 	// ── active filter: the brush (when it captures agents) or the clicked edge —
 	// each column evaluates it on its own round
-	type Filter = Exclude<GraphSelection, null> | { kind: 'brush'; agents: string[] };
+	type Filter =
+		| Exclude<GraphSelection, null>
+		| { kind: 'brush'; agents: string[] }
+		| { kind: 'nodepair'; a: string; b: string };
 	const activeFilter = $derived<Filter | null>(
 		selection ??
-			(selectionBrushBox && brushedAgents.length ? { kind: 'brush', agents: brushedAgents } : null)
+			(pickedPair
+				? { kind: 'nodepair', a: pickedPair.a, b: pickedPair.b }
+				: selectionBrushBox && brushedAgents.length
+					? { kind: 'brush', agents: brushedAgents }
+					: null)
 	);
-	const zoomFrame = $derived.by(() => {
-		if (!selectionBrushBox || !brushedAgents.length) return null;
-		const pad = 28;
-		const x0 = Math.max(0, selectionBrushBox.x - pad);
-		const y0 = Math.max(0, selectionBrushBox.y - pad);
-		const x1 = Math.min(W, selectionBrushBox.x + selectionBrushBox.w + pad);
-		const y1 = Math.min(H, selectionBrushBox.y + selectionBrushBox.h + pad);
-		const width = Math.max(24, x1 - x0);
-		const height = Math.max(24, y1 - y0);
-		const scale = Math.min(3.2, Math.max(1, Math.min(W / width, H / height)));
-		return {
-			scale,
-			tx: (W - width * scale) / 2 - x0 * scale,
-			ty: (H - height * scale) / 2 - y0 * scale
-		};
-	});
-	const graphTransform = $derived.by(() => {
-		const z = zoomFrame ?? { scale: 1, tx: 0, ty: 0 };
-		if (!zoomFrame && panOffset.x === 0 && panOffset.y === 0) return undefined;
-		return `translate(${z.tx + panOffset.x} ${z.ty + panOffset.y}) scale(${z.scale})`;
-	});
+	const graphTransform = $derived.by(() =>
+		view.k === 1 && view.x === 0 && view.y === 0
+			? undefined
+			: `translate(${view.x} ${view.y}) scale(${view.k})`
+	);
 
 	function messagesFor(f: Filter, messages: VisualizationMessage[]): VisualizationMessage[] {
 		if (f.kind === 'pair')
 			return messages.filter((m) => m.agent_id === f.source && targetsOf(m).has(f.target));
 		if (f.kind === 'ac')
 			return messages.filter((m) => m.agent_id === f.agent && m.channel === f.channel);
+		// a node pair: messages in either direction between the two agents
+		if (f.kind === 'nodepair')
+			return messages.filter((m) => {
+				if (m.agent_id === f.a) return targetsOf(m).has(f.b);
+				if (m.agent_id === f.b) return targetsOf(m).has(f.a);
+				return false;
+			});
 		return messages.filter((m) => m.agent_id && f.agents.includes(m.agent_id));
 	}
 	function columnMessages(index: number): VisualizationMessage[] {
@@ -313,10 +426,13 @@
 		);
 	}
 	function displayedGraph(g: Graph): Graph {
+		// node pair: show only the two nodes and the edges between them
+		if (pickedPair) {
+			const aa = g.aa.filter((e) => pickedPairSet.has(e.source) && pickedPairSet.has(e.target));
+			return { aa, ac: [], active: new Set(pickedPairSet), channels: new Set() };
+		}
 		if (!selectionBrushBox || !brushedAgentSet.size) return g;
-		const aa = g.aa.filter(
-			(e) => brushedAgentSet.has(e.source) && brushedAgentSet.has(e.target)
-		);
+		const aa = g.aa.filter((e) => brushedAgentSet.has(e.source) && brushedAgentSet.has(e.target));
 		const ac = g.ac.filter((e) => brushedAgentSet.has(e.agent));
 		const active = new Set<string>();
 		for (const id of brushedAgentSet) active.add(id);
@@ -338,13 +454,12 @@
 		if (!f) return null;
 		if (f.kind === 'pair') return `${agentShortName(f.source)} → ${agentShortName(f.target)}`;
 		if (f.kind === 'ac') return `${agentShortName(f.agent)} @ ${channelLabel(f.channel)}`;
-		return `brush: ${f.agents.map(agentShortName).join(', ')}`;
+		if (f.kind === 'nodepair') return `${agentShortName(f.a)} ⇄ ${agentShortName(f.b)}`;
+		return `agents: ${f.agents.map(agentShortName).join(', ')}`;
 	});
 
 	const isSelectedEdge = (e: AAEdge) =>
-		selection?.kind === 'pair' &&
-		selection.source === e.source &&
-		selection.target === e.target;
+		selection?.kind === 'pair' && selection.source === e.source && selection.target === e.target;
 
 	// ── per-column analytics for the active filter ──────────────────────────────
 	function crisisColor(share: number | null): string {
@@ -430,6 +545,8 @@
 		onpointermove={interactionMove}
 		onpointerup={interactionEnd}
 		onpointercancel={interactionCancel}
+		onwheel={zoomWheel}
+		oncontextmenu={(ev) => (ev.ctrlKey || ev.metaKey) && ev.preventDefault()}
 	>
 		<defs>
 			<marker
@@ -446,10 +563,7 @@
 		</defs>
 
 		<!-- while brush mode is on, the graph elements yield pointer events to the svg -->
-		<g
-			transform={graphTransform}
-			style={brushEnabled || panEnabled ? 'pointer-events:none' : ''}
-		>
+		<g transform={graphTransform} style={brushEnabled || panEnabled ? 'pointer-events:none' : ''}>
 			<!-- agent → channel participation (click = that agent's messages there) -->
 			{#each g.ac as e (e.agent + e.channel)}
 				{@const a = agentPos(e.agent)}
@@ -479,10 +593,8 @@
 					role="button"
 					tabindex="0"
 					aria-label={`${e.agent} in ${e.channel}, ${e.messages.length} messages`}
-					onclick={() => (selection = { kind: 'ac', agent: e.agent, channel: e.channel })}
-					onkeydown={(ev) =>
-						ev.key === 'Enter' &&
-						(selection = { kind: 'ac', agent: e.agent, channel: e.channel })}
+					onclick={(ev) => !(ev.ctrlKey || ev.metaKey) && selectAc(e.agent, e.channel)}
+					onkeydown={(ev) => ev.key === 'Enter' && selectAc(e.agent, e.channel)}
 				>
 					<title
 						>{agentShortName(e.agent)} @ {channelLabel(e.channel)} · {e.messages.length} msgs</title
@@ -504,12 +616,12 @@
 					role="button"
 					tabindex="0"
 					aria-label={`${e.source} to ${e.target}, ${e.messages.length} messages`}
-					onclick={() => (selection = { kind: 'pair', source: e.source, target: e.target })}
-					onkeydown={(ev) =>
-						ev.key === 'Enter' &&
-						(selection = { kind: 'pair', source: e.source, target: e.target })}
+					onclick={(ev) => !(ev.ctrlKey || ev.metaKey) && selectPair(e.source, e.target)}
+					onkeydown={(ev) => ev.key === 'Enter' && selectPair(e.source, e.target)}
 				>
-					<title>{agentShortName(e.source)} → {agentShortName(e.target)} · {e.messages.length} msgs</title>
+					<title
+						>{agentShortName(e.source)} → {agentShortName(e.target)} · {e.messages.length} msgs</title
+					>
 				</path>
 			{/each}
 
@@ -541,32 +653,53 @@
 				{/if}
 			{/each}
 
-			<!-- agent nodes (circles) — always all 7; no edges = isolated -->
+			<!-- agent nodes (circles); normally all 7, but a picked pair shows only its two -->
 			{#each data.agent_ids as id (id)}
-				{@const p = agentPos(id)}
-				{@const isolated = !g.active.has(id)}
-				{@const brushed = brushedAgents.includes(id) || draftBrushedAgents.includes(id)}
-				<g aria-label={`agent ${id}${isolated ? ' (isolated)' : ''}`}>
-					<circle
-						cx={p.x}
-						cy={p.y}
-						r="13"
-						fill={colorByAgent[id] ?? UNKNOWN_AGENT_COLOR}
-						opacity={isolated ? 0.3 : 1}
-						stroke={brushed ? '#0f172a' : 'white'}
-						stroke-width={brushed ? 3 : 2}
-						stroke-dasharray={isolated ? '3 2' : 'none'}
-					></circle>
-					<title>{id}{isolated ? ' · isolated this round' : ''}</title>
-					<text
-						x={p.x}
-						y={p.y + (p.y < cy ? -18 : 26)}
-						text-anchor="middle"
-						font-size="10"
-						font-weight="600"
-						fill={isolated ? '#94a3b8' : '#334155'}>{agentShortName(id)}</text
+				{#if !pickedPair || pickedPairSet.has(id)}
+					{@const p = agentPos(id)}
+					{@const isolated = !g.active.has(id)}
+					{@const picked = pickedAgentSet.has(id)}
+					{@const highlighted =
+						picked || brushedAgents.includes(id) || draftBrushedAgents.includes(id)}
+					<g
+						aria-label={`agent ${id}${isolated ? ' (isolated)' : ''}${picked ? ' (selected)' : ''}`}
 					>
-				</g>
+						{#if picked}
+							<circle
+								cx={p.x}
+								cy={p.y}
+								r="17"
+								fill="none"
+								stroke="#0f172a"
+								stroke-width="1.5"
+								stroke-dasharray="3 2"
+							></circle>
+						{/if}
+						<circle
+							cx={p.x}
+							cy={p.y}
+							r="13"
+							fill={colorByAgent[id] ?? UNKNOWN_AGENT_COLOR}
+							opacity={isolated ? 0.3 : 1}
+							stroke={highlighted ? '#0f172a' : 'white'}
+							stroke-width={highlighted ? 3 : 2}
+							stroke-dasharray={isolated ? '3 2' : 'none'}
+						></circle>
+						<title
+							>{id}{isolated ? ' · isolated this round' : ''}{picked
+								? ' · selected (ctrl-click to toggle)'
+								: ''}</title
+						>
+						<text
+							x={p.x}
+							y={p.y + (p.y < cy ? -18 : 26)}
+							text-anchor="middle"
+							font-size="10"
+							font-weight="600"
+							fill={isolated ? '#94a3b8' : '#334155'}>{agentShortName(id)}</text
+						>
+					</g>
+				{/if}
 			{/each}
 		</g>
 
@@ -592,14 +725,35 @@
 
 {#snippet seriesChart(highlight: number)}
 	{#if selectionHistory}
-		<svg class="block min-h-0 w-full flex-1" role="img"
-			aria-label="Selection message volume per round">
+		<svg
+			class="block min-h-0 w-full flex-1"
+			role="img"
+			aria-label="Selection message volume per round"
+		>
 			<line x1="7%" y1="80%" x2="99%" y2="80%" stroke="#cbd5e1" stroke-width="1"></line>
 			<line x1="7%" y1="12%" x2="7%" y2="80%" stroke="#cbd5e1" stroke-width="1"></line>
-			<line x1="7%" y1="12%" x2="99%" y2="12%" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 4"></line>
-			<line x1="7%" y1="46%" x2="99%" y2="46%" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 4"></line>
+			<line
+				x1="7%"
+				y1="12%"
+				x2="99%"
+				y2="12%"
+				stroke="#e2e8f0"
+				stroke-width="1"
+				stroke-dasharray="4 4"
+			></line>
+			<line
+				x1="7%"
+				y1="46%"
+				x2="99%"
+				y2="46%"
+				stroke="#e2e8f0"
+				stroke-width="1"
+				stroke-dasharray="4 4"
+			></line>
 			<text x="5.3%" y="83%" text-anchor="end" font-size="9" fill="#94a3b8">0</text>
-			<text x="5.3%" y="49%" text-anchor="end" font-size="9" fill="#94a3b8">{Math.round(historyMaxCount / 2)}</text>
+			<text x="5.3%" y="49%" text-anchor="end" font-size="9" fill="#94a3b8"
+				>{Math.round(historyMaxCount / 2)}</text
+			>
 			<text x="5.3%" y="15%" text-anchor="end" font-size="9" fill="#94a3b8">{historyMaxCount}</text>
 			{#each selectionHistory as h, i (i)}
 				{@const plotW = 92}
@@ -628,8 +782,14 @@
 					>
 				</rect>
 				{#if i === highlight}
-					<text x={`${7 + i * bw + bw / 2}%`} y="94%" text-anchor="middle" font-size="9"
-						font-weight="500" fill="#475569">{i}</text>
+					<text
+						x={`${7 + i * bw + bw / 2}%`}
+						y="94%"
+						text-anchor="middle"
+						font-size="9"
+						font-weight="500"
+						fill="#475569">{i}</text
+					>
 				{/if}
 			{/each}
 		</svg>
@@ -668,14 +828,26 @@
 				/>
 				hand
 			</label>
-			{#if (draftBrushBox || selectionBrushBox) && (brushing ? draftBrushedAgents.length : brushedAgents.length)}
+			<span class="hidden text-slate-400 lg:inline">ctrl-click 2 nodes · ctrl-scroll zoom</span>
+			{#if pickedAgents.length === 1}
+				<span class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500"> pick 1 more node </span>
+			{:else if pickedPair}
+				<span class="rounded bg-slate-800 px-1.5 py-0.5 font-medium text-white">
+					{agentShortName(pickedPair.a)} ⇄ {agentShortName(pickedPair.b)}
+				</span>
+			{:else if (draftBrushBox || selectionBrushBox) && (brushing ? draftBrushedAgents.length : brushedAgents.length)}
 				<span class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">
 					{brushing ? draftBrushedAgents.length : brushedAgents.length} agents
 				</span>
 			{/if}
 			<button
 				class="rounded border border-slate-200 px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
-				disabled={!draftBrushBox && !selectionBrushBox && panOffset.x === 0 && panOffset.y === 0}
+				disabled={!draftBrushBox &&
+					!selectionBrushBox &&
+					!pickedAgents.length &&
+					view.k === 1 &&
+					view.x === 0 &&
+					view.y === 0}
 				onclick={resetBrush}
 			>
 				reset
@@ -702,7 +874,9 @@
 					class={`flex min-h-0 flex-col rounded-lg ${isCurrent ? 'border-2 border-slate-800' : 'border border-slate-200'}`}
 				>
 					{#if isCurrent}
-						<div class="border-b border-slate-200 px-2 py-1 text-center text-[11px] font-bold text-slate-800">
+						<div
+							class="border-b border-slate-200 px-2 py-1 text-center text-[11px] font-bold text-slate-800"
+						>
 							round {index} · {shortTs(index)}
 						</div>
 					{:else}
