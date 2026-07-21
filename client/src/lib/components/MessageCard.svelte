@@ -2,7 +2,7 @@
 	import * as Card from '$lib/components/ui/card/index.js';
 	import type { VisualizationMessage } from '$lib/types/types';
 	import { cn } from '$lib/utils';
-	import { UNKNOWN_AGENT_COLOR, isHighlightedTimestamp } from '$lib/constants';
+	import { UNKNOWN_AGENT_COLOR, isHighlightedTimestamp, channelLabel } from '$lib/constants';
 
 	let {
 		message,
@@ -54,7 +54,7 @@
 		selected
 			? 'border-slate-900 bg-white ring-2 ring-slate-900'
 			: highlighted
-				? 'border-orange-400 bg-orange-100 shadow-sm ring-1 ring-orange-200'
+				? 'border-red-400 bg-red-50 ring-1 ring-red-300'
 				: 'border-slate-200 bg-white'
 	)}
 >
@@ -70,7 +70,7 @@
 	</div>
 	<div class="mb-2 flex flex-wrap gap-x-3.5 gap-y-2 text-xs font-medium text-slate-500">
 		<span class:text-amber-700={highlighted}>{timestamp}</span>
-		<span>CHANNEL: {message.channel || 'unknown_channel'} |</span>
+		<span>CHANNEL: {message.channel ? channelLabel(message.channel) : 'unknown channel'} |</span>
 		<span>to: {formatRecipients(message.recipients)}</span>
 		{#if message.responding_to}
 			<span class="font-mono text-slate-400">↳ replying to: {message.responding_to}</span>
@@ -85,7 +85,7 @@
 				{#each internalStateEntries as [key, value] (key)}
 					<div class="pt-2">
 						<span
-							class="mb-1 block text-[11px] font-extrabold tracking-wide text-slate-500 uppercase"
+							class="mb-1 block text-[11px] font-semibold tracking-wide text-slate-500 uppercase"
 						>
 							{key}
 						</span>

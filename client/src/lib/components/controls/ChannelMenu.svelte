@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { CHANNEL_DOT, isPublicChannel } from '$lib/constants';
+	import { channelColor, channelLabel } from '$lib/constants';
 
 	let {
 		internalChannels,
@@ -36,7 +36,7 @@
 			<span class="h-[2px] w-3.5 rounded bg-slate-500"></span>
 			<span class="h-[2px] w-3.5 rounded bg-slate-500"></span>
 		</span>
-		<span class="font-medium">{selected ?? 'channel: all'}</span>
+		<span class="font-medium">{selected ? channelLabel(selected) : 'channel: all'}</span>
 	</button>
 
 	{#if open}
@@ -68,9 +68,9 @@
 						<span class="flex min-w-0 items-center gap-1.5">
 							<span
 								class="h-2 w-2 shrink-0 rounded-full"
-								style={`background:${isPublicChannel(channel) ? CHANNEL_DOT.public : CHANNEL_DOT.internal}`}
+								style={`background:${channelColor(channel)}`}
 							></span>
-							<span class="truncate font-mono text-[11px]">{channel}</span>
+							<span class="truncate text-[11px] font-medium">{channelLabel(channel)}</span>
 						</span>
 						<span class="ml-2 text-[11px] tabular-nums opacity-70">{counts[channel] || 0}</span>
 					</button>

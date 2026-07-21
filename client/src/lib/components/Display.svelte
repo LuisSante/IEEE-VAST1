@@ -1,6 +1,11 @@
 <script lang="ts">
 	import type { GraphSelection, VisualizationData } from '$lib/types/types';
-	import { CHANNEL_ORDER, buildAgentColorMap, isPublicChannel } from '$lib/constants';
+	import {
+		CHANNEL_ORDER,
+		buildAgentColorMap,
+		isPublicChannel,
+		channelLabel as channelLabelFor
+	} from '$lib/constants';
 	import { topicColor } from '$lib/topicColors';
 	import TopicRiver from '$lib/components/charts/TopicRiver.svelte';
 	import LexiconBars from '$lib/components/charts/LexiconBars.svelte';
@@ -80,7 +85,7 @@
 			? data.topics.influence_by_channel[selectedChannel]
 			: (data.topics?.influence ?? null)
 	);
-	const channelLabel = $derived(selectedChannel ?? 'general');
+	const channelLabel = $derived(selectedChannel ? channelLabelFor(selectedChannel) : 'general');
 	const heatmapInfluence = $derived(
 		heatmapMode === 'round' && data.topics?.influence_by_round
 			? data.topics.influence_by_round[selectedRoundIndex]
@@ -89,7 +94,7 @@
 </script>
 
 <div class="h-screen overflow-hidden bg-slate-100 p-2 text-slate-900">
-	<div class="grid h-full grid-rows-[40px_minmax(0,1fr)] gap-2">
+	<div class="grid h-full grid-rows-[40px_auto_minmax(0,1fr)] gap-2">
 		<!-- top bar -->
 		<header
 			class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3"
@@ -138,7 +143,7 @@
 				</div>
 			</div>
 			<div class="flex items-center gap-2">
-				<span class="hidden text-xs text-slate-400 sm:inline">{roundCount} rounds · {agentCount} agents</span>
+				<span class="hidden text-xs text-slate-500 sm:inline">{roundCount} rounds · {agentCount} agents</span>
 				<label class="flex items-center gap-1.5 text-xs text-slate-500">
 					<span class="font-medium">round</span>
 					<select
@@ -161,8 +166,8 @@
 			<!-- 1 · overview: topic river (with keywords) or crisis lexicon -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
-					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-						1 · Topics — {overviewMode === 'river'
+					<h2 class="text-[13px] font-semibold text-slate-900">
+						Topics — {overviewMode === 'river'
 							? `river + keywords · ${channelLabel}`
 							: 'crisis lexicon — normal vs. crisis language'}
 					</h2>
@@ -218,8 +223,8 @@
 			<!-- 2 · context (environment) / channels-per-agent swimlanes -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
-					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-						2 · {contextMode === 'context'
+					<h2 class="text-[13px] font-semibold text-slate-900">
+						{contextMode === 'context'
 							? 'Context (environment)'
 							: 'Channels per agent — ring = channel debut'}
 					</h2>
@@ -253,8 +258,8 @@
 				<!-- 3 · agent heatmaps: influence / dominant topic -->
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
-						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-							3 · {heatmapMode === 'theme'
+						<h2 class="text-[13px] font-semibold text-slate-900">
+							{heatmapMode === 'theme'
 								? 'Dominant topic · agent × round'
 								: `Influence · ${heatmapMode === 'round' ? `round ${selectedRoundIndex}` : channelLabel}`}
 						</h2>
@@ -297,8 +302,8 @@
 				<!-- 5 · dominant topic · channel × round -->
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="border-b border-slate-200 px-3 py-2">
-						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-							5 · Dominant topic · channel × round
+						<h2 class="text-[13px] font-semibold text-slate-900">
+							Dominant topic · channel × round
 						</h2>
 					</div>
 					<div class="min-h-0 flex-1 p-2">
@@ -316,8 +321,8 @@
 				<!-- 4 · messages of the selected round -->
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="border-b border-slate-200 px-3 py-2">
-						<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-							4 · Messages — round {selectedRoundIndex}{selectedChannel ? ` · ${selectedChannel}` : ''}
+						<h2 class="text-[13px] font-semibold text-slate-900">
+							Messages — round {selectedRoundIndex}{selectedChannel ? ` · ${channelLabelFor(selectedChannel)}` : ''}
 						</h2>
 					</div>
 					<div class="min-h-0 flex-1 px-3 py-2">
@@ -336,7 +341,7 @@
 		{:else if view === 'events'}
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="border-b border-slate-200 px-3 py-2">
-					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+					<h2 class="text-[13px] font-semibold text-slate-900">
 						Event timeline · events by channel
 					</h2>
 				</div>
@@ -358,7 +363,7 @@
 		{:else if view === 'sankey'}
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="border-b border-slate-200 px-3 py-2">
-					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+					<h2 class="text-[13px] font-semibold text-slate-900">
 						Message flow · sender → channel → recipient
 					</h2>
 				</div>
@@ -369,7 +374,7 @@
 		{:else}
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="border-b border-slate-200 px-3 py-2">
-					<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+					<h2 class="text-[13px] font-semibold text-slate-900">
 						Channel flow · rounds as sankey columns
 					</h2>
 				</div>

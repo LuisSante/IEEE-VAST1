@@ -11,7 +11,7 @@
 
 <div class="h-full min-h-0 overflow-auto pr-1">
 	{#if entries.length === 0}
-		<p class="py-4 text-center text-xs text-slate-400">Sin contexto para este round.</p>
+		<p class="py-4 text-center text-xs text-slate-500">No context for this round.</p>
 	{:else}
 		{#each entries as [key, value] (key)}
 			<section class="border-b border-slate-100 py-1.5 last:border-b-0">

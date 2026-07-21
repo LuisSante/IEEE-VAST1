@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-07-21T00:00:00Z",
+  "title": "Design System: TenantThread Crisis Display",
+  "extensions": {
+    "colorMeta": {
+      "ink": { "role": "primary", "displayName": "Slate Ink", "canonical": "#0f172a", "tonalRamp": ["#020617", "#0f172a", "#1e293b", "#334155", "#475569", "#64748b", "#cbd5e1", "#f1f5f9"] },
+      "ground": { "role": "neutral", "displayName": "Ground Slate", "canonical": "#f1f5f9", "tonalRamp": ["#0f172a", "#334155", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0", "#f1f5f9", "#ffffff"] },
+      "panel": { "role": "neutral", "displayName": "Panel White", "canonical": "#ffffff", "tonalRamp": ["#334155", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0", "#f1f5f9", "#f8fafc", "#ffffff"] },
+      "border": { "role": "neutral", "displayName": "Border Slate", "canonical": "#e2e8f0", "tonalRamp": ["#1e293b", "#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0", "#f1f5f9"] },
+      "muted": { "role": "neutral", "displayName": "Muted Slate", "canonical": "#64748b", "tonalRamp": ["#0f172a", "#1e293b", "#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0"] },
+      "channel-comms-huddle": { "role": "secondary", "displayName": "Huddle Slate", "canonical": "#475569", "tonalRamp": ["#1e293b", "#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0", "#f1f5f9"] },
+      "channel-one-on-one": { "role": "secondary", "displayName": "One-on-One Cyan", "canonical": "#0891b2", "tonalRamp": ["#083344", "#0e7490", "#0891b2", "#06b6d4", "#22d3ee", "#67e8f9", "#a5f3fc", "#cffafe"] },
+      "channel-side-huddle": { "role": "secondary", "displayName": "Side-Huddle Violet", "canonical": "#7c3aed", "tonalRamp": ["#2e1065", "#5b21b6", "#6d28d9", "#7c3aed", "#8b5cf6", "#a78bfa", "#c4b5fd", "#ddd6fe"] },
+      "channel-official-post": { "role": "secondary", "displayName": "Official Amber", "canonical": "#f59e0b", "tonalRamp": ["#78350f", "#b45309", "#d97706", "#f59e0b", "#fbbf24", "#fcd34d", "#fde68a", "#fef3c7"] },
+      "channel-personal-post": { "role": "secondary", "displayName": "Personal Orange", "canonical": "#ea580c", "tonalRamp": ["#7c2d12", "#9a3412", "#c2410c", "#ea580c", "#f97316", "#fb923c", "#fdba74", "#fed7aa"] },
+      "channel-anonymous-leak": { "role": "secondary", "displayName": "Anonymous Leak Red", "canonical": "#dc2626", "tonalRamp": ["#7f1d1d", "#991b1b", "#b91c1c", "#dc2626", "#ef4444", "#f87171", "#fca5a5", "#fecaca"] },
+      "topic-leak": { "role": "tertiary", "displayName": "Leak Topic Red", "canonical": "#e41a1c", "tonalRamp": ["#5c0a0b", "#8a1213", "#b31516", "#e41a1c", "#ec4849", "#f27a7b", "#f7abac", "#fbd5d5"] }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "App title and top-bar identity. The largest voice on the board — 14px." },
+      "title": { "displayName": "Title", "purpose": "Panel and section headings inside the grid." },
+      "body": { "displayName": "Body", "purpose": "Message text, evidence copy, values. Cap prose at 65-75ch." },
+      "label": { "displayName": "Label", "purpose": "Controls, tabs, legends, axis ticks, badges. Lowercase." }
+    },
+    "shadows": [
+      { "name": "overlay", "value": "0 8px 24px rgba(15, 23, 42, 0.12)", "purpose": "Transient floating UI only — dropdown menus, tooltips, popovers. Never on resting panels." }
+    ],
+    "motion": [
+      { "name": "transition-all", "value": "all 150ms cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default control state transitions (hover, active)." },
+      { "name": "press", "value": "translateY(1px)", "purpose": "Button/tab active press — small and precise, no scale or bounce." }
+    ],
+    "breakpoints": [
+      { "name": "note", "value": "Fixed-viewport dashboard: h-screen with overflow hidden and an internal CSS grid. Not a responsive-breakpoint layout; it fills the available viewport." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The committed/active action — solid ink fill.",
+      "html": "<button class=\"ds-btn-primary\">apply</button>",
+      "css": ".ds-btn-primary { display:inline-flex; align-items:center; justify-content:center; height:32px; padding:0 10px; background:#0f172a; color:#ffffff; border:1px solid transparent; border-radius:10px; font-family:'Avenir Next',ui-sans-serif,system-ui,sans-serif; font-size:0.6875rem; font-weight:500; transition:all 150ms cubic-bezier(0.4,0,0.2,1); cursor:pointer; } .ds-btn-primary:hover { background:#1e293b; } .ds-btn-primary:active { transform:translateY(1px); } .ds-btn-primary:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(100,116,139,0.5); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "The default control on a busy board — white with a slate border.",
+      "html": "<button class=\"ds-btn-outline\">channels</button>",
+      "css": ".ds-btn-outline { display:inline-flex; align-items:center; justify-content:center; height:32px; padding:0 10px; background:#ffffff; color:#0f172a; border:1px solid #e2e8f0; border-radius:10px; font-family:'Avenir Next',ui-sans-serif,system-ui,sans-serif; font-size:0.6875rem; font-weight:500; transition:all 150ms cubic-bezier(0.4,0,0.2,1); cursor:pointer; } .ds-btn-outline:hover { background:#f1f5f9; } .ds-btn-outline:active { transform:translateY(1px); } .ds-btn-outline:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(100,116,139,0.5); }"
+    },
+    {
+      "name": "View Toggle",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "Bordered inline segmented control; active segment is a solid ink fill, inactive are muted labels.",
+      "html": "<div class=\"ds-toggle\"><button class=\"ds-toggle-seg ds-toggle-seg--active\">dashboard</button><button class=\"ds-toggle-seg\">events</button><button class=\"ds-toggle-seg\">graph</button></div>",
+      "css": ".ds-toggle { display:inline-flex; padding:2px; border:1px solid #e2e8f0; border-radius:8px; font-family:'Avenir Next',ui-sans-serif,system-ui,sans-serif; font-size:0.6875rem; font-weight:500; } .ds-toggle-seg { padding:2px 8px; border:none; border-radius:6px; background:transparent; color:#64748b; cursor:pointer; transition:all 150ms cubic-bezier(0.4,0,0.2,1); } .ds-toggle-seg:hover { background:#f1f5f9; } .ds-toggle-seg--active { background:#0f172a; color:#ffffff; } .ds-toggle-seg--active:hover { background:#0f172a; }"
+    },
+    {
+      "name": "Channel Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Pill tag; inherits a channel hue where it identifies one.",
+      "html": "<span class=\"ds-badge\"><span class=\"ds-badge-dot\"></span>anonymous_post</span>",
+      "css": ".ds-badge { display:inline-flex; align-items:center; gap:4px; height:20px; padding:2px 8px; background:#ffffff; color:#0f172a; border:1px solid #e2e8f0; border-radius:26px; font-family:'Avenir Next',ui-sans-serif,system-ui,sans-serif; font-size:0.6875rem; font-weight:500; } .ds-badge-dot { width:8px; height:8px; border-radius:50%; background:#dc2626; }"
+    },
+    {
+      "name": "Data Panel",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Flat white panel on the slate ground; structure from the border, never a shadow.",
+      "html": "<section class=\"ds-panel\"><h3 class=\"ds-panel-title\">topic river</h3><div class=\"ds-panel-body\">chart content</div></section>",
+      "css": ".ds-panel { background:#ffffff; border:1px solid #e2e8f0; border-radius:10px; padding:8px; font-family:'Avenir Next',ui-sans-serif,system-ui,sans-serif; } .ds-panel-title { margin:0 0 6px; color:#0f172a; font-size:0.8125rem; font-weight:600; } .ds-panel-body { color:#0f172a; font-size:0.75rem; font-weight:400; line-height:1.45; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Investigation Board",
+    "overview": "This is a wall of evidence, not a business intelligence report. Everything is pinned to a neutral slate ground, labeled plainly, and cross-referenced so a reader can follow any thread back to the message that proves it. The surface is dense by design: coordinated panels share one selection state, so the whole board reacts as a single unfolding investigation. It reconstructs the TenantThread merger-leak crisis in motion; the reader is inside the timeline, not above it. The system is deliberately monochrome at rest — the neutral slate shell carries structure and does no signifying of its own, while every saturated color is spent on meaning: a channel, an agent, a topic, and, reserved and unmistakable, the leak. Color is testimony; if it isn't testifying, it's gray.",
+    "keyCharacteristics": [
+      "Neutral slate shell; saturated color reserved strictly for meaning",
+      "Dense, coordinated multi-panel layout driven by one shared selection state",
+      "Flat by default — depth from borders and tonal surfaces, not shadows",
+      "Small, precise type in a single family (Avenir Next) across four weights",
+      "Red is never decorative; it belongs to the leak"
+    ],
+    "rules": [
+      { "name": "The Reserved Red Rule", "body": "Red is testimony, never decoration. It belongs to the leak — the anonymous channel (#dc2626) and the merger/leak topic (#e41a1c). Never use red for a generic accent, a hover, or an unrelated series.", "section": "colors" },
+      { "name": "The Gray-By-Default Rule", "body": "The neutral shell signifies nothing on its own. If an element is not encoding a channel, an agent, or a topic, it is slate. Saturated color earns its place by carrying data.", "section": "colors" },
+      { "name": "The Small-and-Sharp Rule", "body": "This is a dense analytical surface; type is small on purpose. The largest voice is 14px. Hierarchy is carried by weight and position, not by size jumps.", "section": "typography" },
+      { "name": "The One-Family Rule", "body": "Avenir Next is the only typeface. Do not introduce a second family for contrast — differentiate with the four weights already loaded.", "section": "typography" },
+      { "name": "The Flat-Plane Rule", "body": "Panels are flat at rest. A shadow appears only when an element genuinely leaves the plane (an open menu, a hovering tooltip). If a panel has a resting drop shadow, it's wrong.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep the shell slate and monochrome; spend saturated color only on channels, agents, topics, and the leak.",
+      "Do reserve red for the leak — the anonymous channel (#dc2626) and the merger/leak topic (#e41a1c) — and nothing else.",
+      "Do keep type small and weight-driven; the largest voice is 14px headline.",
+      "Do convey depth with 1px slate borders (#e2e8f0) and the ground/panel tonal split, not shadows.",
+      "Do keep every channel and agent on its assigned hue across all panels, so a color always means the same thing.",
+      "Do make every visual claim traceable — a reader should always be able to reach the underlying message."
+    ],
+    "donts": [
+      "Don't build a generic BI dashboard — no rows of identical KPI cards, no gauge widgets, no Tableau/PowerBI defaults.",
+      "Don't make rainbow chart soup — no bright hue per series for its own sake; color without meaning is prohibited.",
+      "Don't ship slide-deck viz — no oversized titles, no empty padding, no one-chart-per-screen.",
+      "Don't apply a sci-fi / HUD theme — no neon-on-black, no glowing gridlines, no faux-futuristic chrome.",
+      "Don't give data panels a resting drop shadow; if it isn't a floating overlay, it's flat.",
+      "Don't introduce a second typeface — Avenir Next in four weights is the whole system.",
+      "Don't use border-left/border-right greater than 1px as a colored accent stripe on panels or list items."
+    ]
+  }
+}
