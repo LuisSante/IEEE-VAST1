@@ -38,8 +38,7 @@
 		selectedKeyword = word;
 		selectedKeywordColor = topicColor(topic, data.topics?.keywords?.[topic]);
 	}
-	let overviewMode = $state<'river' | 'lexicon'>('river');
-	let contextMode = $state<'context' | 'channels'>('context');
+	let overviewMode = $state<'river' | 'lexicon' | 'channels'>('river');
 	let view = $state<'dashboard' | 'events' | 'graph'>('dashboard');
 	// graph-tab edge selection — lives here so it survives tab switches
 	let graphSelection = $state<GraphSelection>(null);
@@ -153,9 +152,11 @@
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 					<h2 class="text-[13px] font-semibold text-slate-900">
-						Topics — {overviewMode === 'river'
-							? `river + keywords · ${channelLabel}`
-							: 'crisis lexicon — normal vs. crisis language'}
+						{overviewMode === 'river'
+							? `Topics — river + keywords · ${channelLabel}`
+							: overviewMode === 'lexicon'
+								? 'Topics — crisis lexicon — normal vs. crisis language'
+								: 'Channels per agent — ring = channel debut'}
 					</h2>
 					<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[11px] font-medium">
 						<button
@@ -169,6 +170,12 @@
 							class={`rounded px-2 py-0.5 ${overviewMode === 'lexicon' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
 						>
 							lexicon
+						</button>
+						<button
+							onclick={() => (overviewMode = 'channels')}
+							class={`rounded px-2 py-0.5 ${overviewMode === 'channels' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+						>
+							channels
 						</button>
 					</div>
 				</div>
@@ -194,7 +201,7 @@
 								/>
 							</div>
 						</div>
-					{:else}
+					{:else if overviewMode === 'lexicon'}
 						<LexiconBars
 							{data}
 							selectedIndex={selectedRoundIndex}
@@ -202,39 +209,19 @@
 							{selectedMessageId}
 							onSelectMessage={(id) => (selectedMessageId = id)}
 						/>
+					{:else}
+						<ChannelSwimlanes {data} bind:selectedChannel />
 					{/if}
 				</div>
 			</section>
 
-			<!-- 2 · context (environment) / channels-per-agent swimlanes -->
+			<!-- 2 · context (environment) -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
-					<h2 class="text-[13px] font-semibold text-slate-900">
-						{contextMode === 'context'
-							? 'Context (environment)'
-							: 'Channels per agent — ring = channel debut'}
-					</h2>
-					<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[11px] font-medium">
-						<button
-							onclick={() => (contextMode = 'context')}
-							class={`rounded px-2 py-0.5 ${contextMode === 'context' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-						>
-							context
-						</button>
-						<button
-							onclick={() => (contextMode = 'channels')}
-							class={`rounded px-2 py-0.5 ${contextMode === 'channels' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-						>
-							channels
-						</button>
-					</div>
+				<div class="flex items-center border-b border-slate-200 px-3 py-2">
+					<h2 class="text-[13px] font-semibold text-slate-900">Context (environment)</h2>
 				</div>
-				<div class="min-h-0 flex-1 {contextMode === 'context' ? 'p-3' : 'p-1'}">
-					{#if contextMode === 'context'}
-						<EnvironmentContextPanel environmentContext={selectedRound.environment_context} />
-					{:else}
-						<ChannelSwimlanes {data} bind:selectedChannel />
-					{/if}
+				<div class="min-h-0 flex-1 p-3">
+					<EnvironmentContextPanel environmentContext={selectedRound.environment_context} />
 				</div>
 			</section>
 			</div>
