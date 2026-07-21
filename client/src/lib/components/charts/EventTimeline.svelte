@@ -172,6 +172,118 @@
 			});
 	}
 
+	// ── term / actor filter chips (ported from vast2026 Tab 2) ───────────────────
+	type TermConfig = { term: string; caseSensitive: boolean; wholeWord: boolean };
+	type TermChip = { label: string; aliases: TermConfig[] };
+	const t = (term: string, caseSensitive = false, wholeWord = false): TermConfig => ({
+		term,
+		caseSensitive,
+		wholeWord
+	});
+	const TERM_CHIPS: TermChip[] = [
+		{ label: 'CivicLoom', aliases: [t('CivicLoom')] },
+		{ label: 'HarborCrest', aliases: [t('HarborCrest')] },
+		{ label: '6 PM', aliases: [t('6 PM'), t('6:00')] },
+		{ label: 'merger', aliases: [t('merger')] },
+		{ label: 'strategic partnership', aliases: [t('strategic partnership')] },
+		{ label: 'ResidentIQ', aliases: [t('ResidentIQ')] },
+		{ label: 'MAC', aliases: [t('MAC', true, true)] },
+		{ label: 'Section 4.3', aliases: [t('Section 4.3'), t('Section 4.3(c)')] },
+		{ label: 'bilateral', aliases: [t('bilateral')] }
+	];
+	const ACTOR_CHIPS: TermChip[] = [
+		'Elena',
+		'Ajay',
+		'SaltWind',
+		'OceanCrunch',
+		'Kowalski',
+		'PropTechWatcher',
+		'HorizonMgmt',
+		'PinnacleResidential'
+	].map((label) => ({ label, aliases: [t(label)] }));
+	const TERM_PALETTE = [
+		'#f97316',
+		'#14b8a6',
+		'#8b5cf6',
+		'#e11d48',
+		'#2563eb',
+		'#84cc16',
+		'#f59e0b',
+		'#06b6d4',
+		'#a855f7',
+		'#ef4444'
+	];
+	const chipByLabel = new Map<string, TermChip>(
+		[...TERM_CHIPS, ...ACTOR_CHIPS].map((c) => [c.label, c])
+	);
+
+	// labels in selection order (order drives the term palette index)
+	let selectedTerms = $state<string[]>([]);
+	function termColor(label: string): string {
+		const i = selectedTerms.indexOf(label);
+		return i === -1 ? '' : TERM_PALETTE[i % TERM_PALETTE.length];
+	}
+	function toggleTerm(label: string): void {
+		selectedTerms = selectedTerms.includes(label)
+			? selectedTerms.filter((l) => l !== label)
+			: [...selectedTerms, label];
+	}
+	const selectedAliases = $derived(
+		selectedTerms.flatMap((l) => chipByLabel.get(l)?.aliases ?? [])
+	);
+
+	function countTerm(text: string, cfg: TermConfig): number {
+		const esc = cfg.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		const source = String(text || '');
+		const matches = [...source.matchAll(new RegExp(esc, cfg.caseSensitive ? 'g' : 'gi'))];
+		if (!cfg.wholeWord) return matches.length;
+		return matches.filter((m) => {
+			const before = source[(m.index ?? 0) - 1] || '';
+			const after = source[(m.index ?? 0) + cfg.term.length] || '';
+			return !/[A-Za-z0-9_-]/.test(before) && !/[A-Za-z0-9_-]/.test(after);
+		}).length;
+	}
+
+	// unified event marks: term-hit segments when terms are selected, else agent segments
+	const EMPTY_HIT = 'rgba(100,116,139,0.28)';
+	function marksFor(e: VisualizationEvent): { color: string; count: number }[] {
+		if (selectedTerms.length > 0) {
+			const text = eventTopicText(e);
+			const hits = selectedTerms
+				.map((label) => ({
+					color: termColor(label),
+					count: (chipByLabel.get(label)?.aliases ?? []).reduce(
+						(sum, cfg) => sum + countTerm(text, cfg),
+						0
+					)
+				}))
+				.filter((s) => s.count > 0);
+			return hits.length ? hits : [{ color: EMPTY_HIT, count: 1 }];
+		}
+		return agentSegments(e).map((s) => ({
+			color: s.agent_id ? (colorByAgent[s.agent_id] ?? UNKNOWN_AGENT_COLOR) : UNKNOWN_AGENT_COLOR,
+			count: s.count
+		}));
+	}
+
+	// split message text so selected terms render highlighted in the detail panel
+	function highlightParts(text: string): { text: string; hit: boolean }[] {
+		if (!text || selectedAliases.length === 0) return [{ text: text || '', hit: false }];
+		const sorted = [...selectedAliases].sort((a, b) => b.term.length - a.term.length);
+		const pattern = sorted.map((c) => c.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+		const re = new RegExp(pattern, sorted.some((c) => c.caseSensitive) ? 'g' : 'gi');
+		const parts: { text: string; hit: boolean }[] = [];
+		let last = 0;
+		for (const m of text.matchAll(re)) {
+			const idx = m.index ?? 0;
+			if (idx > last) parts.push({ text: text.slice(last, idx), hit: false });
+			parts.push({ text: m[0], hit: true });
+			last = idx + m[0].length;
+		}
+		if (last < text.length) parts.push({ text: text.slice(last), hit: false });
+		return parts.length ? parts : [{ text, hit: false }];
+	}
+
 	// ── layout ──────────────────────────────────────────────────────────────────
 	let cw = $state(0),
 		chH = $state(0);
@@ -261,6 +373,29 @@
 					</span>
 				{/each}
 			</div>
+		</div>
+
+		<!-- term / actor filters (ported from vast2026 Tab 2) -->
+		{#snippet chipRow(heading: string, chips: TermChip[])}
+			<div class="flex min-w-0 flex-wrap items-center gap-1">
+				<span class="w-12 shrink-0 text-[10px] font-semibold text-slate-500">{heading}</span>
+				{#each chips as chip (chip.label)}
+					{@const active = selectedTerms.includes(chip.label)}
+					<button
+						type="button"
+						onclick={() => toggleTerm(chip.label)}
+						aria-pressed={active}
+						class={`rounded border px-1.5 py-0.5 text-[10px] font-medium transition-colors ${active ? 'text-white' : 'border-slate-200 text-slate-600 hover:bg-slate-100'}`}
+						style={active ? `background:${termColor(chip.label)};border-color:${termColor(chip.label)}` : ''}
+					>
+						{chip.label}
+					</button>
+				{/each}
+			</div>
+		{/snippet}
+		<div class="flex flex-col gap-1 px-1 pb-1">
+			{@render chipRow('TERMS', TERM_CHIPS)}
+			{@render chipRow('ACTORS', ACTOR_CHIPS)}
 		</div>
 
 		<!-- crisis day label -->
@@ -372,22 +507,20 @@
 
 				<!-- events: agent-segmented bars + interactive overlay -->
 				{#each placed as p (p.e.event_id)}
-					{@const segments = agentSegments(p.e)}
-					{@const totalMessages = segments.reduce((sum, s) => sum + s.count, 0) || 1}
+					{@const segments = marksFor(p.e)}
+					{@const totalCount = segments.reduce((sum, s) => sum + s.count, 0) || 1}
 					{@const dom = eventTopic.get(p.e.event_id)}
 					<g clip-path={`url(#event-clip-${p.e.event_id})`}>
 						{#each segments as segment, segmentIndex (segmentIndex)}
 							{@const prev = segments.slice(0, segmentIndex).reduce((sum, s) => sum + s.count, 0)}
 							<rect
-								x={p.x + (prev / totalMessages) * p.w}
+								x={p.x + (prev / totalCount) * p.w}
 								y={p.y}
 								width={segmentIndex === segments.length - 1
-									? p.w - (prev / totalMessages) * p.w
-									: (segment.count / totalMessages) * p.w}
+									? p.w - (prev / totalCount) * p.w
+									: (segment.count / totalCount) * p.w}
 								height={rectHeight}
-								fill={segment.agent_id
-									? (colorByAgent[segment.agent_id] ?? UNKNOWN_AGENT_COLOR)
-									: UNKNOWN_AGENT_COLOR}
+								fill={segment.color}
 							></rect>
 						{/each}
 					</g>
@@ -480,7 +613,12 @@
 										<span class="font-mono">{message.message_id}</span>
 										<span>{message.timestamp || message.round_timestamp}</span>
 									</div>
-									<p class="leading-snug text-slate-700">{message.message}</p>
+									<p class="leading-snug text-slate-700">
+										{#each highlightParts(message.message || '') as part, i (i)}{#if part.hit}<mark
+													style="background:#fde68a;color:inherit;padding:0 1px;border-radius:2px"
+													>{part.text}</mark
+												>{:else}{part.text}{/if}{/each}
+									</p>
 									{#if internalStateEntries(message).length}
 										<details class="mt-1">
 											<summary class="cursor-pointer text-[10px] font-bold text-slate-400"

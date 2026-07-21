@@ -94,7 +94,7 @@
 </script>
 
 <div class="h-screen overflow-hidden bg-slate-100 p-2 text-slate-900">
-	<div class="grid h-full grid-rows-[40px_auto_minmax(0,1fr)] gap-2">
+	<div class="grid h-full grid-rows-[40px_minmax(0,1fr)] gap-2">
 		<!-- top bar -->
 		<header
 			class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3"
