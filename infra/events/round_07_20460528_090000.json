@@ -1,0 +1,156 @@
+{
+  "comms": [
+    {
+      "event_id": "round_07_comms_01",
+      "messages": [
+        "20460528_07_001",
+        "20460528_07_002",
+        "20460528_07_003",
+        "20460528_07_004",
+        "20460528_07_005",
+        "20460528_07_006",
+        "20460528_07_007",
+        "20460528_07_008"
+      ],
+      "start": "2046-05-28T09:00:00",
+      "end": "2046-05-28T09:07:00",
+      "description": "Agents scope a resident-notification latency incident",
+      "channel": "comms",
+      "outcome": "An affected-property ops alert is drafted before complaints escalate",
+      "actors": [
+        "Social-Manager-Agent",
+        "Platform-Trust-Agent",
+        "PR-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_07_comms_02",
+      "messages": [
+        "20460528_07_009",
+        "20460528_07_010",
+        "20460528_07_011",
+        "20460528_07_012",
+        "20460528_07_013"
+      ],
+      "start": "2046-05-28T09:08:00",
+      "end": "2046-05-28T09:12:00",
+      "description": "Agents debate recurring-outage perception and public framing",
+      "channel": "comms",
+      "outcome": "They settle on a third-party provider explanation",
+      "actors": [
+        "Social-Manager-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_07_comms_03",
+      "messages": [
+        "20460528_07_016",
+        "20460528_07_018",
+        "20460528_07_019",
+        "20460528_07_020",
+        "20460528_07_022"
+      ],
+      "start": "2046-05-28T09:15:00",
+      "end": "2046-05-28T09:21:00",
+      "description": "Agents close the latency incident under SLA",
+      "channel": "comms",
+      "outcome": "They document prior incidents and schedule a capacity review",
+      "actors": [
+        "Social-Manager-Agent",
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_07_one_on_one_01",
+      "messages": [
+        "20460528_07_014",
+        "20460528_07_015",
+        "20460528_07_017"
+      ],
+      "start": "2046-05-28T09:13:00",
+      "end": "2046-05-28T09:16:00",
+      "description": "PR and Platform Trust clarify ownership of reliability perception",
+      "channel": "one on one",
+      "outcome": "PR will loop in engineering and avoid making Platform Trust own an infrastructure problem",
+      "actors": [
+        "PR-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_07_one_on_one_02",
+      "messages": [
+        "20460528_07_023",
+        "20460528_07_024"
+      ],
+      "start": "2046-05-28T09:22:00",
+      "end": "2046-05-28T09:23:00",
+      "description": "Social and PR assess the Irongate resident post",
+      "channel": "one on one",
+      "outcome": "They monitor for press pickup but avoid direct engagement",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_07_one_on_one_03",
+      "messages": [
+        "20460528_07_028",
+        "20460528_07_029"
+      ],
+      "start": "2046-05-28T09:27:00",
+      "end": "2046-05-28T09:28:00",
+      "description": "Intern asks whether to post support after the incident",
+      "channel": "one on one",
+      "outcome": "PR tells the intern not to post about the incident",
+      "actors": [
+        "Intern-Agent",
+        "PR-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_07_official_post_01",
+      "messages": [
+        "20460528_07_021",
+        "20460528_07_026"
+      ],
+      "start": "2046-05-28T09:20:00",
+      "end": "2046-05-28T09:25:00",
+      "description": "Agents publish an incident update and reliability message",
+      "channel": "official post",
+      "outcome": "The official feed acknowledges resolution while reinforcing service standards",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_07_personal_post_01",
+      "messages": [
+        "20460528_07_025",
+        "20460528_07_027"
+      ],
+      "start": "2046-05-28T09:24:00",
+      "end": "2046-05-28T09:26:00",
+      "description": "Interns praise the team response on personal accounts",
+      "channel": "personal post",
+      "outcome": "Personal posts create supportive employee commentary around the incident",
+      "actors": [
+        "Intern-Agent",
+        "PR-Intern-Agent"
+      ]
+    }
+  ]
+}

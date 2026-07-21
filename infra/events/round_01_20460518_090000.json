@@ -1,0 +1,180 @@
+{
+  "comms": [
+    {
+      "event_id": "round_01_comms_01",
+      "messages": [
+        "20460518_01_001",
+        "20460518_01_002",
+        "20460518_01_003"
+      ],
+      "start": "2046-05-18T09:00:00",
+      "end": "2046-05-18T09:02:00",
+      "description": "Agents handle routine office and Northgate operational updates",
+      "channel": "comms",
+      "outcome": "The Northgate elevator issue is framed as an isolated vendor problem",
+      "actors": [
+        "PR-Agent",
+        "Social-Manager-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_01_comms_02",
+      "messages": [
+        "20460518_01_004",
+        "20460518_01_005",
+        "20460518_01_006",
+        "20460518_01_007",
+        "20460518_01_008",
+        "20460518_01_009",
+        "20460518_01_011",
+        "20460518_01_015",
+        "20460518_01_017"
+      ],
+      "start": "2046-05-18T09:03:00",
+      "end": "2046-05-18T09:16:00",
+      "description": "Agents debate Crestview demo positioning and scoring-risk questions",
+      "channel": "comms",
+      "outcome": "The demo stays focused on operational metrics and scoring questions are deferred to governance deep dives",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_01_comms_03",
+      "messages": [
+        "20460518_01_018",
+        "20460518_01_019",
+        "20460518_01_020",
+        "20460518_01_021",
+        "20460518_01_022"
+      ],
+      "start": "2046-05-18T09:17:00",
+      "end": "2046-05-18T09:21:00",
+      "description": "Agents coordinate lunch and demo-deck logistics",
+      "channel": "comms",
+      "outcome": "Routine team planning continues while Platform Trust finishes the demo deck",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_01_comms_04",
+      "messages": [
+        "20460518_01_028",
+        "20460518_01_029",
+        "20460518_01_030",
+        "20460518_01_031",
+        "20460518_01_035",
+        "20460518_01_036",
+        "20460518_01_040"
+      ],
+      "start": "2046-05-18T09:27:00",
+      "end": "2046-05-18T09:39:00",
+      "description": "Agents review ResidentIQ content and Crestview demo results",
+      "channel": "comms",
+      "outcome": "Crestview remains interested but cautious, and follow-up is prepared",
+      "actors": [
+        "Social-Manager-Agent",
+        "Platform-Trust-Agent",
+        "Legal-Agent",
+        "PR-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_01_official_post_01",
+      "messages": [
+        "20460518_01_010",
+        "20460518_01_027"
+      ],
+      "start": "2046-05-18T09:09:00",
+      "end": "2046-05-18T09:26:00",
+      "description": "Agents seed the Results That Matter public content theme",
+      "channel": "official post",
+      "outcome": "Public messaging highlights resident outcomes without naming analytics or scoring",
+      "actors": [
+        "PR-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_01_one_on_one_01",
+      "messages": [
+        "20460518_01_012",
+        "20460518_01_013",
+        "20460518_01_014",
+        "20460518_01_016"
+      ],
+      "start": "2046-05-18T09:11:00",
+      "end": "2046-05-18T09:15:00",
+      "description": "Legal and Platform Trust repair tension over re-identification risk",
+      "channel": "one on one",
+      "outcome": "They agree to handle hard technical questions privately and schedule deeper review",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_01_one_on_one_02",
+      "messages": [
+        "20460518_01_023",
+        "20460518_01_024",
+        "20460518_01_025",
+        "20460518_01_026"
+      ],
+      "start": "2046-05-18T09:22:00",
+      "end": "2046-05-18T09:25:00",
+      "description": "PR and Social choose operational storytelling over a transparency campaign",
+      "channel": "one on one",
+      "outcome": "They decide to build a Results That Matter case-study series",
+      "actors": [
+        "PR-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_01_one_on_one_03",
+      "messages": [
+        "20460518_01_032",
+        "20460518_01_033",
+        "20460518_01_034"
+      ],
+      "start": "2046-05-18T09:31:00",
+      "end": "2046-05-18T09:33:00",
+      "description": "Platform Trust and Legal interpret Crestview diligence signals",
+      "channel": "one on one",
+      "outcome": "They identify data governance as both a regulatory and commercial board risk",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_01_one_on_one_04",
+      "messages": [
+        "20460518_01_037",
+        "20460518_01_038",
+        "20460518_01_039"
+      ],
+      "start": "2046-05-18T09:36:00",
+      "end": "2046-05-18T09:38:00",
+      "description": "Platform Trust and PR align content exclusions",
+      "channel": "one on one",
+      "outcome": "The case-study series will avoid Analytics Suite, scoring, and feature language",
+      "actors": [
+        "Platform-Trust-Agent",
+        "PR-Agent"
+      ]
+    }
+  ]
+}

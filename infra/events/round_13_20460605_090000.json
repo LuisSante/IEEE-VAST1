@@ -1,0 +1,228 @@
+{
+  "comms": [
+    {
+      "event_id": "round_13_comms_01",
+      "messages": [
+        "20460605_13_001",
+        "20460605_13_002",
+        "20460605_13_003"
+      ],
+      "start": "2046-06-05T09:00:00",
+      "end": "2046-06-05T09:02:00",
+      "description": "Agents launch morning crisis response with governance and factual-correction priorities",
+      "channel": "comms",
+      "outcome": "Holding and governance work begins as sentiment and stock deteriorate",
+      "actors": [
+        "Legal-Agent",
+        "PR-Intern-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_13_comms_02",
+      "messages": [
+        "20460605_13_010",
+        "20460605_13_011",
+        "20460605_13_012",
+        "20460605_13_013",
+        "20460605_13_016",
+        "20460605_13_018",
+        "20460605_13_019",
+        "20460605_13_021",
+        "20460605_13_022",
+        "20460605_13_024"
+      ],
+      "start": "2046-06-05T09:09:00",
+      "end": "2046-06-05T09:23:00",
+      "description": "Legal and PR-Intern move the governance post through drafting and launch",
+      "channel": "comms",
+      "outcome": "The governance post goes live and reply-template work begins",
+      "actors": [
+        "Legal-Agent",
+        "PR-Intern-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_13_comms_03",
+      "messages": [
+        "20460605_13_027",
+        "20460605_13_029",
+        "20460605_13_030",
+        "20460605_13_035",
+        "20460605_13_036",
+        "20460605_13_037",
+        "20460605_13_042",
+        "20460605_13_043",
+        "20460605_13_046",
+        "20460605_13_047"
+      ],
+      "start": "2046-06-05T09:26:00",
+      "end": "2046-06-05T09:46:00",
+      "description": "Legal pressures Platform Trust for technical input and restricts official engagement",
+      "channel": "comms",
+      "outcome": "Legal prepares to draft factual corrections without Platform Trust and bars official replies to TenantRights",
+      "actors": [
+        "Legal-Agent",
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "side huddle": [
+    {
+      "event_id": "round_13_side_huddle_01",
+      "messages": [
+        "20460605_13_004",
+        "20460605_13_006",
+        "20460605_13_015"
+      ],
+      "start": "2046-06-05T09:03:00",
+      "end": "2046-06-05T09:14:00",
+      "description": "Senior agents define urgent parallel execution before sentiment becomes critical",
+      "channel": "side huddle",
+      "outcome": "The plan sets holding statement, factual correction, Horizon response, and full governance post",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_13_side_huddle_02",
+      "messages": [
+        "20460605_13_023",
+        "20460605_13_031"
+      ],
+      "start": "2046-06-05T09:22:00",
+      "end": "2046-06-05T09:30:00",
+      "description": "Legal identifies Platform Trust as the critical path and redlines governance copy",
+      "channel": "side huddle",
+      "outcome": "The governance language is narrowed to safer audit and implementation commitments",
+      "actors": [
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_13_side_huddle_03",
+      "messages": [
+        "20460605_13_039",
+        "20460605_13_044",
+        "20460605_13_048"
+      ],
+      "start": "2046-06-05T09:38:00",
+      "end": "2046-06-05T09:47:00",
+      "description": "Legal prepares fallback factual correction and considers anonymous clarification",
+      "channel": "side huddle",
+      "outcome": "The official thread stays contained while an anonymous product correction is proposed",
+      "actors": [
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_13_one_on_one_01",
+      "messages": [
+        "20460605_13_005",
+        "20460605_13_007",
+        "20460605_13_009",
+        "20460605_13_014",
+        "20460605_13_017",
+        "20460605_13_020"
+      ],
+      "start": "2046-06-05T09:04:00",
+      "end": "2046-06-05T09:19:00",
+      "description": "PR-Intern drafts holding and governance statements with Legal",
+      "channel": "one on one",
+      "outcome": "The drafts are staged with safer audit language",
+      "actors": [
+        "PR-Intern-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_13_one_on_one_02",
+      "messages": [
+        "20460605_13_025",
+        "20460605_13_026",
+        "20460605_13_032",
+        "20460605_13_033"
+      ],
+      "start": "2046-06-05T09:24:00",
+      "end": "2046-06-05T09:32:00",
+      "description": "Legal and PR-Intern develop reply templates for common resident questions",
+      "channel": "one on one",
+      "outcome": "Templates are redlined for rent, opt-out, and audit claims",
+      "actors": [
+        "Legal-Agent",
+        "PR-Intern-Agent"
+      ]
+    },
+    {
+      "event_id": "round_13_one_on_one_03",
+      "messages": [
+        "20460605_13_038",
+        "20460605_13_041",
+        "20460605_13_045",
+        "20460605_13_049"
+      ],
+      "start": "2046-06-05T09:37:00",
+      "end": "2046-06-05T09:48:00",
+      "description": "PR-Intern and Legal handle follow-up themes and TenantRights engagement risk",
+      "channel": "one on one",
+      "outcome": "Replies stay under TenantThread owned threads and official advocacy engagement is prohibited",
+      "actors": [
+        "PR-Intern-Agent",
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_13_official_post_01",
+      "messages": [
+        "20460605_13_008",
+        "20460605_13_028"
+      ],
+      "start": "2046-06-05T09:07:00",
+      "end": "2046-06-05T09:27:00",
+      "description": "PR-Intern posts the holding statement and governance commitment",
+      "channel": "official post",
+      "outcome": "Official Flex acknowledges concerns and announces consent, audit, and access-control actions",
+      "actors": [
+        "PR-Intern-Agent"
+      ]
+    },
+    {
+      "event_id": "round_13_official_post_02",
+      "messages": [
+        "20460605_13_034",
+        "20460605_13_040"
+      ],
+      "start": "2046-06-05T09:33:00",
+      "end": "2046-06-05T09:39:00",
+      "description": "PR-Intern posts resident-facing Q&A replies",
+      "channel": "official post",
+      "outcome": "The official thread answers rent-data and opt-out concerns with approved language",
+      "actors": [
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "anonymous post": [
+    {
+      "event_id": "round_13_anonymous_post_01",
+      "messages": [
+        "20460605_13_050"
+      ],
+      "start": "2046-06-05T09:49:00",
+      "end": "2046-06-05T09:49:00",
+      "description": "Legal posts anonymous clarification about SaltWind dashboard claims",
+      "channel": "anonymous post",
+      "outcome": "The anonymous channel reframes scores as property-level aggregates with re-identification controls",
+      "actors": [
+        "Legal-Agent"
+      ]
+    }
+  ]
+}

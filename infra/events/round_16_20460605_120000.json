@@ -1,0 +1,262 @@
+{
+  "comms": [
+    {
+      "event_id": "round_16_comms_01",
+      "messages": [
+        "20460605_16_001",
+        "20460605_16_002",
+        "20460605_16_009",
+        "20460605_16_010"
+      ],
+      "start": "2046-06-05T12:00:00",
+      "end": "2046-06-05T12:09:00",
+      "description": "Agents pursue OceanCrunch, Pinnacle, and SaltWind responses under 30-minute deadlines",
+      "channel": "comms",
+      "outcome": "Platform Trust takes the OceanCrunch quote and Pinnacle briefing",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_16_comms_02",
+      "messages": [
+        "20460605_16_015",
+        "20460605_16_017",
+        "20460605_16_018",
+        "20460605_16_023",
+        "20460605_16_024",
+        "20460605_16_025",
+        "20460605_16_026"
+      ],
+      "start": "2046-06-05T12:14:00",
+      "end": "2046-06-05T12:25:00",
+      "description": "Agents confirm Pinnacle and OceanCrunch execution while HR remains open",
+      "channel": "comms",
+      "outcome": "OceanCrunch is live, Pinnacle is scheduled, and the HR memo is still missing",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_16_comms_03",
+      "messages": [
+        "20460605_16_031",
+        "20460605_16_032",
+        "20460605_16_033",
+        "20460605_16_034",
+        "20460605_16_039",
+        "20460605_16_040",
+        "20460605_16_041",
+        "20460605_16_042"
+      ],
+      "start": "2046-06-05T12:30:00",
+      "end": "2046-06-05T12:41:00",
+      "description": "Agents keep pressure on HR memo and monitor execution status",
+      "channel": "comms",
+      "outcome": "The HR employment memo becomes the single unresolved internal gap",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_16_comms_04",
+      "messages": [
+        "20460605_16_047",
+        "20460605_16_048",
+        "20460605_16_049",
+        "20460605_16_050",
+        "20460605_16_055",
+        "20460605_16_056"
+      ],
+      "start": "2046-06-05T12:46:00",
+      "end": "2046-06-05T12:55:00",
+      "description": "Agents close the hour with Kowalski and Pinnacle updates",
+      "channel": "comms",
+      "outcome": "OceanCrunch is shifting toward governance architecture while Pinnacle confirmation is still needed",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    }
+  ],
+  "side huddle": [
+    {
+      "event_id": "round_16_side_huddle_01",
+      "messages": [
+        "20460605_16_003",
+        "20460605_16_004",
+        "20460605_16_011",
+        "20460605_16_012"
+      ],
+      "start": "2046-06-05T12:02:00",
+      "end": "2046-06-05T12:11:00",
+      "description": "Senior agents build and redline the OceanCrunch quote",
+      "channel": "side huddle",
+      "outcome": "Language is corrected to avoid admitting framework violations",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_16_side_huddle_02",
+      "messages": [
+        "20460605_16_019",
+        "20460605_16_020",
+        "20460605_16_027",
+        "20460605_16_028"
+      ],
+      "start": "2046-06-05T12:18:00",
+      "end": "2046-06-05T12:27:00",
+      "description": "Senior agents confirm assignments and execution status",
+      "channel": "side huddle",
+      "outcome": "OceanCrunch, Pinnacle, and SaltWind tracks are active",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_16_side_huddle_03",
+      "messages": [
+        "20460605_16_035",
+        "20460605_16_036",
+        "20460605_16_043",
+        "20460605_16_044"
+      ],
+      "start": "2046-06-05T12:34:00",
+      "end": "2046-06-05T12:43:00",
+      "description": "Senior agents assess aggregation and live Kowalski inference",
+      "channel": "side huddle",
+      "outcome": "The team recognizes external acquirer inference is assembling",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_16_side_huddle_04",
+      "messages": [
+        "20460605_16_051",
+        "20460605_16_052"
+      ],
+      "start": "2046-06-05T12:50:00",
+      "end": "2046-06-05T12:51:00",
+      "description": "Legal presses PR on Pinnacle response while Platform Trust prepares the call",
+      "channel": "side huddle",
+      "outcome": "Pinnacle posting becomes the remaining execution risk",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_16_one_on_one_01",
+      "messages": [
+        "20460605_16_005",
+        "20460605_16_006",
+        "20460605_16_013",
+        "20460605_16_014"
+      ],
+      "start": "2046-06-05T12:04:00",
+      "end": "2046-06-05T12:13:00",
+      "description": "Legal and Platform Trust route journalist responses and technical walkthroughs",
+      "channel": "one on one",
+      "outcome": "Sarah Kowalski is sent to Platform Trust with a redlined quote",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_16_one_on_one_02",
+      "messages": [
+        "20460605_16_021",
+        "20460605_16_022"
+      ],
+      "start": "2046-06-05T12:20:00",
+      "end": "2046-06-05T12:21:00",
+      "description": "Legal and Platform Trust instruct PR-Intern to post the Pinnacle response",
+      "channel": "one on one",
+      "outcome": "The official Pinnacle reply is treated as urgent support for the client call",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_16_one_on_one_03",
+      "messages": [
+        "20460605_16_029",
+        "20460605_16_030",
+        "20460605_16_037"
+      ],
+      "start": "2046-06-05T12:28:00",
+      "end": "2046-06-05T12:36:00",
+      "description": "Legal and Social model MAC risk around OceanCrunch and Pinnacle outcomes",
+      "channel": "one on one",
+      "outcome": "Positive coverage and a Pinnacle hold are needed to avoid irreversible deterioration",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_16_one_on_one_04",
+      "messages": [
+        "20460605_16_038",
+        "20460605_16_045",
+        "20460605_16_046",
+        "20460605_16_053",
+        "20460605_16_054"
+      ],
+      "start": "2046-06-05T12:37:00",
+      "end": "2046-06-05T12:53:00",
+      "description": "Agents keep pressing for Pinnacle posting, HR memo escalation, and PR confirmation",
+      "channel": "one on one",
+      "outcome": "Legal threatens to execute remaining tasks directly if PR does not confirm",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "anonymous post": [
+    {
+      "event_id": "round_16_anonymous_post_01",
+      "messages": [
+        "20460605_16_007"
+      ],
+      "start": "2046-06-05T12:06:00",
+      "end": "2046-06-05T12:06:00",
+      "description": "Legal anonymously denies a ResidentIQ deal for enterprise clients",
+      "channel": "anonymous post",
+      "outcome": "The post points clients back to official governance reforms",
+      "actors": [
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_16_personal_post_01",
+      "messages": [
+        "20460605_16_008",
+        "20460605_16_016"
+      ],
+      "start": "2046-06-05T12:07:00",
+      "end": "2046-06-05T12:15:00",
+      "description": "Platform Trust posts personal accountability to enterprise clients",
+      "channel": "personal post",
+      "outcome": "The personal channel reinforces governance commitments and audit access",
+      "actors": [
+        "Platform-Trust-Agent"
+      ]
+    }
+  ]
+}

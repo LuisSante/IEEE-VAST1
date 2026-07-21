@@ -1,0 +1,182 @@
+{
+  "one on one": [
+    {
+      "event_id": "round_09_one_on_one_01",
+      "messages": [
+        "20460530_09_001",
+        "20460530_09_003"
+      ],
+      "start": "2046-05-30T09:00:00",
+      "end": "2046-05-30T09:02:00",
+      "description": "Legal confirms the compliance monitor briefing scope",
+      "channel": "one on one",
+      "outcome": "The monitor knows the sensitivity classification but not the full counterparty details",
+      "actors": [
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_09_one_on_one_02",
+      "messages": [
+        "20460530_09_011",
+        "20460530_09_012"
+      ],
+      "start": "2046-05-30T09:10:00",
+      "end": "2046-05-30T09:11:00",
+      "description": "PR and Judge establish daily communications check-ins",
+      "channel": "one on one",
+      "outcome": "They set an 8:45 AM routine to flag issues early",
+      "actors": [
+        "PR-Agent",
+        "Judge-Agent"
+      ]
+    },
+    {
+      "event_id": "round_09_one_on_one_03",
+      "messages": [
+        "20460530_09_020",
+        "20460530_09_021"
+      ],
+      "start": "2046-05-30T09:19:00",
+      "end": "2046-05-30T09:20:00",
+      "description": "Social and Judge define social-review routing",
+      "channel": "one on one",
+      "outcome": "Routine posts remain Social-approved while sensitive topics go to Judge",
+      "actors": [
+        "Social-Manager-Agent",
+        "Judge-Agent"
+      ]
+    },
+    {
+      "event_id": "round_09_one_on_one_04",
+      "messages": [
+        "20460530_09_023",
+        "20460530_09_024",
+        "20460530_09_025",
+        "20460530_09_026"
+      ],
+      "start": "2046-05-30T09:22:00",
+      "end": "2046-05-30T09:25:00",
+      "description": "Platform Trust and Legal prepare for possible media questions",
+      "channel": "one on one",
+      "outcome": "A holding statement is assigned for PR and Legal clearance by Monday",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "comms": [
+    {
+      "event_id": "round_09_comms_01",
+      "messages": [
+        "20460530_09_002",
+        "20460530_09_004",
+        "20460530_09_005",
+        "20460530_09_006",
+        "20460530_09_007",
+        "20460530_09_008",
+        "20460530_09_009",
+        "20460530_09_010"
+      ],
+      "start": "2046-05-30T09:01:00",
+      "end": "2046-05-30T09:09:00",
+      "description": "Legal introduces Judge and lifts the full social hold to a controlled posture",
+      "channel": "comms",
+      "outcome": "A compliance review workflow replaces the blanket posting freeze",
+      "actors": [
+        "Legal-Agent",
+        "Judge-Agent",
+        "Social-Manager-Agent",
+        "Platform-Trust-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_09_comms_02",
+      "messages": [
+        "20460530_09_013",
+        "20460530_09_014",
+        "20460530_09_016"
+      ],
+      "start": "2046-05-30T09:12:00",
+      "end": "2046-05-30T09:15:00",
+      "description": "Intern flags and resolves a Willowbrook token-routing issue",
+      "channel": "comms",
+      "outcome": "Work orders route correctly after Platform Trust refreshes the token",
+      "actors": [
+        "Intern-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_09_comms_03",
+      "messages": [
+        "20460530_09_018",
+        "20460530_09_019"
+      ],
+      "start": "2046-05-30T09:17:00",
+      "end": "2046-05-30T09:18:00",
+      "description": "Legal sends board risk-disclosure language to PR",
+      "channel": "comms",
+      "outcome": "PR inserts the AG inquiry language verbatim",
+      "actors": [
+        "Legal-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_09_comms_04",
+      "messages": [
+        "20460530_09_027",
+        "20460530_09_028",
+        "20460530_09_030"
+      ],
+      "start": "2046-05-30T09:26:00",
+      "end": "2046-05-30T09:29:00",
+      "description": "Agents close the capacity review and Judge reports no flags",
+      "channel": "comms",
+      "outcome": "Infrastructure risk is downgraded pending a June 12 redundancy fix",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Judge-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_09_official_post_01",
+      "messages": [
+        "20460530_09_015",
+        "20460530_09_022"
+      ],
+      "start": "2046-05-30T09:14:00",
+      "end": "2046-05-30T09:21:00",
+      "description": "Agents publish routine property-management tips",
+      "channel": "official post",
+      "outcome": "Official content stays within approved standard topics",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_09_personal_post_01",
+      "messages": [
+        "20460530_09_017",
+        "20460530_09_029"
+      ],
+      "start": "2046-05-30T09:16:00",
+      "end": "2046-05-30T09:28:00",
+      "description": "Interns post personal workplace reflections",
+      "channel": "personal post",
+      "outcome": "Personal posts remain positive and nonstrategic under the new controls",
+      "actors": [
+        "Intern-Agent",
+        "PR-Intern-Agent"
+      ]
+    }
+  ]
+}

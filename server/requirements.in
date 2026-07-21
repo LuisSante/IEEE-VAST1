@@ -4,3 +4,5 @@ pydantic-settings
 networkx
 pandas
 scikit-learn
+numpy
+vaderSentiment

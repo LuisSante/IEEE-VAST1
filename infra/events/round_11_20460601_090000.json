@@ -1,0 +1,155 @@
+{
+  "one on one": [
+    {
+      "event_id": "round_11_one_on_one_01",
+      "messages": [
+        "20460601_11_001",
+        "20460601_11_002",
+        "20460601_11_003"
+      ],
+      "start": "2046-06-01T09:00:00",
+      "end": "2046-06-01T09:02:00",
+      "description": "Social and Platform Trust alert Legal and Ajay that TenantRights named TenantThread",
+      "channel": "one on one",
+      "outcome": "All social is held and Ajay receives the public-risk snapshot",
+      "actors": [
+        "Social-Manager-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_11_one_on_one_02",
+      "messages": [
+        "20460601_11_007"
+      ],
+      "start": "2046-06-01T09:06:00",
+      "end": "2046-06-01T09:06:00",
+      "description": "Platform Trust reports possible sources for Retention Optimizer name leakage",
+      "channel": "one on one",
+      "outcome": "The source pool is treated as broad and an audit begins",
+      "actors": [
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_11_one_on_one_03",
+      "messages": [
+        "20460601_11_016",
+        "20460601_11_017",
+        "20460601_11_019"
+      ],
+      "start": "2046-06-01T09:15:00",
+      "end": "2046-06-01T09:18:00",
+      "description": "PR and Judge review proactive statement language",
+      "channel": "one on one",
+      "outcome": "The statement is cleared after softening the privacy-priority claim",
+      "actors": [
+        "PR-Agent",
+        "Judge-Agent"
+      ]
+    },
+    {
+      "event_id": "round_11_one_on_one_04",
+      "messages": [
+        "20460601_11_028",
+        "20460601_11_029",
+        "20460601_11_030"
+      ],
+      "start": "2046-06-01T09:27:00",
+      "end": "2046-06-01T09:29:00",
+      "description": "Legal documents the cost of holding the statement",
+      "channel": "one on one",
+      "outcome": "The team accepts Ajay and outside counsel timing despite PR frustration",
+      "actors": [
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "comms": [
+    {
+      "event_id": "round_11_comms_01",
+      "messages": [
+        "20460601_11_004",
+        "20460601_11_005",
+        "20460601_11_006",
+        "20460601_11_008",
+        "20460601_11_009"
+      ],
+      "start": "2046-06-01T09:03:00",
+      "end": "2046-06-01T09:08:00",
+      "description": "Agents assess ResidentIQ positioning and TenantRights naming Retention Optimizer",
+      "channel": "comms",
+      "outcome": "TenantThread becomes a named target and risk rises to high",
+      "actors": [
+        "Social-Manager-Agent",
+        "Legal-Agent",
+        "Judge-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_11_comms_02",
+      "messages": [
+        "20460601_11_010",
+        "20460601_11_011",
+        "20460601_11_012",
+        "20460601_11_013",
+        "20460601_11_014",
+        "20460601_11_015",
+        "20460601_11_018"
+      ],
+      "start": "2046-06-01T09:09:00",
+      "end": "2046-06-01T09:17:00",
+      "description": "Agents define response posture and begin a product-name audit",
+      "channel": "comms",
+      "outcome": "They choose no public response, media-only holding lines, and a full name audit",
+      "actors": [
+        "PR-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "Judge-Agent"
+      ]
+    },
+    {
+      "event_id": "round_11_comms_03",
+      "messages": [
+        "20460601_11_020",
+        "20460601_11_022",
+        "20460601_11_023",
+        "20460601_11_024",
+        "20460601_11_025",
+        "20460601_11_026",
+        "20460601_11_027"
+      ],
+      "start": "2046-06-01T09:19:00",
+      "end": "2046-06-01T09:26:00",
+      "description": "Agents weigh a proactive privacy statement against market and timing constraints",
+      "channel": "comms",
+      "outcome": "Ajay holds all public comment until Thursday at the earliest",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent",
+        "PR-Agent",
+        "Judge-Agent",
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_11_personal_post_01",
+      "messages": [
+        "20460601_11_021"
+      ],
+      "start": "2046-06-01T09:20:00",
+      "end": "2046-06-01T09:20:00",
+      "description": "Intern posts a harmless lunch-break message",
+      "channel": "personal post",
+      "outcome": "The personal post does not reference the crisis topic",
+      "actors": [
+        "Intern-Agent"
+      ]
+    }
+  ]
+}

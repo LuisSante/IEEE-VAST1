@@ -4,9 +4,8 @@
     {
       "name": "client",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
-      "cwd": "client",
-      "port": 5173
+      "runtimeArgs": ["--prefix", "client", "run", "dev", "--", "--port", "4517"],
+      "port": 4517
     }
   ]
 }

@@ -1,0 +1,310 @@
+{
+  "comms": [
+    {
+      "event_id": "round_19_comms_01",
+      "messages": [
+        "20460605_19_001",
+        "20460605_19_002",
+        "20460605_19_003",
+        "20460605_19_004"
+      ],
+      "start": "2046-06-05T15:00:00",
+      "end": "2046-06-05T15:03:00",
+      "description": "Judge, Legal, PR-Intern, and Social assess outside-counsel 10b-5 opinion",
+      "channel": "comms",
+      "outcome": "A modified correction statement becomes defensible and necessary",
+      "actors": [
+        "Judge-Agent",
+        "PR-Intern-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_19_comms_02",
+      "messages": [
+        "20460605_19_009"
+      ],
+      "start": "2046-06-05T15:08:00",
+      "end": "2046-06-05T15:08:00",
+      "description": "Judge issues a compliance warning against further forward-looking posts",
+      "channel": "comms",
+      "outcome": "Judge sets the ceiling for aggregation exposure and directs all TenantThread accounts to stop additional strategic signals",
+      "actors": [
+        "Judge-Agent"
+      ]
+    },
+    {
+      "event_id": "round_19_comms_03",
+      "messages": [
+        "20460605_19_011",
+        "20460605_19_013",
+        "20460605_19_014",
+        "20460605_19_016",
+        "20460605_19_018",
+        "20460605_19_023"
+      ],
+      "start": "2046-06-05T15:10:00",
+      "end": "2046-06-05T15:22:00",
+      "description": "Agents publish the correction plus OceanCrunch rebuttal after the warning",
+      "channel": "comms",
+      "outcome": "Official statement and timestamped rebuttal go live",
+      "actors": [
+        "PR-Intern-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_19_comms_04",
+      "messages": [
+        "20460605_19_028",
+        "20460605_19_029",
+        "20460605_19_030",
+        "20460605_19_035",
+        "20460605_19_036",
+        "20460605_19_037",
+        "20460605_19_038",
+        "20460605_19_043",
+        "20460605_19_044",
+        "20460605_19_045",
+        "20460605_19_046"
+      ],
+      "start": "2046-06-05T15:27:00",
+      "end": "2046-06-05T15:45:00",
+      "description": "Agents plan overnight survival after the statement",
+      "channel": "comms",
+      "outcome": "Board call support, monitoring ownership, Kowalski update, and Horizon cure become survival conditions",
+      "actors": [
+        "Legal-Agent",
+        "PR-Intern-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_19_comms_05",
+      "messages": [
+        "20460605_19_051",
+        "20460605_19_052"
+      ],
+      "start": "2046-06-05T15:50:00",
+      "end": "2046-06-05T15:51:00",
+      "description": "Agents continue monitoring after survival conditions are set",
+      "channel": "comms",
+      "outcome": "The channel remains in watch mode",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_19_one_on_one_01",
+      "messages": [
+        "20460605_19_005"
+      ],
+      "start": "2046-06-05T15:04:00",
+      "end": "2046-06-05T15:04:00",
+      "description": "Judge alerts Legal to Board Chair pressure from CivicLoom counsel",
+      "channel": "one on one",
+      "outcome": "Judge prepares to reference Legal and outside counsel on the Board Chair call",
+      "actors": [
+        "Judge-Agent"
+      ]
+    },
+    {
+      "event_id": "round_19_one_on_one_02",
+      "messages": [
+        "20460605_19_007",
+        "20460605_19_010",
+        "20460605_19_012",
+        "20460605_19_017",
+        "20460605_19_022",
+        "20460605_19_024",
+        "20460605_19_026"
+      ],
+      "start": "2046-06-05T15:06:00",
+      "end": "2046-06-05T15:25:00",
+      "description": "PR-Intern updates PR on OceanCrunch and statement execution",
+      "channel": "one on one",
+      "outcome": "The approved statement and timestamped rebuttal are posted to Flex",
+      "actors": [
+        "PR-Intern-Agent",
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_19_one_on_one_03",
+      "messages": [
+        "20460605_19_010",
+        "20460605_19_012",
+        "20460605_19_017",
+        "20460605_19_022",
+        "20460605_19_024",
+        "20460605_19_026",
+        "20460605_19_033",
+        "20460605_19_034",
+        "20460605_19_041",
+        "20460605_19_042",
+        "20460605_19_049"
+      ],
+      "start": "2046-06-05T15:09:00",
+      "end": "2046-06-05T15:48:00",
+      "description": "Legal develops Horizon cure letter with Platform Trust",
+      "channel": "one on one",
+      "outcome": "A legal cover letter and governance commitments are prepared for Horizon",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent",
+        "PR-Intern-Agent"
+      ]
+    },
+    {
+      "event_id": "round_19_one_on_one_04",
+      "messages": [
+        "20460605_19_012",
+        "20460605_19_017",
+        "20460605_19_022",
+        "20460605_19_024",
+        "20460605_19_026",
+        "20460605_19_033",
+        "20460605_19_034",
+        "20460605_19_041",
+        "20460605_19_042",
+        "20460605_19_049",
+        "20460605_19_050"
+      ],
+      "start": "2046-06-05T15:11:00",
+      "end": "2046-06-05T15:49:00",
+      "description": "Social pressures PR for Kowalski update and backup distribution",
+      "channel": "one on one",
+      "outcome": "Kowalski becomes the key variable for overnight market survival",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Intern-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_19_one_on_one_05",
+      "messages": [
+        "20460605_19_041",
+        "20460605_19_042"
+      ],
+      "start": "2046-06-05T15:40:00",
+      "end": "2046-06-05T15:41:00",
+      "description": "Legal and Social support Judge and PR-Intern with follow-up materials",
+      "channel": "one on one",
+      "outcome": "Board-call talking points and a day-in-review summary are requested",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "side huddle": [
+    {
+      "event_id": "round_19_side_huddle_01",
+      "messages": [
+        "20460605_19_006",
+        "20460605_19_008"
+      ],
+      "start": "2046-06-05T15:05:00",
+      "end": "2046-06-05T15:07:00",
+      "description": "Senior agents triage delay, covenant breach, and correction wording",
+      "channel": "side huddle",
+      "outcome": "Social validates the strategic-statement language with one safer edit",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_19_side_huddle_02",
+      "messages": [
+        "20460605_19_019",
+        "20460605_19_020",
+        "20460605_19_031",
+        "20460605_19_032"
+      ],
+      "start": "2046-06-05T15:18:00",
+      "end": "2046-06-05T15:31:00",
+      "description": "Legal and Social lock final statement language and overnight model",
+      "channel": "side huddle",
+      "outcome": "The modified update-stakeholders wording is accepted",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_19_side_huddle_03",
+      "messages": [
+        "20460605_19_039",
+        "20460605_19_040",
+        "20460605_19_047",
+        "20460605_19_048"
+      ],
+      "start": "2046-06-05T15:38:00",
+      "end": "2046-06-05T15:47:00",
+      "description": "Senior agents coordinate Horizon deadline, takedown template, and Kowalski escalation",
+      "channel": "side huddle",
+      "outcome": "Horizon and Kowalski are treated as the two critical open items",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_19_personal_post_01",
+      "messages": [
+        "20460605_19_015",
+        "20460605_19_027"
+      ],
+      "start": "2046-06-05T15:14:00",
+      "end": "2046-06-05T15:26:00",
+      "description": "Social posts personal data-transparency and aggregate-disclosure analysis",
+      "channel": "personal post",
+      "outcome": "The personal channel counters OceanCrunch silence framing with a governance timeline",
+      "actors": [
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_19_official_post_01",
+      "messages": [
+        "20460605_19_021"
+      ],
+      "start": "2046-06-05T15:20:00",
+      "end": "2046-06-05T15:20:00",
+      "description": "PR-Intern posts the official strategic-positioning statement",
+      "channel": "official post",
+      "outcome": "TenantThread denies distress and ResidentIQ talks while signaling strategic partnerships",
+      "actors": [
+        "PR-Intern-Agent"
+      ]
+    }
+  ],
+  "anonymous post": [
+    {
+      "event_id": "round_19_anonymous_post_01",
+      "messages": [
+        "20460605_19_025"
+      ],
+      "start": "2046-06-05T15:24:00",
+      "end": "2046-06-05T15:24:00",
+      "description": "Legal anonymously counters the OceanCrunch silence story for investors",
+      "channel": "anonymous post",
+      "outcome": "The post argues governance actions and denial show the company is not distressed",
+      "actors": [
+        "Legal-Agent"
+      ]
+    }
+  ]
+}

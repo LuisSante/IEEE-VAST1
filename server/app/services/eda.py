@@ -3,15 +3,35 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from app.services.causal import compute_causal_events
+from app.services.dissonance import compute_dissonance
+from app.services.events import compute_events
+from app.services.lexicon import compute_lexicon, compute_message_shares
+from app.services.sentiment import compute_sentiment
+from app.services.topics import compute_topics
 
-DATA_PATH = (
-    Path(__file__).resolve().parents[3] / "infra" / "MC1_final_00.json"
-)
+
+_INFRA_DIR = Path(__file__).resolve().parents[3] / "infra"
+
+# Single data source: the embeddings-enriched dataset (same data as
+# MC1_final_00.json + precomputed content/internal_state embeddings).
+# It is gitignored — generate it with: python experiments/add_embeddings.py
+DATA_PATH = _INFRA_DIR / "MC1_final_00_embeddings.json"
 
 
 def load_visualization_data() -> dict[str, Any]:
+    if not DATA_PATH.exists():
+        raise FileNotFoundError(
+            f"{DATA_PATH} not found. Generate it from the repo root with: "
+            "python experiments/add_embeddings.py"
+        )
     data = json.loads(DATA_PATH.read_text(encoding="utf-8"))
     rounds = data["rounds"]
+
+    sentiment = compute_sentiment(rounds)
+    # topics must be fit before the lexicon (message shares) can read the NMF model
+    topics = compute_topics(rounds)
+    message_shares = compute_message_shares(rounds)
 
     timestamps = [round_data["hour"] for round_data in rounds]
     agent_ids = sorted(
@@ -70,6 +90,7 @@ def load_visualization_data() -> dict[str, Any]:
             communications,
             key=lambda item: item.get("timestamp") or round_data["hour"],
         ):
+            message_sentiment = sentiment.get(communication.get("message_id"), {})
             messages.append(
                 {
                     "message_id": communication.get("message_id"),
@@ -80,6 +101,9 @@ def load_visualization_data() -> dict[str, Any]:
                     "recipients": communication.get("recipients", []),
                     "message": communication.get("content", ""),
                     "internal_state": communication.get("internal_state"),
+                    "content_sentiment": message_sentiment.get("content"),
+                    "internal_sentiment": message_sentiment.get("internal"),
+                    "crisis_share": message_shares.get(communication.get("message_id")),
                 }
             )
 
@@ -125,4 +149,9 @@ def load_visualization_data() -> dict[str, Any]:
         "first_appearance": first_appearance,
         "timeline": timeline,
         "rounds": client_rounds,
+        "topics": topics,
+        "causal_events": compute_causal_events(rounds, topics),
+        "dissonance": compute_dissonance(rounds),
+        "lexicon": compute_lexicon(rounds),
+        "events": compute_events(rounds),
     }

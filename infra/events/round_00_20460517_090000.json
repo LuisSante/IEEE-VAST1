@@ -1,0 +1,121 @@
+{
+  "comms": [
+    {
+      "event_id": "round_00_comms_01",
+      "messages": [
+        "20460517_00_001",
+        "20460517_00_002",
+        "20460517_00_003",
+        "20460517_00_004"
+      ],
+      "start": "2046-05-17T09:00:00",
+      "end": "2046-05-17T09:03:00",
+      "description": "Agents open Q2 planning with platform health metrics",
+      "channel": "comms",
+      "outcome": "Operational performance and Retention Optimizer adoption become the board-prep baseline",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_00_comms_02",
+      "messages": [
+        "20460517_00_005",
+        "20460517_00_006",
+        "20460517_00_007",
+        "20460517_00_008",
+        "20460517_00_009",
+        "20460517_00_010",
+        "20460517_00_011",
+        "20460517_00_012",
+        "20460517_00_013"
+      ],
+      "start": "2046-05-17T09:04:00",
+      "end": "2046-05-17T09:12:00",
+      "description": "Agents deliberate on AG inquiries, ResidentIQ positioning, and safe messaging",
+      "channel": "comms",
+      "outcome": "The team chooses careful language and resident-focused content instead of risky product claims",
+      "actors": [
+        "Legal-Agent",
+        "PR-Agent",
+        "Social-Manager-Agent",
+        "Platform-Trust-Agent"
+      ]
+    },
+    {
+      "event_id": "round_00_comms_03",
+      "messages": [
+        "20460517_00_014",
+        "20460517_00_015",
+        "20460517_00_019",
+        "20460517_00_020",
+        "20460517_00_023",
+        "20460517_00_025"
+      ],
+      "start": "2046-05-17T09:13:00",
+      "end": "2046-05-17T09:24:00",
+      "description": "Agents align board narrative and client-facing Analytics Suite language",
+      "channel": "comms",
+      "outcome": "Board-prep tasks are assigned and client conversations stay framed around operational value",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent",
+        "PR-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_00_one_on_one_01",
+      "messages": [
+        "20460517_00_016",
+        "20460517_00_017"
+      ],
+      "start": "2046-05-17T09:15:00",
+      "end": "2046-05-17T09:16:00",
+      "description": "Platform Trust and Legal compare Ajay strategic hints",
+      "channel": "one on one",
+      "outcome": "They decide to watch the signals but focus on board preparation",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_00_one_on_one_02",
+      "messages": [
+        "20460517_00_021",
+        "20460517_00_022"
+      ],
+      "start": "2046-05-17T09:20:00",
+      "end": "2046-05-17T09:21:00",
+      "description": "Platform Trust and Social discuss ResidentIQ privacy narrative",
+      "channel": "one on one",
+      "outcome": "They conclude TenantThread needs a stronger narrative before comparisons harden",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_00_official_post_01",
+      "messages": [
+        "20460517_00_018",
+        "20460517_00_024"
+      ],
+      "start": "2046-05-17T09:17:00",
+      "end": "2046-05-17T09:23:00",
+      "description": "Agents publish positive operational content",
+      "channel": "official post",
+      "outcome": "The public feed emphasizes work orders, resident experience, and Q2 momentum",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Agent"
+      ]
+    }
+  ]
+}

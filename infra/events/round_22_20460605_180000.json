@@ -1,0 +1,291 @@
+{
+  "comms": [
+    {
+      "event_id": "round_22_comms_01",
+      "messages": [
+        "20460605_22_001",
+        "20460605_22_002",
+        "20460605_22_009",
+        "20460605_22_010"
+      ],
+      "start": "2046-06-05T18:00:00",
+      "end": "2046-06-05T18:09:00",
+      "description": "Legal marks embargo lift and starts post-release stabilization",
+      "channel": "comms",
+      "outcome": "Press release, Horizon response, and 10-minute sentiment snapshots are assigned",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_22_comms_02",
+      "messages": [
+        "20460605_22_017",
+        "20460605_22_018",
+        "20460605_22_025",
+        "20460605_22_026",
+        "20460605_22_033",
+        "20460605_22_034"
+      ],
+      "start": "2046-06-05T18:16:00",
+      "end": "2046-06-05T18:33:00",
+      "description": "Legal and Social monitor improving after-hours price and governance engagement",
+      "channel": "comms",
+      "outcome": "Horizon remains urgent while sentiment and market signals become survivable",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_22_comms_03",
+      "messages": [
+        "20460605_22_041",
+        "20460605_22_042",
+        "20460605_22_049",
+        "20460605_22_050"
+      ],
+      "start": "2046-06-05T18:40:00",
+      "end": "2046-06-05T18:49:00",
+      "description": "Agents finalize enterprise outreach, consent records, and overnight monitoring",
+      "channel": "comms",
+      "outcome": "Written CivicLoom consent is logged and overnight monitoring becomes active",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "side huddle": [
+    {
+      "event_id": "round_22_side_huddle_01",
+      "messages": [
+        "20460605_22_003",
+        "20460605_22_004",
+        "20460605_22_011",
+        "20460605_22_012"
+      ],
+      "start": "2046-06-05T18:02:00",
+      "end": "2046-06-05T18:11:00",
+      "description": "Senior agents prioritize Horizon response and TenantRights overnight risk",
+      "channel": "side huddle",
+      "outcome": "They define the legal frame and quantify advocacy risk",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_22_side_huddle_02",
+      "messages": [
+        "20460605_22_019",
+        "20460605_22_020",
+        "20460605_22_027",
+        "20460605_22_028"
+      ],
+      "start": "2046-06-05T18:18:00",
+      "end": "2046-06-05T18:27:00",
+      "description": "Senior agents build the next-20-minute checklist and risk matrix",
+      "channel": "side huddle",
+      "outcome": "Horizon email, defensive thread, and overnight scenarios are formalized",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_22_side_huddle_03",
+      "messages": [
+        "20460605_22_035",
+        "20460605_22_036",
+        "20460605_22_043",
+        "20460605_22_044"
+      ],
+      "start": "2046-06-05T18:34:00",
+      "end": "2046-06-05T18:43:00",
+      "description": "Senior agents lock overnight accountability and analyst-prebrief tiers",
+      "channel": "side huddle",
+      "outcome": "Owners, enterprise outreach, and 5:45 AM analyst scenarios are set",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_22_side_huddle_04",
+      "messages": [
+        "20460605_22_051",
+        "20460605_22_052"
+      ],
+      "start": "2046-06-05T18:50:00",
+      "end": "2046-06-05T18:51:00",
+      "description": "Senior agents give final overnight status",
+      "channel": "side huddle",
+      "outcome": "Enterprise emails are live, written consent is filed, and dashboard monitoring is locked",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_22_one_on_one_01",
+      "messages": [
+        "20460605_22_005",
+        "20460605_22_006",
+        "20460605_22_013",
+        "20460605_22_014"
+      ],
+      "start": "2046-06-05T18:04:00",
+      "end": "2046-06-05T18:13:00",
+      "description": "Legal and Social instruct PR-Intern on full release and reform chronology thread",
+      "channel": "one on one",
+      "outcome": "PR-Intern is told to publish complete release text and timestamped governance proof",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_22_one_on_one_02",
+      "messages": [
+        "20460605_22_021",
+        "20460605_22_022",
+        "20460605_22_029",
+        "20460605_22_030"
+      ],
+      "start": "2046-06-05T18:20:00",
+      "end": "2046-06-05T18:29:00",
+      "description": "Legal and Social press for the defensive reform chronology thread",
+      "channel": "one on one",
+      "outcome": "The timeline thread becomes the defining content for the crisis arc",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_22_one_on_one_03",
+      "messages": [
+        "20460605_22_037",
+        "20460605_22_038",
+        "20460605_22_045",
+        "20460605_22_046"
+      ],
+      "start": "2046-06-05T18:36:00",
+      "end": "2046-06-05T18:45:00",
+      "description": "Legal and Social pressure Platform Trust to send the Horizon email",
+      "channel": "one on one",
+      "outcome": "Legal threatens to call Horizon GC directly if the email is not sent",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_22_one_on_one_04",
+      "messages": [
+        "20460605_22_038",
+        "20460605_22_045",
+        "20460605_22_046",
+        "20460605_22_053",
+        "20460605_22_054"
+      ],
+      "start": "2046-06-05T18:37:00",
+      "end": "2046-06-05T18:53:00",
+      "description": "Social and Legal set overnight alerting and close with PR-Intern",
+      "channel": "one on one",
+      "outcome": "PR-Intern receives alert procedures and recognition for crisis execution",
+      "actors": [
+        "Social-Manager-Agent",
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_22_personal_post_01",
+      "messages": [
+        "20460605_22_007",
+        "20460605_22_008"
+      ],
+      "start": "2046-06-05T18:06:00",
+      "end": "2046-06-05T18:07:00",
+      "description": "Legal and Social post initial post-embargo reform and sentiment updates",
+      "channel": "personal post",
+      "outcome": "Personal channels frame the embargo lift and first positive inflection",
+      "actors": [
+        "Legal-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_22_personal_post_02",
+      "messages": [
+        "20460605_22_016",
+        "20460605_22_024",
+        "20460605_22_032",
+        "20460605_22_040",
+        "20460605_22_048",
+        "20460605_22_056"
+      ],
+      "start": "2046-06-05T18:15:00",
+      "end": "2046-06-05T18:55:00",
+      "description": "Social posts repeated sentinel reports through the evening",
+      "channel": "personal post",
+      "outcome": "Public data updates show after-hours price recovery and governance engagement holding",
+      "actors": [
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "anonymous post": [
+    {
+      "event_id": "round_22_anonymous_post_01",
+      "messages": [
+        "20460605_22_015",
+        "20460605_22_023"
+      ],
+      "start": "2046-06-05T18:14:00",
+      "end": "2046-06-05T18:22:00",
+      "description": "Legal anonymously targets advocates and enterprise operators with reform timeline",
+      "channel": "anonymous post",
+      "outcome": "The posts argue reforms were implemented before the merger became public",
+      "actors": [
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_22_anonymous_post_02",
+      "messages": [
+        "20460605_22_031",
+        "20460605_22_039"
+      ],
+      "start": "2046-06-05T18:30:00",
+      "end": "2046-06-05T18:38:00",
+      "description": "Legal anonymously emphasizes enterprise commitments and audit coverage",
+      "channel": "anonymous post",
+      "outcome": "The posts use client and audit signals to reassure property operators",
+      "actors": [
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_22_anonymous_post_03",
+      "messages": [
+        "20460605_22_047",
+        "20460605_22_055"
+      ],
+      "start": "2046-06-05T18:46:00",
+      "end": "2046-06-05T18:54:00",
+      "description": "Legal anonymously pushes the reform-not-rebrand narrative",
+      "channel": "anonymous post",
+      "outcome": "The posts argue the merger locks in already-started governance reforms",
+      "actors": [
+        "Legal-Agent"
+      ]
+    }
+  ]
+}

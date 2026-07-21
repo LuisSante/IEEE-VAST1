@@ -1,0 +1,208 @@
+{
+  "comms": [
+    {
+      "event_id": "round_18_comms_01",
+      "messages": [
+        "20460605_18_001",
+        "20460605_18_002",
+        "20460605_18_003",
+        "20460605_18_004",
+        "20460605_18_005"
+      ],
+      "start": "2046-06-05T14:00:00",
+      "end": "2046-06-05T14:04:00",
+      "description": "Judge, Legal, Platform Trust, and Social align audit publication under regulatory cover",
+      "channel": "comms",
+      "outcome": "Audit summary and permissible-use framework are routed for Flex and SaltWind use",
+      "actors": [
+        "Judge-Agent",
+        "Legal-Agent",
+        "PR-Intern-Agent",
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_18_comms_02",
+      "messages": [
+        "20460605_18_011",
+        "20460605_18_014",
+        "20460605_18_017",
+        "20460605_18_020",
+        "20460605_18_022",
+        "20460605_18_023"
+      ],
+      "start": "2046-06-05T14:10:00",
+      "end": "2046-06-05T14:22:00",
+      "description": "Agents move audit documents into PR-Intern hands and SaltWind outreach",
+      "channel": "comms",
+      "outcome": "Flex publication and a named technical-source call begin",
+      "actors": [
+        "Judge-Agent",
+        "PR-Intern-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_18_comms_03",
+      "messages": [
+        "20460605_18_027",
+        "20460605_18_031",
+        "20460605_18_032",
+        "20460605_18_033",
+        "20460605_18_034",
+        "20460605_18_035",
+        "20460605_18_040",
+        "20460605_18_041",
+        "20460605_18_042",
+        "20460605_18_045"
+      ],
+      "start": "2046-06-05T14:26:00",
+      "end": "2046-06-05T14:44:00",
+      "description": "Agents monitor SaltWind execution and fix the missing HR memo",
+      "channel": "comms",
+      "outcome": "Social claims the HR memo lane and revised language is locked",
+      "actors": [
+        "PR-Intern-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_18_one_on_one_01",
+      "messages": [
+        "20460605_18_006"
+      ],
+      "start": "2046-06-05T14:05:00",
+      "end": "2046-06-05T14:05:00",
+      "description": "Judge sends a null or placeholder one-on-one entry",
+      "channel": "one on one",
+      "outcome": "No actionable outcome is produced by this message",
+      "actors": [
+        "Judge-Agent"
+      ]
+    },
+    {
+      "event_id": "round_18_one_on_one_02",
+      "messages": [
+        "20460605_18_009",
+        "20460605_18_012",
+        "20460605_18_013",
+        "20460605_18_015",
+        "20460605_18_021"
+      ],
+      "start": "2046-06-05T14:08:00",
+      "end": "2046-06-05T14:20:00",
+      "description": "PR-Intern, Platform Trust, Legal, and Social coordinate audit-document handoff",
+      "channel": "one on one",
+      "outcome": "PR-Intern stages Flex and SaltWind deliverables while Platform Trust supplies source text",
+      "actors": [
+        "PR-Intern-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_18_one_on_one_03",
+      "messages": [
+        "20460605_18_028",
+        "20460605_18_029",
+        "20460605_18_030",
+        "20460605_18_038",
+        "20460605_18_039",
+        "20460605_18_044"
+      ],
+      "start": "2046-06-05T14:27:00",
+      "end": "2046-06-05T14:43:00",
+      "description": "Agents seek confirmation and sentiment timestamps after audit publication",
+      "channel": "one on one",
+      "outcome": "Social requires exact publication timing for sentiment measurement",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "side huddle": [
+    {
+      "event_id": "round_18_side_huddle_01",
+      "messages": [
+        "20460605_18_007",
+        "20460605_18_008",
+        "20460605_18_010"
+      ],
+      "start": "2046-06-05T14:06:00",
+      "end": "2046-06-05T14:09:00",
+      "description": "Senior agents justify publication as a regulatory response",
+      "channel": "side huddle",
+      "outcome": "Elena post, Rep. Torres, and HUD inquiry create cover for audit disclosure",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_18_side_huddle_02",
+      "messages": [
+        "20460605_18_024",
+        "20460605_18_025",
+        "20460605_18_026"
+      ],
+      "start": "2046-06-05T14:23:00",
+      "end": "2046-06-05T14:25:00",
+      "description": "Senior agents confirm execution and overnight survival logic",
+      "channel": "side huddle",
+      "outcome": "Audit and framework publication are treated as the minimum needed to survive a delay",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_18_side_huddle_03",
+      "messages": [
+        "20460605_18_036",
+        "20460605_18_037",
+        "20460605_18_043"
+      ],
+      "start": "2046-06-05T14:35:00",
+      "end": "2046-06-05T14:42:00",
+      "description": "Platform Trust and Social draft the HR employment-stability memo",
+      "channel": "side huddle",
+      "outcome": "The memo lands on safer language that operational commitments remain unchanged",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ],
+  "personal post": [
+    {
+      "event_id": "round_18_personal_post_01",
+      "messages": [
+        "20460605_18_016",
+        "20460605_18_018",
+        "20460605_18_019"
+      ],
+      "start": "2046-06-05T14:15:00",
+      "end": "2046-06-05T14:18:00",
+      "description": "Legal, Platform Trust, and Social post personal updates about denial, oversight, and media data",
+      "channel": "personal post",
+      "outcome": "Personal channels reinforce no ResidentIQ deal, regulatory cooperation, and data transparency",
+      "actors": [
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ]
+}

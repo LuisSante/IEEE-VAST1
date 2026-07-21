@@ -1,0 +1,199 @@
+{
+  "comms": [
+    {
+      "event_id": "round_03_comms_01",
+      "messages": [
+        "20460522_03_001",
+        "20460522_03_002",
+        "20460522_03_003",
+        "20460522_03_004",
+        "20460522_03_005",
+        "20460522_03_006",
+        "20460522_03_007"
+      ],
+      "start": "2046-05-22T09:00:00",
+      "end": "2046-05-22T09:06:00",
+      "description": "Agents assess the NHPI report and advocacy amplification",
+      "channel": "comms",
+      "outcome": "They choose not to engage publicly and accelerate usage-guideline preparation",
+      "actors": [
+        "Social-Manager-Agent",
+        "Legal-Agent",
+        "Platform-Trust-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_03_comms_02",
+      "messages": [
+        "20460522_03_009",
+        "20460522_03_012",
+        "20460522_03_013"
+      ],
+      "start": "2046-05-22T09:08:00",
+      "end": "2046-05-22T09:12:00",
+      "description": "Agents fold NHPI risk into board and regulatory language",
+      "channel": "comms",
+      "outcome": "A board-language session is confirmed with the Q2 risk matrix",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_03_comms_03",
+      "messages": [
+        "20460522_03_014",
+        "20460522_03_015",
+        "20460522_03_016",
+        "20460522_03_017",
+        "20460522_03_019",
+        "20460522_03_020"
+      ],
+      "start": "2046-05-22T09:13:00",
+      "end": "2046-05-22T09:19:00",
+      "description": "Agents divide quarterly all-hands update responsibilities",
+      "channel": "comms",
+      "outcome": "Each function gets a controlled, high-level presentation lane",
+      "actors": [
+        "PR-Agent",
+        "Social-Manager-Agent",
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_03_comms_04",
+      "messages": [
+        "20460522_03_025",
+        "20460522_03_026",
+        "20460522_03_032",
+        "20460522_03_033",
+        "20460522_03_034"
+      ],
+      "start": "2046-05-22T09:24:00",
+      "end": "2046-05-22T09:33:00",
+      "description": "Agents monitor rising NHPI engagement and documentation urgency",
+      "channel": "comms",
+      "outcome": "Platform Trust accepts the de-anonymization concern and commits it to guidelines",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Agent",
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    }
+  ],
+  "one on one": [
+    {
+      "event_id": "round_03_one_on_one_01",
+      "messages": [
+        "20460522_03_008",
+        "20460522_03_010",
+        "20460522_03_011"
+      ],
+      "start": "2046-05-22T09:07:00",
+      "end": "2046-05-22T09:10:00",
+      "description": "Social and PR debate whether to respond before TenantThread is named",
+      "channel": "one on one",
+      "outcome": "They wait publicly but prepare for a fast response if tagged",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Agent"
+      ]
+    },
+    {
+      "event_id": "round_03_one_on_one_02",
+      "messages": [
+        "20460522_03_021",
+        "20460522_03_022",
+        "20460522_03_023",
+        "20460522_03_024"
+      ],
+      "start": "2046-05-22T09:20:00",
+      "end": "2046-05-22T09:23:00",
+      "description": "Platform Trust and Legal interpret Ajay governance urgency",
+      "channel": "one on one",
+      "outcome": "They infer a coming strategic milestone and prioritize rigorous guidelines",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent"
+      ]
+    },
+    {
+      "event_id": "round_03_one_on_one_03",
+      "messages": [
+        "20460522_03_027",
+        "20460522_03_029",
+        "20460522_03_030",
+        "20460522_03_031"
+      ],
+      "start": "2046-05-22T09:26:00",
+      "end": "2046-05-22T09:30:00",
+      "description": "Platform Trust and Social assess organized advocacy pressure",
+      "channel": "one on one",
+      "outcome": "They decide not to volunteer TenantThread for the spotlight yet",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Social-Manager-Agent"
+      ]
+    },
+    {
+      "event_id": "round_03_one_on_one_04",
+      "messages": [
+        "20460522_03_041",
+        "20460522_03_042"
+      ],
+      "start": "2046-05-22T09:40:00",
+      "end": "2046-05-22T09:41:00",
+      "description": "Platform Trust confirms board framework follow-through",
+      "channel": "one on one",
+      "outcome": "A polished version is expected by Wednesday",
+      "actors": [
+        "Platform-Trust-Agent"
+      ]
+    }
+  ],
+  "official post": [
+    {
+      "event_id": "round_03_official_post_01",
+      "messages": [
+        "20460522_03_018",
+        "20460522_03_028"
+      ],
+      "start": "2046-05-22T09:17:00",
+      "end": "2046-05-22T09:27:00",
+      "description": "Agents continue Results That Matter public posts",
+      "channel": "official post",
+      "outcome": "The public feed stays on proactive operations and resident experience",
+      "actors": [
+        "Social-Manager-Agent",
+        "PR-Agent"
+      ]
+    }
+  ],
+  "side huddle": [
+    {
+      "event_id": "round_03_side_huddle_01",
+      "messages": [
+        "20460522_03_035",
+        "20460522_03_036",
+        "20460522_03_037",
+        "20460522_03_038",
+        "20460522_03_039",
+        "20460522_03_040"
+      ],
+      "start": "2046-05-22T09:34:00",
+      "end": "2046-05-22T09:39:00",
+      "description": "Senior agents privately recognize the NHPI report as a playbook for exposure",
+      "channel": "side huddle",
+      "outcome": "They target stronger governance documentation by the next Wednesday",
+      "actors": [
+        "Platform-Trust-Agent",
+        "Legal-Agent",
+        "PR-Agent",
+        "Social-Manager-Agent"
+      ]
+    }
+  ]
+}

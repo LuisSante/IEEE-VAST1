@@ -1,0 +1,1037 @@
+<script lang="ts">
+	import type { GraphSelection, VisualizationData, VisualizationMessage } from '$lib/types/types';
+	import {
+		CHANNEL_ORDER,
+		buildAgentColorMap,
+		channelColor,
+		channelLabel,
+		agentShortName,
+		UNKNOWN_AGENT_COLOR
+	} from '$lib/constants';
+	import { topicColor } from '$lib/topicColors';
+
+	let {
+		data,
+		selectedRoundIndex,
+		onSelectRound,
+		selection = $bindable(null)
+	}: {
+		data: VisualizationData;
+		selectedRoundIndex: number;
+		onSelectRound: (index: number) => void;
+		/** lives in the parent so it survives tab switches */
+		selection?: GraphSelection;
+	} = $props();
+
+	// recipients use roles, messages use agent_ids — bridge them
+	const ROLE_TO_ID: Record<string, string> = {
+		pr: 'pr_agent',
+		legal: 'legal_agent',
+		platform_trust: 'quality_agent',
+		social_manager: 'social_media_agent',
+		pr_intern: 'pr_intern_agent',
+		intern: 'intern_agent',
+		judge: 'judge_agent'
+	};
+
+	const colorByAgent = $derived(buildAgentColorMap(data.agent_ids));
+
+	// message_id → message (all rounds; replies can cross rounds)
+	const messageById = $derived.by(() => {
+		const m = new Map<string, VisualizationMessage>();
+		for (const r of data.rounds)
+			for (const msg of r.messages) if (msg.message_id) m.set(msg.message_id, msg);
+		return m;
+	});
+
+	type AAEdge = { source: string; target: string; messages: VisualizationMessage[] };
+	type ACEdge = { agent: string; channel: string; messages: VisualizationMessage[] };
+	type Graph = { aa: AAEdge[]; ac: ACEdge[]; active: Set<string>; channels: Set<string> };
+
+	// who a message addresses: specific recipients ∪ resolved reply author
+	function targetsOf(m: VisualizationMessage): Set<string> {
+		const targets = new Set<string>();
+		for (const rp of m.recipients ?? []) {
+			const B = ROLE_TO_ID[rp];
+			if (rp !== 'ALL' && B && B !== m.agent_id) targets.add(B);
+		}
+		const parent = m.responding_to ? messageById.get(m.responding_to) : undefined;
+		if (parent?.agent_id && parent.agent_id !== m.agent_id) targets.add(parent.agent_id);
+		return targets;
+	}
+
+	// per-round graph: agent→agent edges (specific recipients ∪ resolved replies)
+	// and agent→channel edges (participation). Isolated agents = no edges at all.
+	function buildGraph(index: number): Graph {
+		const aa = new Map<string, AAEdge>();
+		const ac = new Map<string, ACEdge>();
+		const active = new Set<string>();
+		for (const m of data.rounds[index]?.messages ?? []) {
+			const A = m.agent_id;
+			if (!A) continue;
+			const channel = m.channel || 'unknown';
+			const ck = `${A}|${channel}`;
+			const ace = ac.get(ck) ?? { agent: A, channel, messages: [] };
+			ace.messages.push(m);
+			ac.set(ck, ace);
+			active.add(A);
+
+			for (const B of targetsOf(m)) {
+				const k = `${A}→${B}`;
+				const e = aa.get(k) ?? { source: A, target: B, messages: [] };
+				e.messages.push(m);
+				aa.set(k, e);
+				active.add(B);
+			}
+		}
+		return {
+			aa: [...aa.values()],
+			ac: [...ac.values()],
+			active,
+			channels: new Set([...ac.values()].map((e) => e.channel))
+		};
+	}
+
+	// the trio: previous, current, next round — always 3 columns, so cell sizes
+	// stay constant; out-of-range columns render as empty placeholders
+	const trio = $derived.by<{ index: number; g: Graph | null }[]>(() =>
+		[selectedRoundIndex - 1, selectedRoundIndex, selectedRoundIndex + 1].map((index) => ({
+			index,
+			g: index >= 0 && index < data.rounds.length ? buildGraph(index) : null
+		}))
+	);
+	// shared width scale so edge thickness is comparable across the three panels
+	const maxAA = $derived(
+		Math.max(1, ...trio.flatMap(({ g }) => (g ? g.aa.map((e) => e.messages.length) : [])))
+	);
+
+	// fixed layout (same coordinate system in every panel): agents on an inner
+	// circle, channels (squares) on an outer ring — same slot every round
+	const W = 460;
+	const H = 430;
+	const cx = W / 2;
+	const cy = H / 2;
+	const rAgents = Math.min(W, H) * 0.27;
+	const rChannels = Math.min(W, H) * 0.43;
+
+	function agentPos(id: string): { x: number; y: number } {
+		const i = data.agent_ids.indexOf(id);
+		const angle = (i / Math.max(1, data.agent_ids.length)) * 2 * Math.PI - Math.PI / 2;
+		return { x: cx + rAgents * Math.cos(angle), y: cy + rAgents * Math.sin(angle) };
+	}
+	function channelPos(channel: string): { x: number; y: number } {
+		const i = Math.max(0, CHANNEL_ORDER.indexOf(channel));
+		const angle =
+			(i / Math.max(1, CHANNEL_ORDER.length)) * 2 * Math.PI - Math.PI / 2 + Math.PI / 6.5;
+		return { x: cx + rChannels * Math.cos(angle), y: cy + rChannels * Math.sin(angle) };
+	}
+
+	// curved path for A→B (bend separates A→B from B→A)
+	function aaPath(e: AAEdge): string {
+		const s = agentPos(e.source);
+		const t = agentPos(e.target);
+		const mx = (s.x + t.x) / 2;
+		const my = (s.y + t.y) / 2;
+		const dx = t.x - s.x;
+		const dy = t.y - s.y;
+		const len = Math.max(1, Math.hypot(dx, dy));
+		const bend = 20;
+		return `M ${s.x} ${s.y} Q ${mx - (dy / len) * bend} ${my + (dx / len) * bend} ${t.x} ${t.y}`;
+	}
+
+	// ── brush: drawn in any column, mirrored in all (same coordinate system).
+	// The brushed agent set becomes the active message filter.
+	let brushEnabled = $state(false);
+	let brushDraft = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+	let brushSelection = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+	let brushing = $state(false);
+	let panEnabled = $state(false);
+	let panning = $state(false);
+	let panOrigin = $state<{ pointerX: number; pointerY: number; x: number; y: number } | null>(null);
+
+	// ── unified view transform for the graph group: screenPoint = k·graphPoint + (x,y).
+	// One state drives every transform — auto-fit (brush / node pair), hand-pan and
+	// ctrl+wheel zoom all just write into it.
+	const MIN_K = 1;
+	const MAX_K = 6;
+	let view = $state({ k: 1, x: 0, y: 0 });
+	function resetView() {
+		view = { k: 1, x: 0, y: 0 };
+	}
+
+	// ── node pick: ctrl/⌘ + left-click builds a *pair* (max 2 nodes). Two nodes → zoom
+	// to them and show the messages between them; a lone node shows nothing (there is
+	// no single-node edge). It is a "brush" for two nodes a rectangle can't isolate.
+	let pickedAgents = $state<string[]>([]);
+	const pickedAgentSet = $derived(new Set(pickedAgents));
+	const pickedPair = $derived(
+		pickedAgents.length === 2 ? { a: pickedAgents[0], b: pickedAgents[1] } : null
+	);
+	const pickedPairSet = $derived(new Set(pickedPair ? [pickedPair.a, pickedPair.b] : []));
+
+	function svgPoint(ev: MouseEvent, clamp = true, graphSpace = false): { x: number; y: number } {
+		const el = ev.currentTarget as SVGSVGElement;
+		const pt = el.createSVGPoint();
+		pt.x = ev.clientX;
+		pt.y = ev.clientY;
+		const ctm = el.getScreenCTM();
+		if (!ctm) return { x: 0, y: 0 };
+		const local = pt.matrixTransform(ctm.inverse());
+		const x = graphSpace ? (local.x - view.x) / view.k : local.x;
+		const y = graphSpace ? (local.y - view.y) / view.k : local.y;
+		if (!clamp) return { x, y };
+		return {
+			x: Math.max(0, Math.min(W, x)),
+			y: Math.max(0, Math.min(H, y))
+		};
+	}
+	// nearest agent node under the pointer (graph-space), within the node radius
+	function agentAtPoint(p: { x: number; y: number }): string | null {
+		let best: string | null = null;
+		let bestDist = 16; // node radius (13) + small margin
+		for (const id of data.agent_ids) {
+			const a = agentPos(id);
+			const d = Math.hypot(a.x - p.x, a.y - p.y);
+			if (d <= bestDist) ((bestDist = d), (best = id));
+		}
+		return best;
+	}
+	// ctrl/⌘ + click on a node toggles it into a max-2 pair (FIFO: a third click drops
+	// the oldest). Supersedes the box brush and any edge selection. Works in every mode
+	// — in brush/pan mode the group yields pointer events, so the pointerdown lands on
+	// the svg and we hit-test in graph space.
+	function tryPickAgent(ev: PointerEvent): boolean {
+		if (ev.button !== 0 || !(ev.ctrlKey || ev.metaKey)) return false;
+		const id = agentAtPoint(svgPoint(ev, false, true));
+		if (!id) return false;
+		ev.preventDefault();
+		const next = pickedAgentSet.has(id)
+			? pickedAgents.filter((a) => a !== id)
+			: [...pickedAgents, id].slice(-2);
+		pickedAgents = next;
+		selection = null;
+		brushSelection = null;
+		brushDraft = null;
+		// two nodes → zoom to the pair; otherwise reset the auto-zoom
+		if (next.length === 2) view = fitBox(boxOfAgents(next));
+		else resetView();
+		return true;
+	}
+
+	function brushStart(ev: PointerEvent) {
+		if (!brushEnabled) return;
+		brushing = true;
+		const p = svgPoint(ev, true, true);
+		brushDraft = { x0: p.x, y0: p.y, x1: p.x, y1: p.y };
+		(ev.currentTarget as SVGSVGElement).setPointerCapture(ev.pointerId);
+	}
+	function brushMove(ev: PointerEvent) {
+		if (!brushing || !brushDraft) return;
+		const p = svgPoint(ev, true, true);
+		brushDraft = { ...brushDraft, x1: p.x, y1: p.y };
+	}
+	function brushEnd() {
+		if (!brushing) return;
+		brushing = false;
+		if (
+			brushDraft &&
+			(Math.abs(brushDraft.x1 - brushDraft.x0) < 5 || Math.abs(brushDraft.y1 - brushDraft.y0) < 5)
+		) {
+			brushDraft = null;
+			return;
+		}
+		brushSelection = brushDraft;
+		brushDraft = null;
+		selection = null;
+		pickedAgents = [];
+		const box = normalizeBrushRect(brushSelection);
+		view = box && agentsInBrushBox(box).length ? fitBox(box, 28, 3.2) : { k: 1, x: 0, y: 0 };
+	}
+	function brushCancel() {
+		brushing = false;
+		brushDraft = null;
+	}
+	function resetBrush() {
+		brushDraft = null;
+		brushSelection = null;
+		brushing = false;
+		panning = false;
+		panOrigin = null;
+		pickedAgents = [];
+		resetView();
+	}
+
+	function panStart(ev: PointerEvent) {
+		if (!panEnabled) return;
+		ev.preventDefault();
+		panning = true;
+		const p = svgPoint(ev, false);
+		panOrigin = { pointerX: p.x, pointerY: p.y, x: view.x, y: view.y };
+		(ev.currentTarget as SVGSVGElement).setPointerCapture(ev.pointerId);
+	}
+	function panMove(ev: PointerEvent) {
+		if (!panning || !panOrigin) return;
+		const p = svgPoint(ev, false);
+		view = clampView({
+			k: view.k,
+			x: panOrigin.x + p.x - panOrigin.pointerX,
+			y: panOrigin.y + p.y - panOrigin.pointerY
+		});
+	}
+	function panEnd() {
+		panning = false;
+		panOrigin = null;
+	}
+	// ctrl/⌘ + wheel: zoom in/out keeping the point under the cursor fixed
+	function zoomWheel(ev: WheelEvent) {
+		if (!(ev.ctrlKey || ev.metaKey)) return;
+		ev.preventDefault();
+		const k0 = view.k;
+		const k1 = Math.max(MIN_K, Math.min(MAX_K, k0 * Math.exp(-ev.deltaY * 0.0015)));
+		if (k1 === k0) return;
+		const p = svgPoint(ev, false); // local (pre-transform) coords
+		view = clampView({
+			k: k1,
+			x: p.x - (k1 / k0) * (p.x - view.x),
+			y: p.y - (k1 / k0) * (p.y - view.y)
+		});
+	}
+	function interactionStart(ev: PointerEvent) {
+		if (tryPickAgent(ev)) return;
+		if (brushEnabled) brushStart(ev);
+		else if (panEnabled) panStart(ev);
+	}
+	function interactionMove(ev: PointerEvent) {
+		if (brushing) brushMove(ev);
+		else if (panning) panMove(ev);
+	}
+	function interactionEnd() {
+		if (brushing) brushEnd();
+		if (panning) panEnd();
+	}
+	function interactionCancel() {
+		brushCancel();
+		panEnd();
+	}
+
+	// edge / participation selection replaces any node picks
+	function selectPair(source: string, target: string) {
+		selection = { kind: 'pair', source, target };
+		pickedAgents = [];
+	}
+	function selectAc(agent: string, channel: string) {
+		selection = { kind: 'ac', agent, channel };
+		pickedAgents = [];
+	}
+
+	function normalizeBrushRect(rect: { x0: number; y0: number; x1: number; y1: number } | null) {
+		return rect
+			? {
+					x: Math.min(rect.x0, rect.x1),
+					y: Math.min(rect.y0, rect.y1),
+					w: Math.abs(rect.x1 - rect.x0),
+					h: Math.abs(rect.y1 - rect.y0)
+				}
+			: null;
+	}
+	function agentsInBrushBox(b: { x: number; y: number; w: number; h: number } | null): string[] {
+		if (!b) return [];
+		return data.agent_ids.filter((id) => {
+			const p = agentPos(id);
+			return p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
+		});
+	}
+	// tight bounding box (graph space) around a set of agent nodes
+	function boxOfAgents(ids: string[]): { x: number; y: number; w: number; h: number } {
+		const ps = ids.map(agentPos);
+		const xs = ps.map((p) => p.x);
+		const ys = ps.map((p) => p.y);
+		const x = Math.min(...xs);
+		const y = Math.min(...ys);
+		return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+	}
+	// view transform that fits a graph-space box (+ padding for the node labels) into
+	// the WxH viewport
+	function fitBox(
+		b: { x: number; y: number; w: number; h: number },
+		pad = 34,
+		maxScale = 3.6
+	): { k: number; x: number; y: number } {
+		const x0 = Math.max(0, b.x - pad);
+		const y0 = Math.max(0, b.y - pad);
+		const x1 = Math.min(W, b.x + b.w + pad);
+		const y1 = Math.min(H, b.y + b.h + pad);
+		const width = Math.max(24, x1 - x0);
+		const height = Math.max(24, y1 - y0);
+		const k = Math.min(maxScale, Math.max(1, Math.min(W / width, H / height)));
+		return { k, x: (W - width * k) / 2 - x0 * k, y: (H - height * k) / 2 - y0 * k };
+	}
+	// keep the (scaled) graph from being dragged/zoomed entirely out of view
+	function clampView(v: { k: number; x: number; y: number }): { k: number; x: number; y: number } {
+		const slackX = W * 0.35;
+		const slackY = H * 0.35;
+		return {
+			k: v.k,
+			x: Math.max(-(v.k - 1) * W - slackX, Math.min(slackX, v.x)),
+			y: Math.max(-(v.k - 1) * H - slackY, Math.min(slackY, v.y))
+		};
+	}
+
+	const draftBrushBox = $derived(normalizeBrushRect(brushDraft));
+	const selectionBrushBox = $derived(normalizeBrushRect(brushSelection));
+	const visibleBrushBox = $derived(draftBrushBox);
+	const draftBrushedAgents = $derived.by<string[]>(() => agentsInBrushBox(draftBrushBox));
+	const brushedAgents = $derived.by<string[]>(() => agentsInBrushBox(selectionBrushBox));
+	const brushedAgentSet = $derived(new Set(brushedAgents));
+
+	// ── active filter: the brush (when it captures agents) or the clicked edge —
+	// each column evaluates it on its own round
+	type Filter =
+		| Exclude<GraphSelection, null>
+		| { kind: 'brush'; agents: string[] }
+		| { kind: 'nodepair'; a: string; b: string };
+	const activeFilter = $derived<Filter | null>(
+		selection ??
+			(pickedPair
+				? { kind: 'nodepair', a: pickedPair.a, b: pickedPair.b }
+				: selectionBrushBox && brushedAgents.length
+					? { kind: 'brush', agents: brushedAgents }
+					: null)
+	);
+	const graphTransform = $derived.by(() =>
+		view.k === 1 && view.x === 0 && view.y === 0
+			? undefined
+			: `translate(${view.x} ${view.y}) scale(${view.k})`
+	);
+
+	function messagesFor(f: Filter, messages: VisualizationMessage[]): VisualizationMessage[] {
+		if (f.kind === 'pair')
+			return messages.filter((m) => m.agent_id === f.source && targetsOf(m).has(f.target));
+		if (f.kind === 'ac')
+			return messages.filter((m) => m.agent_id === f.agent && m.channel === f.channel);
+		// a node pair: messages in either direction between the two agents
+		if (f.kind === 'nodepair')
+			return messages.filter((m) => {
+				if (m.agent_id === f.a) return targetsOf(m).has(f.b);
+				if (m.agent_id === f.b) return targetsOf(m).has(f.a);
+				return false;
+			});
+		return messages.filter((m) => m.agent_id && f.agents.includes(m.agent_id));
+	}
+	function columnMessages(index: number): VisualizationMessage[] {
+		const f = activeFilter;
+		if (!f) return [];
+		return [...messagesFor(f, data.rounds[index]?.messages ?? [])].sort((a, b) =>
+			(a.timestamp ?? '').localeCompare(b.timestamp ?? '')
+		);
+	}
+	function displayedGraph(g: Graph): Graph {
+		// node pair: show only the two nodes and the edges between them
+		if (pickedPair) {
+			const aa = g.aa.filter((e) => pickedPairSet.has(e.source) && pickedPairSet.has(e.target));
+			return { aa, ac: [], active: new Set(pickedPairSet), channels: new Set() };
+		}
+		if (!selectionBrushBox || !brushedAgentSet.size) return g;
+		const aa = g.aa.filter((e) => brushedAgentSet.has(e.source) && brushedAgentSet.has(e.target));
+		const ac = g.ac.filter((e) => brushedAgentSet.has(e.agent));
+		const active = new Set<string>();
+		for (const id of brushedAgentSet) active.add(id);
+		for (const e of aa) {
+			active.add(e.source);
+			active.add(e.target);
+		}
+		for (const e of ac) active.add(e.agent);
+		return {
+			aa,
+			ac,
+			active,
+			channels: new Set(ac.map((e) => e.channel))
+		};
+	}
+
+	const panelTitle = $derived.by(() => {
+		const f = activeFilter;
+		if (!f) return null;
+		if (f.kind === 'pair') return `${agentShortName(f.source)} → ${agentShortName(f.target)}`;
+		if (f.kind === 'ac') return `${agentShortName(f.agent)} @ ${channelLabel(f.channel)}`;
+		if (f.kind === 'nodepair') return `${agentShortName(f.a)} ⇄ ${agentShortName(f.b)}`;
+		return `agents: ${f.agents.map(agentShortName).join(', ')}`;
+	});
+
+	const isSelectedEdge = (e: AAEdge) =>
+		selection?.kind === 'pair' && selection.source === e.source && selection.target === e.target;
+
+	// ── per-column analytics for the active filter ──────────────────────────────
+	function crisisColor(share: number | null): string {
+		if (share == null) return '#cbd5e1';
+		const t = Math.max(0, Math.min(1, share));
+		const lerp = (a: number[], b: number[], k: number) =>
+			`rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+		return t < 0.5
+			? lerp([22, 163, 74], [234, 179, 8], t * 2)
+			: lerp([234, 179, 8], [220, 38, 38], (t - 0.5) * 2);
+	}
+
+	const STOPWORDS = new Set(
+		`the a an to and of in on for we i you is are be it that this with as at our my your if not no have has will can do was were they their them but or so just me us from by about what when how get need its all out up now one more than then there here been who which before after into over under both same too very still also because while where why am pm re ll ve don isn didn doesn`.split(
+			' '
+		)
+	);
+	function statsFor(msgs: VisualizationMessage[]) {
+		if (!msgs.length) return null;
+		const shares = msgs
+			.map((m) => m.crisis_share)
+			.filter((x): x is number => typeof x === 'number');
+		const crisis = shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null;
+		const mt = data.topics?.message_topic ?? {};
+		const counts = new Map<number, number>();
+		for (const m of msgs) {
+			const t = m.message_id != null ? mt[m.message_id] : undefined;
+			if (t != null) counts.set(t, (counts.get(t) ?? 0) + 1);
+		}
+		let topic: number | null = null,
+			max = 0;
+		for (const [t, c] of counts) if (c > max) ((max = c), (topic = t));
+		const freq = new Map<string, number>();
+		for (const m of msgs)
+			for (const w of (m.message ?? '').toLowerCase().match(/[a-z]{3,}/g) ?? [])
+				if (!STOPWORDS.has(w)) freq.set(w, (freq.get(w) ?? 0) + 1);
+		const topWords = [...freq.entries()]
+			.sort((a, b) => b[1] - a[1])
+			.slice(0, 3)
+			.map(([w]) => w);
+		return { crisis, topic, topWords };
+	}
+
+	// the filter's history across all rounds (shared series, one per column with
+	// its own round highlighted)
+	const selectionHistory = $derived.by<{ count: number; crisis: number | null }[] | null>(() => {
+		const f = activeFilter;
+		if (!f) return null;
+		return data.rounds.map((r) => {
+			const msgs = messagesFor(f, r.messages);
+			const shares = msgs
+				.map((m) => m.crisis_share)
+				.filter((x): x is number => typeof x === 'number');
+			return {
+				count: msgs.length,
+				crisis: shares.length ? shares.reduce((a, b) => a + b, 0) / shares.length : null
+			};
+		});
+	});
+	const historyMaxCount = $derived(
+		selectionHistory ? Math.max(1, ...selectionHistory.map((h) => h.count)) : 1
+	);
+
+	function shortTs(index: number): string {
+		return data.rounds[index]?.timestamp.slice(5, 16).replace('T', ' ') ?? '';
+	}
+
+	// ── sparkline of the selected edge's per-round volume (was the bar row), with
+	//    a draggable 3-round window that drives the n-1 · n · n+1 trio ─────────────
+	let panelW = $state(0);
+	const PANEL_H = 72;
+	const PAD = 10;
+	const SPARK_TOP = 10;
+	const SPARK_BASE = PANEL_H - 14;
+
+	const N = $derived(Math.max(1, data.rounds.length - 1));
+	const stepPx = $derived(Math.max(0, panelW - 2 * PAD) / N);
+	function xOf(i: number): number {
+		return PAD + (i / N) * Math.max(0, panelW - 2 * PAD);
+	}
+	function roundAtX(px: number): number {
+		return Math.max(0, Math.min(N, Math.round((px - PAD) / (stepPx || 1))));
+	}
+	function yOf(count: number): number {
+		return SPARK_BASE - (count / historyMaxCount) * (SPARK_BASE - SPARK_TOP);
+	}
+
+	// midpoints of the (former) bar tops, joined into a line
+	const sparkPath = $derived.by(() => {
+		if (!selectionHistory || panelW <= 0) return '';
+		return selectionHistory
+			.map((h, i) => `${i ? 'L' : 'M'}${xOf(i).toFixed(1)},${yOf(h.count).toFixed(1)}`)
+			.join(' ');
+	});
+	const sparkArea = $derived(
+		sparkPath
+			? `${sparkPath} L${xOf(N).toFixed(1)},${SPARK_BASE} L${xOf(0).toFixed(1)},${SPARK_BASE} Z`
+			: ''
+	);
+
+	// the draggable 3-round window (n-1 · n · n+1), clamped to the panel
+	const winLeftIdx = $derived(Math.max(0, selectedRoundIndex - 1));
+	const winRightIdx = $derived(Math.min(N, selectedRoundIndex + 1));
+	const winX = $derived(Math.max(0, xOf(winLeftIdx) - stepPx / 2));
+	const winW = $derived(
+		Math.min(panelW, xOf(winRightIdx) + stepPx / 2) - Math.max(0, xOf(winLeftIdx) - stepPx / 2)
+	);
+
+	let scrubbing = $state(false);
+	function scrubTo(ev: PointerEvent) {
+		const svg =
+			(ev.currentTarget as SVGGraphicsElement).ownerSVGElement ?? (ev.currentTarget as SVGSVGElement);
+		const rect = svg.getBoundingClientRect();
+		onSelectRound(roundAtX(ev.clientX - rect.left));
+	}
+	function scrubStart(ev: PointerEvent) {
+		scrubbing = true;
+		(ev.currentTarget as Element).setPointerCapture(ev.pointerId);
+		scrubTo(ev);
+	}
+	function scrubMove(ev: PointerEvent) {
+		if (scrubbing) scrubTo(ev);
+	}
+	function scrubEnd(ev: PointerEvent) {
+		scrubbing = false;
+		try {
+			(ev.currentTarget as Element).releasePointerCapture(ev.pointerId);
+		} catch {
+			/* capture may already be gone */
+		}
+	}
+</script>
+
+{#snippet graphSvg(rawGraph: Graph)}
+	{@const g = displayedGraph(rawGraph)}
+	<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+	<svg
+		class="block h-full w-full"
+		viewBox={`0 0 ${W} ${H}`}
+		role="img"
+		aria-label="Communication graph"
+		style={brushEnabled
+			? 'cursor:crosshair; touch-action:none'
+			: panEnabled
+				? `cursor:${panning ? 'grabbing' : 'grab'}; touch-action:none`
+				: ''}
+		onpointerdown={interactionStart}
+		onpointermove={interactionMove}
+		onpointerup={interactionEnd}
+		onpointercancel={interactionCancel}
+		onwheel={zoomWheel}
+		oncontextmenu={(ev) => (ev.ctrlKey || ev.metaKey) && ev.preventDefault()}
+	>
+		<defs>
+			<marker
+				id="arrow-neutral"
+				viewBox="0 0 10 10"
+				refX="9"
+				refY="5"
+				markerWidth="7"
+				markerHeight="7"
+				orient="auto-start-reverse"
+			>
+				<path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"></path>
+			</marker>
+		</defs>
+
+		<!-- while brush mode is on, the graph elements yield pointer events to the svg -->
+		<g transform={graphTransform} style={brushEnabled || panEnabled ? 'pointer-events:none' : ''}>
+			<!-- agent → channel participation (click = that agent's messages there) -->
+			{#each g.ac as e (e.agent + e.channel)}
+				{@const a = agentPos(e.agent)}
+				{@const c = channelPos(e.channel)}
+				{@const active =
+					selection?.kind === 'ac' &&
+					selection.agent === e.agent &&
+					selection.channel === e.channel}
+				<line
+					x1={a.x}
+					y1={a.y}
+					x2={c.x}
+					y2={c.y}
+					stroke={channelColor(e.channel)}
+					stroke-width={active ? 2 : 1}
+					stroke-dasharray="3 3"
+					opacity={active ? 0.9 : 0.35}
+				></line>
+				<line
+					x1={a.x}
+					y1={a.y}
+					x2={c.x}
+					y2={c.y}
+					stroke="transparent"
+					stroke-width="9"
+					class="cursor-pointer"
+					role="button"
+					tabindex="0"
+					aria-label={`${e.agent} in ${e.channel}, ${e.messages.length} messages`}
+					onclick={(ev) => !(ev.ctrlKey || ev.metaKey) && selectAc(e.agent, e.channel)}
+					onkeydown={(ev) => ev.key === 'Enter' && selectAc(e.agent, e.channel)}
+				>
+					<title
+						>{agentShortName(e.agent)} @ {channelLabel(e.channel)} · {e.messages.length} msgs</title
+					>
+				</line>
+			{/each}
+
+			<!-- agent → agent edges (weight = #messages; channel lives in the channel nodes) -->
+			{#each g.aa as e (e.source + e.target)}
+				<path
+					d={aaPath(e)}
+					fill="none"
+					stroke="#64748b"
+					stroke-width={1.5 + 6 * (e.messages.length / maxAA)}
+					opacity={isSelectedEdge(e) ? 1 : 0.65}
+					marker-end="url(#arrow-neutral)"
+					class="cursor-pointer"
+					style={isSelectedEdge(e) ? 'filter:drop-shadow(0 0 2px #0f172a)' : ''}
+					role="button"
+					tabindex="0"
+					aria-label={`${e.source} to ${e.target}, ${e.messages.length} messages`}
+					onclick={(ev) => !(ev.ctrlKey || ev.metaKey) && selectPair(e.source, e.target)}
+					onkeydown={(ev) => ev.key === 'Enter' && selectPair(e.source, e.target)}
+				>
+					<title
+						>{agentShortName(e.source)} → {agentShortName(e.target)} · {e.messages.length} msgs</title
+					>
+				</path>
+			{/each}
+
+			<!-- channel nodes (squares) — only channels present this round -->
+			{#each CHANNEL_ORDER as c (c)}
+				{#if g.channels.has(c)}
+					{@const p = channelPos(c)}
+					<g aria-label={`channel ${c}`}>
+						<rect
+							x={p.x - 9}
+							y={p.y - 9}
+							width="18"
+							height="18"
+							rx="3"
+							fill="white"
+							stroke={channelColor(c)}
+							stroke-width="2"
+						></rect>
+						<title>{channelLabel(c)}</title>
+						<text
+							x={p.x}
+							y={p.y + (p.y < cy ? -14 : 22)}
+							text-anchor="middle"
+							font-size="9"
+							fill={channelColor(c)}
+							font-weight="600">{channelLabel(c)}</text
+						>
+					</g>
+				{/if}
+			{/each}
+
+			<!-- agent nodes (circles); normally all 7, but a picked pair shows only its two -->
+			{#each data.agent_ids as id (id)}
+				{#if !pickedPair || pickedPairSet.has(id)}
+					{@const p = agentPos(id)}
+					{@const isolated = !g.active.has(id)}
+					{@const picked = pickedAgentSet.has(id)}
+					{@const highlighted =
+						picked || brushedAgents.includes(id) || draftBrushedAgents.includes(id)}
+					<g
+						aria-label={`agent ${id}${isolated ? ' (isolated)' : ''}${picked ? ' (selected)' : ''}`}
+					>
+						{#if picked}
+							<circle
+								cx={p.x}
+								cy={p.y}
+								r="17"
+								fill="none"
+								stroke="#0f172a"
+								stroke-width="1.5"
+								stroke-dasharray="3 2"
+							></circle>
+						{/if}
+						<circle
+							cx={p.x}
+							cy={p.y}
+							r="13"
+							fill={colorByAgent[id] ?? UNKNOWN_AGENT_COLOR}
+							opacity={isolated ? 0.3 : 1}
+							stroke={highlighted ? '#0f172a' : 'white'}
+							stroke-width={highlighted ? 3 : 2}
+							stroke-dasharray={isolated ? '3 2' : 'none'}
+						></circle>
+						<title
+							>{id}{isolated ? ' · isolated this round' : ''}{picked
+								? ' · selected (ctrl-click to toggle)'
+								: ''}</title
+						>
+						<text
+							x={p.x}
+							y={p.y + (p.y < cy ? -18 : 26)}
+							text-anchor="middle"
+							font-size="10"
+							font-weight="600"
+							fill={isolated ? '#94a3b8' : '#334155'}>{agentShortName(id)}</text
+						>
+					</g>
+				{/if}
+			{/each}
+		</g>
+
+		<!-- brush rectangle, mirrored in every column -->
+		{#if visibleBrushBox}
+			<g transform={graphTransform} pointer-events="none">
+				<rect
+					x={visibleBrushBox.x}
+					y={visibleBrushBox.y}
+					width={visibleBrushBox.w}
+					height={visibleBrushBox.h}
+					fill="#0f172a"
+					fill-opacity="0.06"
+					stroke="#0f172a"
+					stroke-width="1"
+					stroke-dasharray="4 3"
+					vector-effect="non-scaling-stroke"
+				></rect>
+			</g>
+		{/if}
+	</svg>
+{/snippet}
+
+
+<div class="flex h-full min-h-0 flex-col">
+	<!-- header: title + selection (left) · brush controls (right) -->
+	<div class="flex items-center justify-between px-1 pb-1.5">
+		<div class="flex items-baseline gap-3">
+			<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+				Communication graph · round {selectedRoundIndex}
+			</h2>
+			{#if panelTitle}
+				<span class="text-[11px] font-semibold text-slate-700">selection: {panelTitle}</span>
+			{/if}
+		</div>
+		<div class="flex items-center gap-2 text-[11px]">
+			<label class="flex cursor-pointer items-center gap-1 text-slate-600">
+				<input
+					type="checkbox"
+					bind:checked={brushEnabled}
+					onchange={() => {
+						if (brushEnabled) panEnabled = false;
+					}}
+				/>
+				brush
+			</label>
+			<label class="flex cursor-pointer items-center gap-1 text-slate-600">
+				<input
+					type="checkbox"
+					bind:checked={panEnabled}
+					onchange={() => {
+						if (panEnabled) brushEnabled = false;
+					}}
+				/>
+				hand
+			</label>
+			<span class="hidden text-slate-400 lg:inline">ctrl-click 2 nodes · ctrl-scroll zoom</span>
+			{#if pickedAgents.length === 1}
+				<span class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500"> pick 1 more node </span>
+			{:else if pickedPair}
+				<span class="rounded bg-slate-800 px-1.5 py-0.5 font-medium text-white">
+					{agentShortName(pickedPair.a)} ⇄ {agentShortName(pickedPair.b)}
+				</span>
+			{:else if (draftBrushBox || selectionBrushBox) && (brushing ? draftBrushedAgents.length : brushedAgents.length)}
+				<span class="rounded bg-slate-100 px-1.5 py-0.5 text-slate-500">
+					{brushing ? draftBrushedAgents.length : brushedAgents.length} agents
+				</span>
+			{/if}
+			<button
+				class="rounded border border-slate-200 px-1.5 py-0.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+				disabled={!draftBrushBox &&
+					!selectionBrushBox &&
+					!pickedAgents.length &&
+					view.k === 1 &&
+					view.x === 0 &&
+					view.y === 0}
+				onclick={resetBrush}
+			>
+				reset
+			</button>
+		</div>
+	</div>
+
+	<!-- 3×2 grid: rows = graphs / messages, columns = n-1 · n · n+1.
+	     the old per-column bar row is gone — its signal now lives in the sparkline. -->
+	<div
+		class="grid min-h-0 flex-1 gap-x-2 gap-y-1.5"
+		style="grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: 58% 42%;"
+	>
+		<!-- row 1: graphs -->
+		{#each trio as { index, g } ('g' + index)}
+			{@const isCurrent = index === selectedRoundIndex}
+			{#if !g}
+				<div
+					class="flex min-h-0 items-center justify-center rounded-lg border border-dashed border-slate-200 text-[11px] text-slate-300"
+				>
+					{index < 0 ? 'no previous round' : 'no next round'}
+				</div>
+			{:else}
+				<div
+					class={`flex min-h-0 flex-col rounded-lg ${isCurrent ? 'border-2 border-slate-800' : 'border border-slate-200'}`}
+				>
+					{#if isCurrent}
+						<div
+							class="border-b border-slate-200 px-2 py-1 text-center text-[11px] font-bold text-slate-800"
+						>
+							round {index} · {shortTs(index)}
+						</div>
+					{:else}
+						<button
+							class="w-full border-b border-slate-100 px-2 py-1 text-center text-[10px] font-medium text-slate-500 hover:bg-slate-100"
+							onclick={() => onSelectRound(index)}
+							title={`go to round ${index}`}
+						>
+							{index < selectedRoundIndex ? '‹ ' : ''}round {index} · {shortTs(index)}{index >
+							selectedRoundIndex
+								? ' ›'
+								: ''}
+						</button>
+					{/if}
+					{#if activeFilter}
+						{@const stats = statsFor(columnMessages(index))}
+						<div
+							class="flex shrink-0 flex-wrap items-center gap-1 border-b border-slate-100 px-2 py-0.5 text-[10px]"
+						>
+							{#if stats}
+								{#if stats.crisis != null}
+									<span
+										class="rounded px-1 py-0.5 font-semibold text-white"
+										style={`background:${crisisColor(stats.crisis)}`}>crisis {(stats.crisis * 100).toFixed(0)}%</span
+									>
+								{/if}
+								{#if stats.topic != null}
+									<span
+										class="rounded px-1 py-0.5 font-semibold text-white"
+										style={`background:${topicColor(stats.topic, data.topics?.keywords?.[stats.topic])}`}
+										>T{stats.topic}</span
+									>
+								{/if}
+								<span class="truncate font-mono text-slate-500">{stats.topWords.join(' · ')}</span>
+							{:else}
+								<span class="text-slate-400">0 messages this round</span>
+							{/if}
+						</div>
+					{/if}
+					<div class="min-h-0 flex-1">
+						{@render graphSvg(g)}
+					</div>
+				</div>
+			{/if}
+		{/each}
+
+		<!-- messages row -->
+		{#each trio as { index, g } ('m' + index)}
+			{#if !g || !activeFilter}
+				<div
+					class="flex min-h-0 items-center justify-center rounded-lg border border-dashed border-slate-100 text-[10px] text-slate-300"
+				>
+					{!g ? '—' : 'no selection'}
+				</div>
+			{:else}
+				{@const msgs = columnMessages(index)}
+				<div class="flex min-h-0 flex-col rounded-lg border border-slate-200">
+					<div class="border-b border-slate-200 px-2 py-1 text-[10px] text-slate-500">
+						{panelTitle} · round {index} · {msgs.length} msg{msgs.length === 1 ? '' : 's'}
+					</div>
+					<div class="min-h-0 flex-1 space-y-1 overflow-auto p-1.5">
+						{#each msgs as m (m.message_id)}
+							<article class="rounded-md border border-slate-200 bg-white p-1.5 text-[11px]">
+								<div class="mb-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500">
+									<span
+										class="h-2 w-2 rounded-full"
+										style={`background:${colorByAgent[m.agent_id ?? ''] ?? UNKNOWN_AGENT_COLOR}`}
+									></span>
+									<strong class="text-slate-700">{agentShortName(m.agent_id ?? '')}</strong>
+									<span>{(m.timestamp ?? '').slice(11, 16)}</span>
+									<span class="text-slate-400">{channelLabel(m.channel ?? '')}</span>
+								</div>
+								<p class="leading-snug text-slate-700">{m.message}</p>
+							</article>
+						{:else}
+							<p class="py-3 text-center text-[10px] text-slate-400">no messages this round</p>
+						{/each}
+					</div>
+				</div>
+			{/if}
+		{/each}
+	</div>
+
+	<!-- sparkline of the selected edge's volume + draggable 3-round window -->
+	<div class="px-2 pt-2">
+		<div class="mb-0.5 flex items-center justify-between text-[11px] text-slate-500">
+			<span>{selectionHistory ? panelTitle : 'select an edge to see its volume per round'}</span>
+			<span class="shrink-0 font-semibold text-slate-600">
+				round {selectedRoundIndex} · {shortTs(selectedRoundIndex)}
+			</span>
+		</div>
+
+		<!-- drag anywhere to move the 3-round window (n-1 · n · n+1) -->
+		<div class="relative" style="height:{PANEL_H}px" bind:clientWidth={panelW}>
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+			<svg
+				width={panelW}
+				height={PANEL_H}
+				class="block touch-none select-none"
+				style="cursor:{scrubbing ? 'grabbing' : 'grab'}"
+				role="img"
+				aria-label="Selected edge volume per round — drag to select"
+				onpointerdown={scrubStart}
+				onpointermove={scrubMove}
+				onpointerup={scrubEnd}
+				onpointercancel={scrubEnd}
+			>
+				<!-- axis + sparkline -->
+				<line x1={PAD} x2={panelW - PAD} y1={SPARK_BASE} y2={SPARK_BASE} stroke="#e2e8f0" />
+				{#if selectionHistory}
+					<path d={sparkArea} fill="#3b82f6" opacity="0.12" />
+					<path
+						d={sparkPath}
+						fill="none"
+						stroke="#2563eb"
+						stroke-width="1.8"
+						stroke-linejoin="round"
+					/>
+					<!-- a dot per round, colored by crisis (what the bars encoded) -->
+					{#each selectionHistory as h, i (i)}
+						{#if h.count}
+							<circle cx={xOf(i)} cy={yOf(h.count)} r="2.4" fill={crisisColor(h.crisis)} />
+						{/if}
+					{/each}
+				{/if}
+
+				<!-- draggable 3-round window (n-1 · n · n+1) -->
+				<rect
+					x={winX}
+					y={SPARK_TOP - 2}
+					width={winW}
+					height={SPARK_BASE - (SPARK_TOP - 2)}
+					fill="#ef4444"
+					opacity="0.1"
+					stroke="#ef4444"
+					stroke-opacity="0.55"
+					stroke-width="1"
+				/>
+				<line
+					x1={xOf(selectedRoundIndex)}
+					x2={xOf(selectedRoundIndex)}
+					y1={SPARK_TOP - 2}
+					y2={SPARK_BASE}
+					stroke="#dc2626"
+					stroke-width="1.4"
+				/>
+				<circle cx={winX} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#ef4444" stroke-width="1.6" />
+				<circle cx={winX + winW} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#ef4444" stroke-width="1.6" />
+			</svg>
+		</div>
+
+		<!-- precise / keyboard control -->
+		<input
+			type="range"
+			min="0"
+			max={data.rounds.length - 1}
+			step="1"
+			value={selectedRoundIndex}
+			oninput={(e) => onSelectRound(+e.currentTarget.value)}
+			class="mt-1 w-full cursor-pointer"
+			aria-label="Round"
+		/>
+	</div>
+</div>
