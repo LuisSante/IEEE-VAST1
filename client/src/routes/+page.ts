@@ -1,3 +1,4 @@
+import { TOPIC_LABELS } from '$lib/constants';
 import type { PageLoad } from './$types';
 
 export const load: PageLoad = async ({ fetch }) => {
@@ -9,7 +10,16 @@ export const load: PageLoad = async ({ fetch }) => {
 		);
 	}
 
+	const data = await response.json();
+
+	// swap the backend's keyword labels for natural-language topic names
+	if (data?.topics?.labels) {
+		data.topics.labels = data.topics.labels.map(
+			(label: string, i: number) => TOPIC_LABELS[i] ?? label
+		);
+	}
+
 	return {
-		visualizationData: await response.json()
+		visualizationData: data
 	};
 };

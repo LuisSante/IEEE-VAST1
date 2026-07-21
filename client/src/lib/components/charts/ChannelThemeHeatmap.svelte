@@ -60,15 +60,6 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col overflow-auto p-1">
-	<div class="mb-1 flex flex-wrap gap-x-2 gap-y-0.5 px-1 text-[9px] text-slate-500">
-		{#each topics.labels as label, t (t)}
-			<span class="inline-flex items-center gap-1">
-				<span class="h-2 w-2 rounded-sm" style={`background:${color(t)}`}></span>
-				T{t}
-			</span>
-		{/each}
-	</div>
-
 	<div
 		class="grid flex-1 gap-px text-[9px]"
 		style={`grid-template-columns: 64px repeat(${rounds.length}, minmax(0,1fr));`}

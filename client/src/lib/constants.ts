@@ -82,3 +82,16 @@ export const channelLabel = (channel: string): string => CHANNEL_LABELS[channel]
 /** "legal_agent" → "legal", "social_manager_agent" → "social manager". */
 export const agentShortName = (id: string): string =>
 	id.replace(/_agent$/, '').replace(/_/g, ' ');
+
+/**
+ * Natural-language topic names (≤3 words), indexed by NMF topic. These override
+ * the backend's keyword-derived `topics.labels` for display everywhere; the raw
+ * `topics.keywords` are kept intact (they still drive coloring and tooltips).
+ */
+export const TOPIC_LABELS = [
+	'Data governance',
+	'Product & analytics',
+	'Denials & rebuttals',
+	'External pressure',
+	'Merger & release'
+];

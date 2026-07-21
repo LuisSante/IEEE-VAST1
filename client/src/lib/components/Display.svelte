@@ -18,8 +18,6 @@
 	import EvidencePanel from '$lib/components/EvidencePanel.svelte';
 	import EventTimeline from '$lib/components/charts/EventTimeline.svelte';
 	import AgentGraph from '$lib/components/charts/AgentGraph.svelte';
-	import AgentSankey from '$lib/components/charts/AgentSankey.svelte';
-	import RoundSankey from '$lib/components/charts/RoundSankey.svelte';
 	import ChannelMenu from '$lib/components/controls/ChannelMenu.svelte';
 
 	let { data }: { data: VisualizationData } = $props();
@@ -42,7 +40,7 @@
 	}
 	let overviewMode = $state<'river' | 'lexicon'>('river');
 	let contextMode = $state<'context' | 'channels'>('context');
-	let view = $state<'dashboard' | 'events' | 'graph' | 'sankey' | 'volume'>('dashboard');
+	let view = $state<'dashboard' | 'events' | 'graph'>('dashboard');
 	// graph-tab edge selection — lives here so it survives tab switches
 	let graphSelection = $state<GraphSelection>(null);
 	let heatmapMode = $state<'aggregate' | 'round' | 'theme'>('aggregate');
@@ -127,18 +125,6 @@
 						class={`rounded px-2 py-0.5 ${view === 'graph' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
 					>
 						graph
-					</button>
-					<button
-						onclick={() => (view = 'sankey')}
-						class={`rounded px-2 py-0.5 ${view === 'sankey' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-					>
-						sankey
-					</button>
-					<button
-						onclick={() => (view = 'volume')}
-						class={`rounded px-2 py-0.5 ${view === 'volume' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-					>
-						volume
 					</button>
 				</div>
 			</div>
@@ -299,7 +285,6 @@
 					</div>
 				</section>
 
-				<!-- 5 · dominant topic · channel × round -->
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="border-b border-slate-200 px-3 py-2">
 						<h2 class="text-[13px] font-semibold text-slate-900">
@@ -357,32 +342,6 @@
 						{selectedRoundIndex}
 						onSelectRound={(index) => (selectedRoundIndex = index)}
 						bind:selection={graphSelection}
-					/>
-				</div>
-			</section>
-		{:else if view === 'sankey'}
-			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="border-b border-slate-200 px-3 py-2">
-					<h2 class="text-[13px] font-semibold text-slate-900">
-						Message flow · sender → channel → recipient
-					</h2>
-				</div>
-				<div class="min-h-0 flex-1 p-2">
-					<AgentSankey {data} />
-				</div>
-			</section>
-		{:else}
-			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="border-b border-slate-200 px-3 py-2">
-					<h2 class="text-[13px] font-semibold text-slate-900">
-						Channel flow · rounds as sankey columns
-					</h2>
-				</div>
-				<div class="min-h-0 flex-1 p-2">
-					<RoundSankey
-						{data}
-						{selectedRoundIndex}
-						onSelectRound={(index) => (selectedRoundIndex = index)}
 					/>
 				</div>
 			</section>

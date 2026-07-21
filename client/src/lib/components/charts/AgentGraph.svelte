@@ -526,6 +526,71 @@
 	function shortTs(index: number): string {
 		return data.rounds[index]?.timestamp.slice(5, 16).replace('T', ' ') ?? '';
 	}
+
+	// ── sparkline of the selected edge's per-round volume (was the bar row), with
+	//    a draggable 3-round window that drives the n-1 · n · n+1 trio ─────────────
+	let panelW = $state(0);
+	const PANEL_H = 72;
+	const PAD = 10;
+	const SPARK_TOP = 10;
+	const SPARK_BASE = PANEL_H - 14;
+
+	const N = $derived(Math.max(1, data.rounds.length - 1));
+	const stepPx = $derived(Math.max(0, panelW - 2 * PAD) / N);
+	function xOf(i: number): number {
+		return PAD + (i / N) * Math.max(0, panelW - 2 * PAD);
+	}
+	function roundAtX(px: number): number {
+		return Math.max(0, Math.min(N, Math.round((px - PAD) / (stepPx || 1))));
+	}
+	function yOf(count: number): number {
+		return SPARK_BASE - (count / historyMaxCount) * (SPARK_BASE - SPARK_TOP);
+	}
+
+	// midpoints of the (former) bar tops, joined into a line
+	const sparkPath = $derived.by(() => {
+		if (!selectionHistory || panelW <= 0) return '';
+		return selectionHistory
+			.map((h, i) => `${i ? 'L' : 'M'}${xOf(i).toFixed(1)},${yOf(h.count).toFixed(1)}`)
+			.join(' ');
+	});
+	const sparkArea = $derived(
+		sparkPath
+			? `${sparkPath} L${xOf(N).toFixed(1)},${SPARK_BASE} L${xOf(0).toFixed(1)},${SPARK_BASE} Z`
+			: ''
+	);
+
+	// the draggable 3-round window (n-1 · n · n+1), clamped to the panel
+	const winLeftIdx = $derived(Math.max(0, selectedRoundIndex - 1));
+	const winRightIdx = $derived(Math.min(N, selectedRoundIndex + 1));
+	const winX = $derived(Math.max(0, xOf(winLeftIdx) - stepPx / 2));
+	const winW = $derived(
+		Math.min(panelW, xOf(winRightIdx) + stepPx / 2) - Math.max(0, xOf(winLeftIdx) - stepPx / 2)
+	);
+
+	let scrubbing = $state(false);
+	function scrubTo(ev: PointerEvent) {
+		const svg =
+			(ev.currentTarget as SVGGraphicsElement).ownerSVGElement ?? (ev.currentTarget as SVGSVGElement);
+		const rect = svg.getBoundingClientRect();
+		onSelectRound(roundAtX(ev.clientX - rect.left));
+	}
+	function scrubStart(ev: PointerEvent) {
+		scrubbing = true;
+		(ev.currentTarget as Element).setPointerCapture(ev.pointerId);
+		scrubTo(ev);
+	}
+	function scrubMove(ev: PointerEvent) {
+		if (scrubbing) scrubTo(ev);
+	}
+	function scrubEnd(ev: PointerEvent) {
+		scrubbing = false;
+		try {
+			(ev.currentTarget as Element).releasePointerCapture(ev.pointerId);
+		} catch {
+			/* capture may already be gone */
+		}
+	}
 </script>
 
 {#snippet graphSvg(rawGraph: Graph)}
@@ -723,78 +788,6 @@
 	</svg>
 {/snippet}
 
-{#snippet seriesChart(highlight: number)}
-	{#if selectionHistory}
-		<svg
-			class="block min-h-0 w-full flex-1"
-			role="img"
-			aria-label="Selection message volume per round"
-		>
-			<line x1="7%" y1="80%" x2="99%" y2="80%" stroke="#cbd5e1" stroke-width="1"></line>
-			<line x1="7%" y1="12%" x2="7%" y2="80%" stroke="#cbd5e1" stroke-width="1"></line>
-			<line
-				x1="7%"
-				y1="12%"
-				x2="99%"
-				y2="12%"
-				stroke="#e2e8f0"
-				stroke-width="1"
-				stroke-dasharray="4 4"
-			></line>
-			<line
-				x1="7%"
-				y1="46%"
-				x2="99%"
-				y2="46%"
-				stroke="#e2e8f0"
-				stroke-width="1"
-				stroke-dasharray="4 4"
-			></line>
-			<text x="5.3%" y="83%" text-anchor="end" font-size="9" fill="#94a3b8">0</text>
-			<text x="5.3%" y="49%" text-anchor="end" font-size="9" fill="#94a3b8"
-				>{Math.round(historyMaxCount / 2)}</text
-			>
-			<text x="5.3%" y="15%" text-anchor="end" font-size="9" fill="#94a3b8">{historyMaxCount}</text>
-			{#each selectionHistory as h, i (i)}
-				{@const plotW = 92}
-				{@const bw = plotW / selectionHistory.length}
-				{@const hpx = h.count ? Math.max(2.5, (h.count / historyMaxCount) * 54) : 1.5}
-				<rect
-					x={`${7 + i * bw + 0.2}%`}
-					y={`${80 - hpx}%`}
-					width={`${Math.max(0.8, bw - 0.55)}%`}
-					height={`${hpx}%`}
-					rx="2"
-					fill={h.count ? crisisColor(h.crisis) : '#e2e8f0'}
-					stroke={i === highlight ? '#0f172a' : 'none'}
-					stroke-width="1"
-					class="cursor-pointer"
-					role="button"
-					tabindex="0"
-					aria-label={`round ${i}: ${h.count} messages`}
-					onclick={() => onSelectRound(i)}
-					onkeydown={(ev) => ev.key === 'Enter' && onSelectRound(i)}
-				>
-					<title
-						>round {i} · {h.count} msgs{h.crisis != null
-							? ` · crisis ${(h.crisis * 100).toFixed(0)}%`
-							: ''}</title
-					>
-				</rect>
-				{#if i === highlight}
-					<text
-						x={`${7 + i * bw + bw / 2}%`}
-						y="94%"
-						text-anchor="middle"
-						font-size="9"
-						font-weight="500"
-						fill="#475569">{i}</text
-					>
-				{/if}
-			{/each}
-		</svg>
-	{/if}
-{/snippet}
 
 <div class="flex h-full min-h-0 flex-col">
 	<!-- header: title + selection (left) · brush controls (right) -->
@@ -855,10 +848,11 @@
 		</div>
 	</div>
 
-	<!-- 3×3 grid: rows = graphs / bars / messages, columns = n-1 · n · n+1 -->
+	<!-- 3×2 grid: rows = graphs / messages, columns = n-1 · n · n+1.
+	     the old per-column bar row is gone — its signal now lives in the sparkline. -->
 	<div
 		class="grid min-h-0 flex-1 gap-x-2 gap-y-1.5"
-		style="grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: 46% 22% 32%;"
+		style="grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: 58% 42%;"
 	>
 		<!-- row 1: graphs -->
 		{#each trio as { index, g } ('g' + index)}
@@ -891,6 +885,31 @@
 								: ''}
 						</button>
 					{/if}
+					{#if activeFilter}
+						{@const stats = statsFor(columnMessages(index))}
+						<div
+							class="flex shrink-0 flex-wrap items-center gap-1 border-b border-slate-100 px-2 py-0.5 text-[10px]"
+						>
+							{#if stats}
+								{#if stats.crisis != null}
+									<span
+										class="rounded px-1 py-0.5 font-semibold text-white"
+										style={`background:${crisisColor(stats.crisis)}`}>crisis {(stats.crisis * 100).toFixed(0)}%</span
+									>
+								{/if}
+								{#if stats.topic != null}
+									<span
+										class="rounded px-1 py-0.5 font-semibold text-white"
+										style={`background:${topicColor(stats.topic, data.topics?.keywords?.[stats.topic])}`}
+										>T{stats.topic}</span
+									>
+								{/if}
+								<span class="truncate font-mono text-slate-500">{stats.topWords.join(' · ')}</span>
+							{:else}
+								<span class="text-slate-400">0 messages this round</span>
+							{/if}
+						</div>
+					{/if}
 					<div class="min-h-0 flex-1">
 						{@render graphSvg(g)}
 					</div>
@@ -898,46 +917,7 @@
 			{/if}
 		{/each}
 
-		<!-- row 2: the filter's stats + series per column -->
-		{#each trio as { index, g } ('b' + index)}
-			{#if !g || !activeFilter}
-				<div
-					class="flex min-h-0 items-center justify-center rounded-lg border border-dashed border-slate-100 py-2 text-[10px] text-slate-300"
-				>
-					{!g ? '—' : 'no selection'}
-				</div>
-			{:else}
-				{@const stats = statsFor(columnMessages(index))}
-				<div class="flex min-h-0 flex-col rounded-lg border border-slate-200 px-2 py-1.5">
-					<div class="mb-1 flex shrink-0 flex-wrap items-center gap-1 text-[10px]">
-						{#if stats}
-							{#if stats.crisis != null}
-								<span
-									class="rounded px-1.5 py-0.5 font-semibold text-white"
-									style={`background:${crisisColor(stats.crisis)}`}
-								>
-									crisis {(stats.crisis * 100).toFixed(0)}%
-								</span>
-							{/if}
-							{#if stats.topic != null}
-								<span
-									class="rounded px-1.5 py-0.5 font-semibold text-white"
-									style={`background:${topicColor(stats.topic, data.topics?.keywords?.[stats.topic])}`}
-								>
-									T{stats.topic}
-								</span>
-							{/if}
-							<span class="font-mono text-slate-500">{stats.topWords.join(' · ')}</span>
-						{:else}
-							<span class="text-slate-400">0 messages this round</span>
-						{/if}
-					</div>
-					{@render seriesChart(index)}
-				</div>
-			{/if}
-		{/each}
-
-		<!-- row 3: the filter's messages per column -->
+		<!-- messages row -->
 		{#each trio as { index, g } ('m' + index)}
 			{#if !g || !activeFilter}
 				<div
@@ -974,8 +954,75 @@
 		{/each}
 	</div>
 
-	<!-- timeline slider -->
-	<div class="flex items-center gap-3 px-2 pt-1.5">
+	<!-- sparkline of the selected edge's volume + draggable 3-round window -->
+	<div class="px-2 pt-2">
+		<div class="mb-0.5 flex items-center justify-between text-[11px] text-slate-500">
+			<span>{selectionHistory ? panelTitle : 'select an edge to see its volume per round'}</span>
+			<span class="shrink-0 font-semibold text-slate-600">
+				round {selectedRoundIndex} · {shortTs(selectedRoundIndex)}
+			</span>
+		</div>
+
+		<!-- drag anywhere to move the 3-round window (n-1 · n · n+1) -->
+		<div class="relative" style="height:{PANEL_H}px" bind:clientWidth={panelW}>
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+			<svg
+				width={panelW}
+				height={PANEL_H}
+				class="block touch-none select-none"
+				style="cursor:{scrubbing ? 'grabbing' : 'grab'}"
+				role="img"
+				aria-label="Selected edge volume per round — drag to select"
+				onpointerdown={scrubStart}
+				onpointermove={scrubMove}
+				onpointerup={scrubEnd}
+				onpointercancel={scrubEnd}
+			>
+				<!-- axis + sparkline -->
+				<line x1={PAD} x2={panelW - PAD} y1={SPARK_BASE} y2={SPARK_BASE} stroke="#e2e8f0" />
+				{#if selectionHistory}
+					<path d={sparkArea} fill="#3b82f6" opacity="0.12" />
+					<path
+						d={sparkPath}
+						fill="none"
+						stroke="#2563eb"
+						stroke-width="1.8"
+						stroke-linejoin="round"
+					/>
+					<!-- a dot per round, colored by crisis (what the bars encoded) -->
+					{#each selectionHistory as h, i (i)}
+						{#if h.count}
+							<circle cx={xOf(i)} cy={yOf(h.count)} r="2.4" fill={crisisColor(h.crisis)} />
+						{/if}
+					{/each}
+				{/if}
+
+				<!-- draggable 3-round window (n-1 · n · n+1) -->
+				<rect
+					x={winX}
+					y={SPARK_TOP - 2}
+					width={winW}
+					height={SPARK_BASE - (SPARK_TOP - 2)}
+					fill="#ef4444"
+					opacity="0.1"
+					stroke="#ef4444"
+					stroke-opacity="0.55"
+					stroke-width="1"
+				/>
+				<line
+					x1={xOf(selectedRoundIndex)}
+					x2={xOf(selectedRoundIndex)}
+					y1={SPARK_TOP - 2}
+					y2={SPARK_BASE}
+					stroke="#dc2626"
+					stroke-width="1.4"
+				/>
+				<circle cx={winX} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#ef4444" stroke-width="1.6" />
+				<circle cx={winX + winW} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#ef4444" stroke-width="1.6" />
+			</svg>
+		</div>
+
+		<!-- precise / keyboard control -->
 		<input
 			type="range"
 			min="0"
@@ -983,10 +1030,8 @@
 			step="1"
 			value={selectedRoundIndex}
 			oninput={(e) => onSelectRound(+e.currentTarget.value)}
-			class="min-w-0 flex-1"
+			class="mt-1 w-full cursor-pointer"
+			aria-label="Round"
 		/>
-		<span class="shrink-0 text-xs font-semibold text-slate-600">
-			round {selectedRoundIndex} · {shortTs(selectedRoundIndex)}
-		</span>
 	</div>
 </div>
