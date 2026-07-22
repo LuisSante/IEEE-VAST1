@@ -981,18 +981,26 @@
 				<!-- axis + sparkline -->
 				<line x1={PAD} x2={panelW - PAD} y1={SPARK_BASE} y2={SPARK_BASE} stroke="#e2e8f0" />
 				{#if selectionHistory}
-					<path d={sparkArea} fill="#3b82f6" opacity="0.12" />
+					<!-- neutral line/area so the crisis-colored dots stand out -->
+					<path d={sparkArea} fill="#94a3b8" opacity="0.1" />
 					<path
 						d={sparkPath}
 						fill="none"
-						stroke="#2563eb"
-						stroke-width="1.8"
+						stroke="#94a3b8"
+						stroke-width="1.4"
 						stroke-linejoin="round"
 					/>
-					<!-- a dot per round, colored by crisis (what the bars encoded) -->
+					<!-- one dot per round, sized + colored by crisis (green → amber → red) -->
 					{#each selectionHistory as h, i (i)}
 						{#if h.count}
-							<circle cx={xOf(i)} cy={yOf(h.count)} r="2.4" fill={crisisColor(h.crisis)} />
+							<circle
+								cx={xOf(i)}
+								cy={yOf(h.count)}
+								r={h.crisis != null && h.crisis >= 0.5 ? 4.6 : 3.8}
+								fill={crisisColor(h.crisis)}
+								stroke="#fff"
+								stroke-width="1.4"
+							/>
 						{/if}
 					{/each}
 				{/if}
