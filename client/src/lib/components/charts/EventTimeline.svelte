@@ -42,7 +42,7 @@
 		'personal post': 'personal_post',
 		'anonymous post': 'anonymous_post'
 	};
-	const MARGIN = { top: 16, right: 14, bottom: 34, left: 88 };
+	const MARGIN = { top: 16, right: 14, bottom: 48, left: 88 };
 	const ROWS_PER_CHANNEL = 5;
 
 	const events = $derived<VisualizationEvent[]>(
@@ -283,11 +283,11 @@
 					stroke-width={roundIndex === 0 ? 1.6 : 1}
 				></line>
 				<text
-					x={x + roundWidth / 2}
-					y={height - 10}
-					text-anchor="middle"
-					font-size="9.5"
-					fill="#64748b">{roundLabel(round.timestamp)}</text
+					transform={`translate(${x + roundWidth / 2}, ${MARGIN.top + innerHeight + 4}) rotate(-90)`}
+					text-anchor="end"
+					dominant-baseline="central"
+					font-size="9"
+					fill="#64748b">round {roundIndex}</text
 				>
 			{/each}
 			<line

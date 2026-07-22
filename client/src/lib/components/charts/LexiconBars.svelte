@@ -213,11 +213,7 @@
 						<text x={(s.x(it.key) ?? 0) + s.x.bandwidth() / 2}
 							y={s.ih + (kind === 'rounds' ? 22 : 12)} text-anchor="middle"
 							font-size="8" fill="#94a3b8">
-							{kind === 'messages'
-								? it.timestamp.slice(11, 16)
-								: it.crisisDay
-									? it.timestamp.slice(11, 13) + 'h'
-									: it.timestamp.slice(5, 10)}
+							{kind === 'messages' ? it.timestamp.slice(11, 16) : `round ${it.key}`}
 						</text>
 					{/if}
 				{/each}

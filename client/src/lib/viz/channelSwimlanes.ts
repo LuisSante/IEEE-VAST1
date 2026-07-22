@@ -104,7 +104,7 @@ export function buildChannelSwimlanes(data: VisualizationData): ChannelSwimlanes
 	return { agents, dots, rounds, markers, maxCount, debutCount };
 }
 
-export const SWIMLANE_MARGIN = { top: 30, right: 16, bottom: 30, left: 104 };
+export const SWIMLANE_MARGIN = { top: 30, right: 16, bottom: 50, left: 104 };
 
 export interface SwimlaneScales {
 	x: ScaleBand<number>;

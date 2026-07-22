@@ -154,17 +154,15 @@
 					</g>
 				{/each}
 
-				<!-- x-axis round labels -->
+				<!-- x-axis round labels (vertical) -->
 				{#each model.rounds as round (round.index)}
-					{#if !round.breachDay || round.index % 2 === 0}
-						<text
-							x={(scales.x(round.index) ?? 0) + scales.x.bandwidth() / 2}
-							y={scales.innerHeight + 16}
-							text-anchor="middle"
-							font-size="8.5"
-							fill="#94a3b8">{label(round)}</text
-						>
-					{/if}
+					<text
+						transform={`translate(${(scales.x(round.index) ?? 0) + scales.x.bandwidth() / 2},${scales.innerHeight + 6}) rotate(-90)`}
+						text-anchor="end"
+						dominant-baseline="central"
+						font-size="8.5"
+						fill="#94a3b8">round {round.index}</text
+					>
 				{/each}
 			</g>
 		</svg>

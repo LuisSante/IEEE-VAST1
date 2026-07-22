@@ -35,10 +35,51 @@
 
 	let hovered = $state<number | null>(null);
 
-	function onKey(event: KeyboardEvent, index: number): void {
-		if (event.key === 'Enter' || event.key === ' ') {
-			event.preventDefault();
-			onSelect(index);
+	// ── drag-to-select a round across the river ─────────────────────────────────
+	let dragging = $state(false);
+	let svgEl: SVGSVGElement | undefined;
+	const colW = $derived(river ? river.innerWidth / Math.max(1, data.rounds.length) : 0);
+
+	function roundAtX(clientX: number): number {
+		if (!river || !svgEl) return selectedIndex;
+		const rect = svgEl.getBoundingClientRect();
+		const localX =
+			((clientX - rect.left) / Math.max(1, rect.width)) * (w || 680) - river.margin.left;
+		let best = 0;
+		let bestD = Infinity;
+		for (let i = 0; i < data.rounds.length; i++) {
+			const d = Math.abs(river.x(i) - localX);
+			if (d < bestD) ((bestD = d), (best = i));
+		}
+		return best;
+	}
+	function scrubStart(ev: PointerEvent): void {
+		dragging = true;
+		try {
+			(ev.currentTarget as Element).setPointerCapture(ev.pointerId);
+		} catch {
+			/* non-capturable pointer */
+		}
+		onSelect(roundAtX(ev.clientX));
+	}
+	function scrubMove(ev: PointerEvent): void {
+		if (dragging) onSelect(roundAtX(ev.clientX));
+	}
+	function scrubEnd(ev: PointerEvent): void {
+		dragging = false;
+		try {
+			(ev.currentTarget as Element).releasePointerCapture(ev.pointerId);
+		} catch {
+			/* capture already released */
+		}
+	}
+	function onKeyNav(ev: KeyboardEvent): void {
+		if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') {
+			onSelect(Math.min(data.rounds.length - 1, selectedIndex + 1));
+			ev.preventDefault();
+		} else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') {
+			onSelect(Math.max(0, selectedIndex - 1));
+			ev.preventDefault();
 		}
 	}
 </script>
@@ -68,6 +109,7 @@
 
 		<div class="min-h-0 flex-1" bind:clientWidth={w} bind:clientHeight={h}>
 			<svg
+				bind:this={svgEl}
 				class="block h-full w-full"
 				role="img"
 				aria-label="Topic river: evolution of conversation topics per round"
@@ -82,16 +124,20 @@
 						></path>
 					{/each}
 
-					<!-- selected round + breach markers -->
-					<line
-						x1={river.x(selectedIndex)}
-						y1="0"
-						x2={river.x(selectedIndex)}
-						y2={river.innerHeight}
+					<!-- selected-round band (visible from the start; drag to move) -->
+					<rect
+						x={river.x(selectedIndex) - colW / 2}
+						y="0"
+						width={colW}
+						height={river.innerHeight}
+						fill="#0f172a"
+						fill-opacity="0.06"
 						stroke="#0f172a"
+						stroke-opacity="0.55"
 						stroke-width="1.5"
-						opacity="0.35"
-					></line>
+						rx="2"
+						pointer-events="none"
+					></rect>
 					{#if breachIdx >= 0}
 						<line
 							x1={river.x(breachIdx)}
@@ -108,34 +154,39 @@
 						>
 					{/if}
 
-					<!-- click columns + sparse labels -->
-					{#each data.rounds as round, idx (idx)}
-						<rect
-							x={river.x(idx) - river.innerWidth / data.rounds.length / 2}
-							y="0"
-							width={river.innerWidth / data.rounds.length}
-							height={river.innerHeight}
-							fill="transparent"
-							class="cursor-pointer"
-							role="button"
-							tabindex="0"
-							aria-label={`Round ${idx} · ${round.timestamp}`}
-							onclick={() => onSelect(idx)}
-							onkeydown={(e) => onKey(e, idx)}
-						>
-							<title>{round.timestamp}</title>
-						</rect>
+					<!-- round labels -->
+					{#each data.rounds as _round, idx (idx)}
 						<text
-							transform={`translate(${river.x(idx)},${river.innerHeight + 8}) rotate(-45)`}
+							transform={`translate(${river.x(idx)},${river.innerHeight + 5}) rotate(-90)`}
 							text-anchor="end"
+							dominant-baseline="central"
 							font-size="8"
-							fill="#94a3b8"
+							fill="#94a3b8">round {idx}</text
 						>
-							{round.timestamp.startsWith('2046-06-05')
-								? round.timestamp.slice(11, 13) + 'h'
-								: round.timestamp.slice(5, 10)}
-						</text>
 					{/each}
+
+					<!-- drag layer: click or drag across to pick a round -->
+					<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+					<rect
+						x="0"
+						y="0"
+						width={river.innerWidth}
+						height={river.innerHeight}
+						fill="transparent"
+						class={dragging ? 'cursor-grabbing' : 'cursor-grab'}
+						role="slider"
+						tabindex="0"
+						aria-label="Selected round"
+						aria-valuemin="0"
+						aria-valuemax={data.rounds.length - 1}
+						aria-valuenow={selectedIndex}
+						style="touch-action:none"
+						onpointerdown={scrubStart}
+						onpointermove={scrubMove}
+						onpointerup={scrubEnd}
+						onpointercancel={scrubEnd}
+						onkeydown={onKeyNav}
+					></rect>
 				</g>
 			</svg>
 		</div>

@@ -13,7 +13,7 @@ export interface TopicRiver {
 	margin: { top: number; right: number; bottom: number; left: number };
 }
 
-export const TOPIC_MARGIN = { top: 14, right: 14, bottom: 38, left: 14 };
+export const TOPIC_MARGIN = { top: 14, right: 14, bottom: 50, left: 14 };
 
 /** Build a themeriver (silhouette-stacked area) from per-round topic weights. */
 export function buildTopicRiver(weights: number[][], k: number, width: number, height: number): TopicRiver {

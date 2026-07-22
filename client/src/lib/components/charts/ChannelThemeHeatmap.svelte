@@ -68,8 +68,8 @@
 			channel
 		</div>
 		{#each rounds as _r, ri (ri)}
-			<div class="flex items-end justify-center pb-0.5 text-slate-400" style="writing-mode:vertical-rl">
-				{ri % 2 === 0 || isCrisisDay(ri) ? roundLabel(ri) : ''}
+			<div class="flex items-end justify-center pb-0.5 text-slate-400" style="writing-mode:sideways-lr">
+				round {ri}
 			</div>
 		{/each}
 
