@@ -48,6 +48,8 @@
 	// graph-tab edge selection — lives here so it survives tab switches
 	let graphSelection = $state<GraphSelection>(null);
 	let heatmapMode = $state<'aggregate' | 'round' | 'theme'>('aggregate');
+	// global topic legend: hovering a topic highlights it across every panel
+	let hoveredTopic = $state<number | null>(null);
 
 	// event timeline (now in the dashboard): word-cloud words highlight events,
 	// and clicking an event shows its messages in the messages panel
@@ -121,7 +123,7 @@
 </script>
 
 <div class="h-screen overflow-hidden bg-slate-100 p-2 text-slate-900">
-	<div class="grid h-full grid-rows-[40px_minmax(0,1fr)] gap-2">
+	<div class="grid h-full grid-rows-[40px_auto_minmax(0,1fr)] gap-2">
 		<!-- top bar -->
 		<header
 			class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3"
@@ -143,12 +145,15 @@
 					>
 						dashboard
 					</button>
-					<button
-						onclick={() => (view = 'behavior')}
-						class={`rounded px-2 py-0.5 ${view === 'behavior' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-					>
-						behavior
-					</button>
+					<!-- behavior tab hidden (kept for later); flip to {#if true} to restore -->
+					{#if false}
+						<button
+							onclick={() => (view = 'behavior')}
+							class={`rounded px-2 py-0.5 ${view === 'behavior' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+						>
+							behavior
+						</button>
+					{/if}
 					<button
 						onclick={() => (view = 'graph')}
 						class={`rounded px-2 py-0.5 ${view === 'graph' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
@@ -172,6 +177,34 @@
 				</label>
 			</div>
 		</header>
+
+		<!-- global topic legend (shared color key; hover to highlight everywhere) -->
+		{#if data.topics && view !== 'graph'}
+			<div
+				class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px]"
+				role="group"
+				aria-label="Topics legend"
+			>
+				<span class="font-semibold text-slate-400 uppercase">topics</span>
+				{#each data.topics.labels as label, t (t)}
+					<button
+						type="button"
+						class="inline-flex items-center gap-1.5 transition-opacity"
+						style={`opacity:${hoveredTopic === null || hoveredTopic === t ? 1 : 0.3}`}
+						onmouseenter={() => (hoveredTopic = t)}
+						onmouseleave={() => (hoveredTopic = null)}
+						onfocus={() => (hoveredTopic = t)}
+						onblur={() => (hoveredTopic = null)}
+					>
+						<span
+							class="h-2.5 w-2.5 rounded-sm"
+							style={`background:${topicColor(t, data.topics.keywords?.[t])}`}
+						></span>
+						<span class="font-medium text-slate-600">T{t}: {label}</span>
+					</button>
+				{/each}
+			</div>
+		{/if}
 
 		{#if view === 'dashboard'}
 		<!-- main area: [Topics | Messages] over [Event timeline | Word cloud] -->
@@ -228,6 +261,7 @@
 									weights={activeWeights}
 									selectedIndex={selectedRoundIndex}
 									onSelect={(index) => (selectedRoundIndex = index)}
+									{hoveredTopic}
 								/>
 							</div>
 						</div>
@@ -240,7 +274,7 @@
 							onSelectMessage={(id) => (selectedMessageId = id)}
 						/>
 					{:else}
-						<ChannelSwimlanes {data} bind:selectedChannel />
+						<ChannelSwimlanes {data} bind:selectedChannel {hoveredTopic} />
 					{/if}
 				</div>
 			</section>
@@ -259,6 +293,7 @@
 						{selectedChannel}
 						selectedWords={highlightWords}
 						onToggleWord={toggleHighlightWord}
+						{hoveredTopic}
 					/>
 				</div>
 			</section>
@@ -289,6 +324,7 @@
 						<EventTimeline
 							{data}
 							{highlightWords}
+							{hoveredTopic}
 							selectedEventId={selectedEvent?.event_id ?? null}
 							onSelectEvent={(e) => (selectedEvent = e)}
 						/>

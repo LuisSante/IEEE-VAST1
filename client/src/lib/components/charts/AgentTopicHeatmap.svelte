@@ -3,8 +3,15 @@
 
 	let {
 		topics,
-		influence = null
-	}: { topics: VisualizationTopics; influence?: number[][] | null } = $props();
+		influence = null,
+		showLegend = true,
+		compact = false
+	}: {
+		topics: VisualizationTopics;
+		influence?: number[][] | null;
+		showLegend?: boolean;
+		compact?: boolean;
+	} = $props();
 
 	const inf = $derived(influence ?? topics.influence);
 
@@ -51,17 +58,6 @@
 		class="grid flex-1 gap-0.5 text-[10px]"
 		style={`grid-template-columns: 84px repeat(${topics.labels.length}, minmax(0,1fr));`}
 	>
-		<div></div>
-		{#each topics.labels as label, t (t)}
-			<div
-				class="flex items-end justify-center px-0.5 pb-1 text-center leading-tight"
-				class:font-semibold={isLeak(t)}
-				style={`color:${isLeak(t) ? '#dc2626' : '#64748b'}`}
-				title={topics.keywords[t]?.join(', ')}
-			>
-				T{t}: {label}
-			</div>
-		{/each}
 
 		{#each rows as row (row.id)}
 			<div class="flex items-center truncate pr-1 font-medium text-slate-700">
@@ -70,7 +66,9 @@
 			{#each topics.labels as _label, t (t)}
 				{@const c = cell(row.ai, t)}
 				<div
-					class="flex items-center justify-center rounded-sm py-1.5 tabular-nums"
+					class="flex items-center justify-center rounded-sm tabular-nums {compact
+						? 'py-0.5'
+						: 'py-1.5'}"
 					style={`background:${c.bg};color:${c.text}`}
 					title={`${shortName(row.id)} · T${t} ${topics.labels[t]}: ${c.pct}%`}
 				>
@@ -81,6 +79,7 @@
 	</div>
 
 	<!-- colorbar legend -->
+	{#if showLegend}
 	<div class="mt-2 flex items-center gap-2 px-1 text-[10px] text-slate-500">
 		<span class="whitespace-nowrap">% of topic per agent</span>
 		<span>0%</span>
@@ -90,4 +89,5 @@
 			<span class="h-2 w-2 rounded-sm" style="background:rgba(220,38,38,0.9)"></span>leak
 		</span>
 	</div>
+	{/if}
 </div>

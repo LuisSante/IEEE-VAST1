@@ -2,18 +2,22 @@
 	import type { VisualizationData } from '$lib/types/types';
 	import { buildTopicRiver } from '$lib/viz/topicRiver';
 	import { LEAK_COLOR, topicColor as sharedTopicColor, isLeakTopic as sharedIsLeak } from '$lib/topicColors';
+	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
 
 	let {
 		data,
 		selectedIndex,
 		onSelect,
-		weights = null
+		weights = null,
+		hoveredTopic = null
 	}: {
 		data: VisualizationData;
 		selectedIndex: number;
 		onSelect: (index: number) => void;
 		/** override per-round topic weights (e.g. filtered by channel); falls back to global. */
 		weights?: number[][] | null;
+		/** topic highlighted by the global legend (dim the rest). */
+		hoveredTopic?: number | null;
 	} = $props();
 
 	let w = $state(0);
@@ -33,12 +37,14 @@
 		return sharedTopicColor(i, topics?.keywords[i]);
 	}
 
-	let hovered = $state<number | null>(null);
-
 	// ── drag-to-select a round across the river ─────────────────────────────────
 	let dragging = $state(false);
 	let svgEl: SVGSVGElement | undefined;
 	const colW = $derived(river ? river.innerWidth / Math.max(1, data.rounds.length) : 0);
+
+	// hover/drag tooltip: shows the Influence heatmap for the round under the cursor
+	let tipRound = $state<number | null>(null);
+	let tipX = $state(0);
 
 	function roundAtX(clientX: number): number {
 		if (!river || !svgEl) return selectedIndex;
@@ -62,8 +68,10 @@
 		}
 		onSelect(roundAtX(ev.clientX));
 	}
-	function scrubMove(ev: PointerEvent): void {
-		if (dragging) onSelect(roundAtX(ev.clientX));
+	function hoverMove(ev: PointerEvent): void {
+		if (svgEl) tipX = ev.clientX - svgEl.getBoundingClientRect().left;
+		tipRound = roundAtX(ev.clientX);
+		if (dragging) onSelect(tipRound);
 	}
 	function scrubEnd(ev: PointerEvent): void {
 		dragging = false;
@@ -90,24 +98,7 @@
 			No topic data in the payload.
 		</div>
 	{:else}
-		<!-- legend -->
-		<div class="flex flex-wrap gap-x-3 gap-y-1 px-1 pb-1 text-[10px]">
-			{#each topics.labels as label, i (i)}
-				<button
-					class="inline-flex items-center gap-1 transition-opacity"
-					style="opacity:{hovered === null || hovered === i ? 1 : 0.35}"
-					onmouseenter={() => (hovered = i)}
-					onmouseleave={() => (hovered = null)}
-				>
-					<span class="h-2 w-2 rounded-sm" style="background:{topicColor(i)}"></span>
-					<span class:font-semibold={isLeakTopic(i)} style="color:{isLeakTopic(i) ? LEAK_COLOR : '#475569'}"
-						>T{i}: {label}</span
-					>
-				</button>
-			{/each}
-		</div>
-
-		<div class="min-h-0 flex-1" bind:clientWidth={w} bind:clientHeight={h}>
+		<div class="relative min-h-0 flex-1" bind:clientWidth={w} bind:clientHeight={h}>
 			<svg
 				bind:this={svgEl}
 				class="block h-full w-full"
@@ -120,7 +111,7 @@
 						<path
 							d={a.path}
 							fill={topicColor(a.topicIndex)}
-							opacity={hovered === null ? 0.85 : hovered === a.topicIndex ? 0.95 : 0.15}
+							opacity={hoveredTopic === null ? 0.85 : hoveredTopic === a.topicIndex ? 0.95 : 0.12}
 						></path>
 					{/each}
 
@@ -182,13 +173,43 @@
 						aria-valuenow={selectedIndex}
 						style="touch-action:none"
 						onpointerdown={scrubStart}
-						onpointermove={scrubMove}
+						onpointermove={hoverMove}
 						onpointerup={scrubEnd}
 						onpointercancel={scrubEnd}
+						onpointerleave={() => (tipRound = null)}
 						onkeydown={onKeyNav}
 					></rect>
 				</g>
 			</svg>
+
+			<!-- hover/drag tooltip: Influence per round + aggregate, floated on the side
+			     opposite the cursor so it doesn't cover the river region being read -->
+			{#if tipRound !== null && topics?.influence_by_round}
+				<div
+					class="pointer-events-none absolute top-1 z-20 w-[290px] space-y-1.5 rounded-lg border border-slate-200 bg-white/95 p-2 shadow-xl"
+					style={`left:${tipX > (w || 680) / 2 ? 4 : Math.max(4, (w || 680) - 296)}px`}
+				>
+					<div>
+						<div class="mb-0.5 text-[11px] font-semibold text-slate-700">
+							Influence · round {tipRound}
+						</div>
+						<div class="h-[156px]">
+							<AgentTopicHeatmap
+								{topics}
+								influence={topics.influence_by_round[tipRound]}
+								showLegend={false}
+								compact
+							/>
+						</div>
+					</div>
+					<div>
+						<div class="mb-0.5 text-[11px] font-semibold text-slate-700">Influence · aggregate</div>
+						<div class="h-[188px]">
+							<AgentTopicHeatmap {topics} influence={topics.influence} compact />
+						</div>
+					</div>
+				</div>
+			{/if}
 		</div>
 	{/if}
 </div>

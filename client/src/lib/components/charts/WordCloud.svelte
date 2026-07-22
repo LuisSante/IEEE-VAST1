@@ -8,6 +8,7 @@
 		selectedChannel = null,
 		selectedWords = [],
 		onToggleWord = undefined,
+		hoveredTopic = null,
 		max = 25
 	}: {
 		round: VisualizationRound;
@@ -16,6 +17,8 @@
 		/** words currently used as the event-highlight filter */
 		selectedWords?: string[];
 		onToggleWord?: (word: string) => void;
+		/** topic highlighted by the global legend (dim the rest). */
+		hoveredTopic?: number | null;
 		/** max words per topic */
 		max?: number;
 	} = $props();
@@ -137,7 +140,12 @@
 		<!-- min-h-full + justify-between spreads the topics to fill the panel -->
 		<div class="flex min-h-full flex-col justify-between gap-3">
 			{#each groups as g (g.topic)}
-			<div class:opacity-60={g.themes}>
+			<div
+				class="transition-opacity"
+				style={`opacity:${
+					hoveredTopic !== null && hoveredTopic !== g.topic ? 0.15 : g.themes ? 0.6 : 1
+				}`}
+			>
 				<div class="mb-0.5 flex items-center gap-1.5">
 					<span class="h-2.5 w-2.5 shrink-0 rounded-full" style={`background:${colorOf(g.topic)}`}
 					></span>

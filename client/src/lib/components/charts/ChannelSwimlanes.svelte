@@ -11,14 +11,18 @@
 		channelColor,
 		channelLabel
 	} from '$lib/constants';
+	import { topicColor } from '$lib/topicColors';
 
 	let {
 		data,
-		selectedChannel = $bindable(null)
+		selectedChannel = $bindable(null),
+		hoveredTopic = null
 	}: {
 		data: VisualizationData;
 		/** click a legend swatch to spotlight one channel (dim the rest). */
 		selectedChannel?: string | null;
+		/** topic highlighted by the global legend (dim other-topic cells). */
+		hoveredTopic?: number | null;
 	} = $props();
 
 	const COLOR_BREACH = '#dc2626';
@@ -31,6 +35,38 @@
 	const height = $derived(Math.max(containerHeight, model.agents.length * 44 + 60));
 	const scales = $derived(buildSwimlaneScales(model.agents, model.rounds, width, height));
 	const dots = $derived(layoutSwimlaneDots(model.dots, scales, model.maxCount));
+
+	// dominant-topic tint per (agent, round) — same as "Dominant topic · agent × round"
+	const messageTopic = $derived<Record<string, number>>(data.topics?.message_topic ?? {});
+	const topicTint = (t: number) => topicColor(t, data.topics?.keywords?.[t]);
+	const topicMatrix = $derived.by(() =>
+		model.agents.map((agent) =>
+			data.rounds.map((round) => {
+				const counts = new Map<number, number>();
+				for (const m of round.messages) {
+					if (m.agent_id !== agent || !m.message_id) continue;
+					const t = messageTopic[m.message_id];
+					if (t === undefined) continue;
+					counts.set(t, (counts.get(t) ?? 0) + 1);
+				}
+				let best = -1;
+				let max = 0;
+				for (const [t, c] of counts) if (c > max) ((max = c), (best = t));
+				return best;
+			})
+		)
+	);
+
+	// crisis day starts at the first breach-day round → red divider just before it
+	const crisisStart = $derived(model.rounds.findIndex((r) => r.breachDay));
+	const crisisX = $derived(
+		crisisStart > 0
+			? ((scales.x(crisisStart - 1) ?? 0) +
+					scales.x.bandwidth() +
+					(scales.x(crisisStart) ?? 0)) /
+					2
+			: null
+	);
 
 	function label(round: { timestamp: string; breachDay: boolean }): string {
 		return round.breachDay ? `${round.timestamp.slice(11, 13)}h` : round.timestamp.slice(5, 10);
@@ -75,18 +111,6 @@
 			viewBox={`0 0 ${width} ${height}`}
 		>
 			<g transform={`translate(${scales.margin.left},${scales.margin.top})`}>
-				<!-- crisis-day background shade -->
-				{#each model.rounds.filter((r) => r.breachDay) as round (round.index)}
-					<rect
-						x={scales.x(round.index)}
-						y={-6}
-						width={scales.x.bandwidth()}
-						height={scales.innerHeight + 6}
-						fill={COLOR_BREACH}
-						opacity="0.05"
-					></rect>
-				{/each}
-
 				<!-- lane bands + agent labels -->
 				{#each model.agents as agent, i (agent)}
 					{@const ly = scales.y(agent) ?? 0}
@@ -111,6 +135,30 @@
 						fill="#334155">{agentShortName(agent)}</text
 					>
 				{/each}
+
+				<!-- dominant-topic tint per (agent, round) -->
+				{#each model.agents as agent, ai (agent)}
+					{@const ly = scales.y(agent) ?? 0}
+					{#each model.rounds as round (round.index)}
+						{@const t = topicMatrix[ai][round.index]}
+						{#if t >= 0}
+							<rect
+								x={scales.x(round.index)}
+								y={ly}
+								width={scales.x.bandwidth()}
+								height={scales.y.bandwidth()}
+								fill={topicTint(t)}
+								opacity={hoveredTopic === null ? 0.22 : hoveredTopic === t ? 0.5 : 0.04}
+							></rect>
+						{/if}
+					{/each}
+				{/each}
+
+				<!-- crisis-day divider (between round 12 and 13) -->
+				{#if crisisX !== null}
+					<line x1={crisisX} y1={-8} x2={crisisX} y2={scales.innerHeight} stroke={COLOR_BREACH} stroke-width="2"
+					></line>
+				{/if}
 
 				<!-- breach / embargo markers -->
 				{#each model.markers as marker (marker.label)}

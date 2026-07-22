@@ -4,16 +4,20 @@
 		VisualizationEvent,
 		VisualizationMessage
 	} from '$lib/types/types';
+	import { topicColor } from '$lib/topicColors';
 
 	let {
 		data,
 		highlightWords = [],
+		hoveredTopic = null,
 		selectedEventId = null,
 		onSelectEvent
 	}: {
 		data: VisualizationData;
 		/** words (from the word cloud) whose events get highlighted */
 		highlightWords?: string[];
+		/** topic highlighted by the global legend (dim other-topic cells). */
+		hoveredTopic?: number | null;
 		selectedEventId?: string | null;
 		onSelectEvent?: (event: VisualizationEvent) => void;
 	} = $props();
@@ -102,6 +106,30 @@
 	function cellActive(roundIndex: number, channel: string): boolean {
 		return activeCells.has(`${roundIndex}:${eventToMessageChannel[channel] ?? channel}`);
 	}
+
+	// dominant topic per (round × channel) cell — same as "Dominant topic · channel × round"
+	const messageTopic = $derived<Record<string, number>>(data.topics?.message_topic ?? {});
+	const topicTint = (t: number) => topicColor(t, data.topics?.keywords?.[t]);
+	const cellTopic = $derived.by<Map<string, number>>(() => {
+		const m = new Map<string, number>();
+		for (const round of data.rounds) {
+			for (const channel of eventChannelOrder) {
+				const mch = eventToMessageChannel[channel] ?? channel;
+				const counts = new Map<number, number>();
+				for (const msg of round.messages) {
+					if (msg.channel !== mch || !msg.message_id) continue;
+					const t = messageTopic[msg.message_id];
+					if (t === undefined) continue;
+					counts.set(t, (counts.get(t) ?? 0) + 1);
+				}
+				let best = -1;
+				let max = 0;
+				for (const [t, c] of counts) if (c > max) ((max = c), (best = t));
+				m.set(`${round.index}:${channel}`, best);
+			}
+		}
+		return m;
+	});
 
 	// per-round time extents over its events
 	const extents = $derived.by(() => {
@@ -233,13 +261,22 @@
 			{#each eventChannelOrder as channel, channelIndex (channel)}
 				{@const y = MARGIN.top + channelIndex * channelBandHeight}
 				{#each data.rounds as round, roundIndex (roundIndex)}
+					{@const t = cellTopic.get(`${round.index}:${channel}`) ?? -1}
 					<rect
 						x={MARGIN.left + roundIndex * roundWidth}
 						{y}
 						width={roundWidth}
 						height={channelBandHeight}
-						fill="#64748b"
-						opacity={cellActive(round.index, channel) ? 0.1 : 0}
+						fill={t >= 0 ? topicTint(t) : '#64748b'}
+						opacity={t < 0
+							? cellActive(round.index, channel)
+								? 0.06
+								: 0
+							: hoveredTopic === null
+								? 0.4
+								: hoveredTopic === t
+									? 0.62
+									: 0.05}
 					></rect>
 				{/each}
 				<text
