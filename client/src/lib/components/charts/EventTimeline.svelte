@@ -208,13 +208,6 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
-	{#if anyHighlight}
-		<div class="px-1 pb-1 text-[10px] text-slate-500">
-			highlighting events with:
-			<span class="font-semibold text-blue-600">{highlightWords.join(', ')}</span>
-		</div>
-	{/if}
-
 	<div
 		class="relative min-h-0 flex-1"
 		bind:this={containerEl}

@@ -267,14 +267,19 @@
 			<!-- bottom row: event timeline (highlighted by the word cloud) + messages -->
 			<div class="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-					<div class="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
-						<h2 class="text-[13px] font-semibold text-slate-900">
+					<div class="flex items-center gap-3 border-b border-slate-200 px-3 py-2">
+						<h2 class="shrink-0 text-[13px] font-semibold text-slate-900">
 							Event timeline · click an event for its messages
 						</h2>
 						{#if highlightWords.length}
+							<span class="min-w-0 truncate text-[11px] text-slate-500">
+								highlighting: <span class="font-semibold text-blue-600"
+									>{highlightWords.join(', ')}</span
+								>
+							</span>
 							<button
 								onclick={() => (highlightWords = [])}
-								class="shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100"
+								class="ml-auto shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100"
 							>
 								clear filter
 							</button>
