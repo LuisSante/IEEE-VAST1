@@ -12,7 +12,7 @@
 	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
 	import AgentThemeHeatmap from '$lib/components/charts/AgentThemeHeatmap.svelte';
 	import ChannelThemeHeatmap from '$lib/components/charts/ChannelThemeHeatmap.svelte';
-	import EnvironmentContextPanel from '$lib/components/EnvironmentContextPanel.svelte';
+	import WordCloud from '$lib/components/charts/WordCloud.svelte';
 	import ChannelSwimlanes from '$lib/components/charts/ChannelSwimlanes.svelte';
 	import TopicWordsPanel from '$lib/components/TopicWordsPanel.svelte';
 	import EvidencePanel from '$lib/components/EvidencePanel.svelte';
@@ -215,13 +215,24 @@
 				</div>
 			</section>
 
-			<!-- 2 · context (environment) -->
+			<!-- 2 · messages of the selected round -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="flex items-center border-b border-slate-200 px-3 py-2">
-					<h2 class="text-[13px] font-semibold text-slate-900">Context (environment)</h2>
+				<div class="border-b border-slate-200 px-3 py-2">
+					<h2 class="text-[13px] font-semibold text-slate-900">
+						Messages — round {selectedRoundIndex}{selectedChannel
+							? ` · ${channelLabelFor(selectedChannel)}`
+							: ''}
+					</h2>
 				</div>
-				<div class="min-h-0 flex-1 p-3">
-					<EnvironmentContextPanel environmentContext={selectedRound.environment_context} />
+				<div class="min-h-0 flex-1 px-3 py-2">
+					<EvidencePanel
+						round={selectedRound}
+						{colorByAgent}
+						{selectedChannel}
+						{selectedMessageId}
+						highlightWord={selectedKeyword}
+						highlightColor={selectedKeywordColor}
+					/>
 				</div>
 			</section>
 			</div>
@@ -290,22 +301,15 @@
 					</div>
 				</section>
 
-				<!-- 4 · messages of the selected round -->
+				<!-- 4 · word cloud of the selected round's messages -->
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="border-b border-slate-200 px-3 py-2">
 						<h2 class="text-[13px] font-semibold text-slate-900">
-							Messages — round {selectedRoundIndex}{selectedChannel ? ` · ${channelLabelFor(selectedChannel)}` : ''}
+							Word cloud — round {selectedRoundIndex}{selectedChannel ? ` · ${channelLabelFor(selectedChannel)}` : ''}
 						</h2>
 					</div>
-					<div class="min-h-0 flex-1 px-3 py-2">
-						<EvidencePanel
-						round={selectedRound}
-						{colorByAgent}
-						{selectedChannel}
-						{selectedMessageId}
-						highlightWord={selectedKeyword}
-						highlightColor={selectedKeywordColor}
-					/>
+					<div class="min-h-0 flex-1">
+						<WordCloud round={selectedRound} topics={data.topics} {selectedChannel} />
 					</div>
 				</section>
 			</div>
