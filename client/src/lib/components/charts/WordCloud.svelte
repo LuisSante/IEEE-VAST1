@@ -45,14 +45,26 @@
 	type Word = { word: string; count: number };
 	type TopicGroup = { topic: number; words: Word[]; maxC: number; minC: number; themes: boolean };
 
-	// one word list per ALL topics (like the river). Primary: words from the
-	// round's messages whose dominant topic is that topic. If a topic has none
-	// this round, fall back to its defining keywords ("themes").
+	// one word list per ALL topics (like the river), deduplicated with a HYBRID
+	// rule: a word that is a topic's defining keyword (in topic_words) is anchored
+	// to that topic by NMF affinity; every other word goes to the topic where it's
+	// used most (frequency). Sizing = the word's total frequency in the round.
 	const groups = $derived.by<TopicGroup[]>(() => {
 		const k = topics?.k ?? topics?.labels?.length ?? 0;
 		if (!k) return [];
 		const messageTopic = topics?.message_topic ?? {};
+
+		// affinity: word → topic, using the backend's deduplicated `keywords` list
+		// (the same one shown in the left panel), so a defining keyword lands in
+		// exactly the topic it's listed under (e.g. "governance" → T3)
+		const keywordTopic = new Map<string, number>();
+		topics?.keywords?.forEach((words, topic) => {
+			for (const word of words) keywordTopic.set(word, topic);
+		});
+
+		// per-topic (dominant-message) counts + total round frequency
 		const counters: Map<string, number>[] = Array.from({ length: k }, () => new Map());
+		const total = new Map<string, number>();
 		for (const m of round.messages) {
 			if (selectedChannel && m.channel !== selectedChannel) continue;
 			const topic = m.message_id != null ? messageTopic[m.message_id] : undefined;
@@ -60,32 +72,40 @@
 			for (const w of (m.message || '').toLowerCase().split(/[^a-z]+/)) {
 				if (w.length < 3 || STOPWORDS.has(w)) continue;
 				counters[topic].set(w, (counters[topic].get(w) ?? 0) + 1);
+				total.set(w, (total.get(w) ?? 0) + 1);
 			}
 		}
-		// dedup: each word belongs to a single topic — the one where it's used most
-		const winner = new Map<string, { topic: number; count: number }>();
+
+		// frequency-best topic (for non-keyword words)
+		const freqBest = new Map<string, { topic: number; count: number }>();
 		for (let topic = 0; topic < k; topic++) {
 			for (const [word, count] of counters[topic]) {
-				const cur = winner.get(word);
-				if (!cur || count > cur.count) winner.set(word, { topic, count });
+				const cur = freqBest.get(word);
+				if (!cur || count > cur.count) freqBest.set(word, { topic, count });
 			}
+		}
+
+		// hybrid assignment: keyword → affinity topic, else → frequency topic
+		const assigned = new Map<string, number>();
+		for (const word of total.keys()) {
+			assigned.set(word, keywordTopic.get(word) ?? freqBest.get(word)?.topic ?? 0);
 		}
 
 		const out: TopicGroup[] = [];
 		for (let topic = 0; topic < k; topic++) {
 			let themes = false;
-			let words = [...counters[topic].entries()]
-				.filter(([word]) => winner.get(word)?.topic === topic)
+			let words = [...total.entries()]
+				.filter(([word]) => assigned.get(word) === topic)
 				.map(([word, count]) => ({ word, count }))
 				.sort((a, b) => b.count - a.count || a.word.localeCompare(b.word))
 				.slice(0, max);
 			if (words.length === 0) {
-				// no dominant messages → show the topic's defining keywords (by weight)
+				// nothing assigned this round → show the topic's still-unused keywords
 				themes = true;
-				words = (topics?.topic_words?.[topic] ?? [])
-					.filter((x) => !winner.has(x.word))
+				words = (topics?.keywords?.[topic] ?? [])
+					.filter((word) => !total.has(word))
 					.slice(0, max)
-					.map((x) => ({ word: x.word, count: x.weight }));
+					.map((word, i, arr) => ({ word, count: arr.length - i }));
 			}
 			out.push({
 				topic,
