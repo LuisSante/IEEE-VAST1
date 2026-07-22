@@ -245,43 +245,26 @@
 				</div>
 			</section>
 
-			<!-- 2 · messages: the selected round, or a clicked event's messages -->
+			<!-- 2 · word cloud: its words highlight the event timeline below -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
-					<h2 class="truncate text-[13px] font-semibold text-slate-900">
-						{#if selectedEvent}
-							Event · {eventMessages?.length ?? 0} msgs
-						{:else}
-							Messages — round {selectedRoundIndex}{selectedChannel
-								? ` · ${channelLabelFor(selectedChannel)}`
-								: ''}
-						{/if}
+				<div class="border-b border-slate-200 px-3 py-2">
+					<h2 class="text-[13px] font-semibold text-slate-900">
+						Word cloud — round {selectedRoundIndex}{selectedChannel ? ` · ${channelLabelFor(selectedChannel)}` : ''}
 					</h2>
-					{#if selectedEvent}
-						<button
-							onclick={() => (selectedEvent = null)}
-							class="shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100"
-						>
-							← round
-						</button>
-					{/if}
 				</div>
-				<div class="min-h-0 flex-1 px-3 py-2">
-					<EvidencePanel
+				<div class="min-h-0 flex-1">
+					<WordCloud
 						round={selectedRound}
-						messagesOverride={eventMessages}
-						title={selectedEvent ? selectedEvent.description : null}
-						{colorByAgent}
+						topics={data.topics}
 						{selectedChannel}
-						{selectedMessageId}
-						highlightWord={selectedKeyword}
-						highlightColor={selectedKeywordColor}
+						selectedWords={highlightWords}
+						onToggleWord={toggleHighlightWord}
 					/>
 				</div>
 			</section>
 			</div>
 
-			<!-- bottom row: event timeline (highlighted by the word cloud) + word cloud -->
+			<!-- bottom row: event timeline (highlighted by the word cloud) + messages -->
 			<div class="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
@@ -308,18 +291,35 @@
 				</section>
 
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-					<div class="border-b border-slate-200 px-3 py-2">
-						<h2 class="text-[13px] font-semibold text-slate-900">
-							Word cloud — round {selectedRoundIndex}{selectedChannel ? ` · ${channelLabelFor(selectedChannel)}` : ''}
+					<div class="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
+						<h2 class="truncate text-[13px] font-semibold text-slate-900">
+							{#if selectedEvent}
+								Event · {eventMessages?.length ?? 0} msgs
+							{:else}
+								Messages — round {selectedRoundIndex}{selectedChannel
+									? ` · ${channelLabelFor(selectedChannel)}`
+									: ''}
+							{/if}
 						</h2>
+						{#if selectedEvent}
+							<button
+								onclick={() => (selectedEvent = null)}
+								class="shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100"
+							>
+								← round
+							</button>
+						{/if}
 					</div>
-					<div class="min-h-0 flex-1">
-						<WordCloud
+					<div class="min-h-0 flex-1 px-3 py-2">
+						<EvidencePanel
 							round={selectedRound}
-							topics={data.topics}
+							messagesOverride={eventMessages}
+							title={selectedEvent ? selectedEvent.description : null}
+							{colorByAgent}
 							{selectedChannel}
-							selectedWords={highlightWords}
-							onToggleWord={toggleHighlightWord}
+							{selectedMessageId}
+							highlightWord={selectedKeyword}
+							highlightColor={selectedKeywordColor}
 						/>
 					</div>
 				</section>
