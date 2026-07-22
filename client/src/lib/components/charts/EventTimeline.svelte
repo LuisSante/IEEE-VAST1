@@ -339,21 +339,36 @@
 
 		{#if tip}
 			<div
-				class="pointer-events-none absolute z-10 w-64 rounded-md border border-slate-200 bg-white p-2 text-[11px] leading-snug text-slate-700 shadow-lg"
-				style={`top:${tip.y}px; left:${tip.x}px; transform: translate(${tip.x > cw * 0.6 ? 'calc(-100% - 12px)' : '12px'}, 12px)`}
+				class="pointer-events-none absolute z-10 w-72 overflow-hidden rounded-xl border border-slate-200/80 bg-white/95 text-[11px] leading-snug text-slate-700 shadow-xl ring-1 ring-black/5 backdrop-blur-sm"
+				style={`top:${tip.y}px; left:${tip.x}px; transform: translate(${tip.x > cw * 0.6 ? 'calc(-100% - 14px)' : '14px'}, 10px)`}
 			>
-				<p class="font-semibold text-slate-900">{tip.e.description}</p>
-				<p class="mt-0.5 text-[10px] text-slate-500">
-					{eventChannelLabels[tip.e.channel] ?? tip.e.channel} · {roundLabel(
-						data.rounds[tip.e.round]?.timestamp ?? ''
-					)}{eventTime(tip.e) ? ` · ${eventTime(tip.e)}` : ''}
-				</p>
-				{#if tip.e.outcome}
-					<p class="mt-1"><span class="font-semibold text-slate-500">→ </span>{tip.e.outcome}</p>
-				{/if}
-				{#if tip.e.actors?.length}
-					<p class="mt-1 text-[10px] text-slate-500">{tip.e.actors.join(', ')}</p>
-				{/if}
+				<div class="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-1.5">
+					<span
+						class="rounded-full bg-slate-200/70 px-2 py-0.5 text-[9.5px] font-semibold tracking-wide text-slate-600 uppercase"
+					>
+						{eventChannelLabels[tip.e.channel] ?? tip.e.channel}
+					</span>
+					<span class="text-[10px] font-medium text-slate-400">
+						{roundLabel(data.rounds[tip.e.round]?.timestamp ?? '')}{eventTime(tip.e)
+							? ` · ${eventTime(tip.e)}`
+							: ''}
+					</span>
+				</div>
+				<div class="px-3 py-2">
+					<p class="font-semibold text-slate-900">{tip.e.description}</p>
+					{#if tip.e.outcome}
+						<p class="mt-2 border-l-2 border-blue-400 pl-2 text-slate-600">{tip.e.outcome}</p>
+					{/if}
+					{#if tip.e.actors?.length}
+						<div class="mt-2 flex flex-wrap gap-1">
+							{#each tip.e.actors as actor (actor)}
+								<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] text-slate-500"
+									>{actor}</span
+								>
+							{/each}
+						</div>
+					{/if}
+				</div>
 			</div>
 		{/if}
 	</div>

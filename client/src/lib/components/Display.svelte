@@ -250,7 +250,7 @@
 				<div class="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
 					<h2 class="truncate text-[13px] font-semibold text-slate-900">
 						{#if selectedEvent}
-							Event {selectedEvent.event_id} · {eventMessages?.length ?? 0} msgs
+							Event · {eventMessages?.length ?? 0} msgs
 						{:else}
 							Messages — round {selectedRoundIndex}{selectedChannel
 								? ` · ${channelLabelFor(selectedChannel)}`
