@@ -126,6 +126,17 @@
 		return { x: cx + rChannels * Math.cos(angle), y: cy + rChannels * Math.sin(angle) };
 	}
 
+	// 5-pointed star path centered at (x,y); channel nodes render as stars
+	function starPath(x: number, y: number, outer: number, inner = outer * 0.42): string {
+		const pts: string[] = [];
+		for (let i = 0; i < 10; i++) {
+			const r = i % 2 === 0 ? outer : inner;
+			const a = -Math.PI / 2 + (i * Math.PI) / 5;
+			pts.push(`${(x + r * Math.cos(a)).toFixed(2)},${(y + r * Math.sin(a)).toFixed(2)}`);
+		}
+		return `M${pts.join('L')}Z`;
+	}
+
 	// curved path for A→B (bend separates A→B from B→A)
 	function aaPath(e: AAEdge): string {
 		const s = agentPos(e.source);
@@ -462,14 +473,22 @@
 		selection?.kind === 'pair' && selection.source === e.source && selection.target === e.target;
 
 	// ── per-column analytics for the active filter ──────────────────────────────
+	// vivid yellow → orange → red heat scale for crisis intensity
+	const CRISIS_STOPS = [
+		[250, 204, 21], // yellow-400
+		[249, 115, 22], // orange-500
+		[220, 38, 38] // red-600
+	];
+	const CRISIS_GRADIENT = 'linear-gradient(to right, #facc15, #f97316, #dc2626)';
 	function crisisColor(share: number | null): string {
 		if (share == null) return '#cbd5e1';
 		const t = Math.max(0, Math.min(1, share));
-		const lerp = (a: number[], b: number[], k: number) =>
-			`rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
-		return t < 0.5
-			? lerp([22, 163, 74], [234, 179, 8], t * 2)
-			: lerp([234, 179, 8], [220, 38, 38], (t - 0.5) * 2);
+		const seg = t * (CRISIS_STOPS.length - 1);
+		const i = Math.min(CRISIS_STOPS.length - 2, Math.floor(seg));
+		const k = seg - i;
+		const a = CRISIS_STOPS[i];
+		const b = CRISIS_STOPS[i + 1];
+		return `rgb(${a.map((v, j) => Math.round(v + (b[j] - v) * k)).join(',')})`;
 	}
 
 	const STOPWORDS = new Set(
@@ -690,21 +709,18 @@
 				</path>
 			{/each}
 
-			<!-- channel nodes (squares) — only channels present this round -->
+			<!-- channel nodes (stars) — only channels present this round -->
 			{#each CHANNEL_ORDER as c (c)}
 				{#if g.channels.has(c)}
 					{@const p = channelPos(c)}
 					<g aria-label={`channel ${c}`}>
-						<rect
-							x={p.x - 9}
-							y={p.y - 9}
-							width="18"
-							height="18"
-							rx="3"
+						<path
+							d={starPath(p.x, p.y, 11)}
 							fill="white"
 							stroke={channelColor(c)}
 							stroke-width="2"
-						></rect>
+							stroke-linejoin="round"
+						></path>
 						<title>{channelLabel(c)}</title>
 						<text
 							x={p.x}
@@ -786,6 +802,43 @@
 			</g>
 		{/if}
 	</svg>
+{/snippet}
+
+{#snippet graphLegend()}
+	<div
+		class="pointer-events-none absolute top-2 right-2 space-y-1 text-[11px] leading-none font-medium text-slate-600"
+	>
+		<div class="flex items-center gap-2">
+			<svg width="16" height="16" viewBox="-9 -9 18 18">
+				<path
+					d={starPath(0, 0, 8)}
+					fill="white"
+					stroke="#64748b"
+					stroke-width="1.8"
+					stroke-linejoin="round"
+				></path>
+			</svg>
+			channel node
+		</div>
+		<div class="flex items-center gap-2">
+			<svg width="16" height="16" viewBox="-9 -9 18 18"><circle r="7" fill="#64748b"></circle></svg>
+			agent node
+		</div>
+		<div class="flex items-center gap-2">
+			<svg width="20" height="12" viewBox="0 0 20 12">
+				<line x1="1" y1="6" x2="13" y2="6" stroke="#64748b" stroke-width="2.6"></line>
+				<path d="M12,1.5 L19,6 L12,10.5 Z" fill="#64748b"></path>
+			</svg>
+			agent → agent
+		</div>
+		<div class="flex items-center gap-2">
+			<svg width="20" height="12" viewBox="0 0 20 12">
+				<line x1="1" y1="6" x2="19" y2="6" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="3 2"
+				></line>
+			</svg>
+			agent → channel
+		</div>
+	</div>
 {/snippet}
 
 
@@ -910,8 +963,9 @@
 							{/if}
 						</div>
 					{/if}
-					<div class="min-h-0 flex-1">
+					<div class="relative min-h-0 flex-1">
 						{@render graphSvg(g)}
+						{@render graphLegend()}
 					</div>
 				</div>
 			{/if}
@@ -956,8 +1010,19 @@
 
 	<!-- sparkline of the selected edge's volume + draggable 3-round window -->
 	<div class="px-2 pt-2">
-		<div class="mb-0.5 flex items-center justify-between text-[11px] text-slate-500">
-			<span>{selectionHistory ? panelTitle : 'select an edge to see its volume per round'}</span>
+		<div class="mb-0.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+			<span class="truncate"
+				>{selectionHistory ? panelTitle : 'select an edge to see its volume per round'}</span
+			>
+			<span class="flex shrink-0 items-center gap-1 text-[10px] text-slate-400">
+				<span>crisis</span>
+				<span>low</span>
+				<span
+					class="h-2.5 w-16 rounded-sm ring-1 ring-slate-200"
+					style={`background:${CRISIS_GRADIENT}`}
+				></span>
+				<span>high</span>
+			</span>
 			<span class="shrink-0 font-semibold text-slate-600">
 				round {selectedRoundIndex} · {shortTs(selectedRoundIndex)}
 			</span>
