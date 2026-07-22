@@ -68,29 +68,28 @@
 		return m;
 	});
 
-	function eventText(e: VisualizationEvent): string {
-		const text = e.messages.map((id) => messageById.get(id)?.message || '').join(' ');
-		return text || `${e.description} ${e.outcome}`;
-	}
-
-	// ── word-cloud highlight: an event lights up if its text uses a selected word ──
-	const eventTokens = $derived.by<Map<string, Set<string>>>(() => {
-		const m = new Map<string, Set<string>>();
+	// full searchable text per event: its messages + description + outcome
+	const eventTextById = $derived.by<Map<string, string>>(() => {
+		const m = new Map<string, string>();
 		for (const e of events) {
-			const set = new Set<string>();
-			for (const w of eventText(e).toLowerCase().split(/[^a-z]+/)) if (w.length >= 3) set.add(w);
-			m.set(e.event_id, set);
+			const msg = e.messages.map((id) => messageById.get(id)?.message || '').join(' ');
+			m.set(e.event_id, `${msg} ${e.description} ${e.outcome}`.toLowerCase());
 		}
 		return m;
 	});
-	const highlightSet = $derived(new Set(highlightWords.map((w) => w.toLowerCase())));
-	const anyHighlight = $derived(highlightSet.size > 0);
+
+	// ── word-cloud highlight: an event lights up when a selected word appears in
+	//    its text. Word-boundary + prefix, so "elena" also matches "elenamarquez". ──
+	const highlightRegexes = $derived(
+		highlightWords.map(
+			(w) => new RegExp('\\b' + w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+		)
+	);
+	const anyHighlight = $derived(highlightRegexes.length > 0);
 	function isHighlighted(e: VisualizationEvent): boolean {
 		if (!anyHighlight) return false;
-		const toks = eventTokens.get(e.event_id);
-		if (!toks) return false;
-		for (const w of highlightSet) if (toks.has(w)) return true;
-		return false;
+		const text = eventTextById.get(e.event_id);
+		return text ? highlightRegexes.some((re) => re.test(text)) : false;
 	}
 
 	// which round × channel cells carry any message (for the neutral grid)
@@ -192,6 +191,20 @@
 	function selectEvent(e: VisualizationEvent): void {
 		onSelectEvent?.(e);
 	}
+
+	// hover tooltip: event summary near the cursor
+	let containerEl: HTMLDivElement | undefined;
+	let tip = $state<{ e: VisualizationEvent; x: number; y: number } | null>(null);
+	function showTip(ev: MouseEvent, e: VisualizationEvent): void {
+		if (!containerEl) return;
+		const r = containerEl.getBoundingClientRect();
+		tip = { e, x: ev.clientX - r.left, y: ev.clientY - r.top };
+	}
+	function eventTime(e: VisualizationEvent): string {
+		const s = (e.start || '').slice(11, 16);
+		const end = (e.end || '').slice(11, 16);
+		return end && end !== s ? `${s}–${end}` : s;
+	}
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
@@ -202,7 +215,12 @@
 		</div>
 	{/if}
 
-	<div class="relative min-h-0 flex-1" bind:clientWidth={cw} bind:clientHeight={chH}>
+	<div
+		class="relative min-h-0 flex-1"
+		bind:this={containerEl}
+		bind:clientWidth={cw}
+		bind:clientHeight={chH}
+	>
 		{#if crisisRoundIndex > 0}
 			<div
 				class="pointer-events-none absolute z-[2] text-[11px] font-bold tracking-wide text-[#b42318] uppercase"
@@ -313,10 +331,30 @@
 					aria-label={p.e.description}
 					onclick={() => selectEvent(p.e)}
 					onkeydown={(ev) => ev.key === 'Enter' && selectEvent(p.e)}
-				>
-					<title>{p.e.event_id} · {p.e.description}</title>
-				</rect>
+					onmousemove={(ev) => showTip(ev, p.e)}
+					onmouseleave={() => (tip = null)}
+				></rect>
 			{/each}
 		</svg>
+
+		{#if tip}
+			<div
+				class="pointer-events-none absolute z-10 w-64 rounded-md border border-slate-200 bg-white p-2 text-[11px] leading-snug text-slate-700 shadow-lg"
+				style={`top:${tip.y}px; left:${tip.x}px; transform: translate(${tip.x > cw * 0.6 ? 'calc(-100% - 12px)' : '12px'}, 12px)`}
+			>
+				<p class="font-semibold text-slate-900">{tip.e.description}</p>
+				<p class="mt-0.5 text-[10px] text-slate-500">
+					{eventChannelLabels[tip.e.channel] ?? tip.e.channel} · {roundLabel(
+						data.rounds[tip.e.round]?.timestamp ?? ''
+					)}{eventTime(tip.e) ? ` · ${eventTime(tip.e)}` : ''}
+				</p>
+				{#if tip.e.outcome}
+					<p class="mt-1"><span class="font-semibold text-slate-500">→ </span>{tip.e.outcome}</p>
+				{/if}
+				{#if tip.e.actors?.length}
+					<p class="mt-1 text-[10px] text-slate-500">{tip.e.actors.join(', ')}</p>
+				{/if}
+			</div>
+		{/if}
 	</div>
 </div>
