@@ -62,10 +62,20 @@
 				counters[topic].set(w, (counters[topic].get(w) ?? 0) + 1);
 			}
 		}
+		// dedup: each word belongs to a single topic — the one where it's used most
+		const winner = new Map<string, { topic: number; count: number }>();
+		for (let topic = 0; topic < k; topic++) {
+			for (const [word, count] of counters[topic]) {
+				const cur = winner.get(word);
+				if (!cur || count > cur.count) winner.set(word, { topic, count });
+			}
+		}
+
 		const out: TopicGroup[] = [];
 		for (let topic = 0; topic < k; topic++) {
 			let themes = false;
 			let words = [...counters[topic].entries()]
+				.filter(([word]) => winner.get(word)?.topic === topic)
 				.map(([word, count]) => ({ word, count }))
 				.sort((a, b) => b.count - a.count || a.word.localeCompare(b.word))
 				.slice(0, max);
@@ -73,6 +83,7 @@
 				// no dominant messages → show the topic's defining keywords (by weight)
 				themes = true;
 				words = (topics?.topic_words?.[topic] ?? [])
+					.filter((x) => !winner.has(x.word))
 					.slice(0, max)
 					.map((x) => ({ word: x.word, count: x.weight }));
 			}

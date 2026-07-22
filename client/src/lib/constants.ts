@@ -89,7 +89,7 @@ export const agentShortName = (id: string): string =>
  * `topics.keywords` are kept intact (they still drive coloring and tooltips).
  */
 export const TOPIC_LABELS = [
-	'Data governance',
+	'Access & audit controls',
 	'Product & analytics',
 	'Denials & rebuttals',
 	'External pressure',
