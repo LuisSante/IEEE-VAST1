@@ -1,5 +1,10 @@
 <script lang="ts">
-	import type { GraphSelection, VisualizationData } from '$lib/types/types';
+	import type {
+		GraphSelection,
+		VisualizationData,
+		VisualizationEvent,
+		VisualizationMessage
+	} from '$lib/types/types';
 	import {
 		CHANNEL_ORDER,
 		buildAgentColorMap,
@@ -39,15 +44,40 @@
 		selectedKeywordColor = topicColor(topic, data.topics?.keywords?.[topic]);
 	}
 	let overviewMode = $state<'river' | 'lexicon' | 'channels'>('river');
-	let view = $state<'dashboard' | 'events' | 'graph'>('dashboard');
+	let view = $state<'dashboard' | 'behavior' | 'graph'>('dashboard');
 	// graph-tab edge selection — lives here so it survives tab switches
 	let graphSelection = $state<GraphSelection>(null);
 	let heatmapMode = $state<'aggregate' | 'round' | 'theme'>('aggregate');
+
+	// event timeline (now in the dashboard): word-cloud words highlight events,
+	// and clicking an event shows its messages in the messages panel
+	let highlightWords = $state<string[]>([]);
+	let selectedEvent = $state<VisualizationEvent | null>(null);
+	function toggleHighlightWord(word: string): void {
+		highlightWords = highlightWords.includes(word)
+			? highlightWords.filter((w) => w !== word)
+			: [...highlightWords, word];
+	}
 
 	const roundCount = $derived(data.rounds.length);
 	const agentCount = $derived(data.agent_ids.length);
 	const selectedRound = $derived(data.rounds[selectedRoundIndex]);
 	const colorByAgent = $derived(buildAgentColorMap(data.agent_ids));
+
+	// resolve a selected event's message ids to full messages for the messages panel
+	const messageById = $derived.by<Map<string, VisualizationMessage>>(() => {
+		const m = new Map<string, VisualizationMessage>();
+		for (const r of data.rounds)
+			for (const msg of r.messages) if (msg.message_id) m.set(msg.message_id, msg);
+		return m;
+	});
+	const eventMessages = $derived<VisualizationMessage[] | null>(
+		selectedEvent
+			? selectedEvent.messages
+					.map((id) => messageById.get(id))
+					.filter((m): m is VisualizationMessage => Boolean(m))
+			: null
+	);
 
 	const channelCatalog = $derived.by<{ internal: string[]; public: string[] }>(() => {
 		const present: string[] = [];
@@ -114,10 +144,10 @@
 						dashboard
 					</button>
 					<button
-						onclick={() => (view = 'events')}
-						class={`rounded px-2 py-0.5 ${view === 'events' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+						onclick={() => (view = 'behavior')}
+						class={`rounded px-2 py-0.5 ${view === 'behavior' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
 					>
-						events
+						behavior
 					</button>
 					<button
 						onclick={() => (view = 'graph')}
@@ -144,8 +174,8 @@
 		</header>
 
 		{#if view === 'dashboard'}
-		<!-- main area: [Topics | Influence] over [Context | Messages | Channel] -->
-		<div class="grid min-h-0 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+		<!-- main area: [Topics | Messages] over [Event timeline | Word cloud] -->
+		<div class="grid min-h-0 grid-rows-[minmax(0,2.4fr)_minmax(0,2fr)] gap-2">
 			<!-- top row: topics (wide) + agent heatmaps -->
 			<div class="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
 			<!-- 1 · overview: topic river (with keywords) or crisis lexicon -->
@@ -215,18 +245,32 @@
 				</div>
 			</section>
 
-			<!-- 2 · messages of the selected round -->
+			<!-- 2 · messages: the selected round, or a clicked event's messages -->
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="border-b border-slate-200 px-3 py-2">
-					<h2 class="text-[13px] font-semibold text-slate-900">
-						Messages — round {selectedRoundIndex}{selectedChannel
-							? ` · ${channelLabelFor(selectedChannel)}`
-							: ''}
+				<div class="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
+					<h2 class="truncate text-[13px] font-semibold text-slate-900">
+						{#if selectedEvent}
+							Event {selectedEvent.event_id} · {eventMessages?.length ?? 0} msgs
+						{:else}
+							Messages — round {selectedRoundIndex}{selectedChannel
+								? ` · ${channelLabelFor(selectedChannel)}`
+								: ''}
+						{/if}
 					</h2>
+					{#if selectedEvent}
+						<button
+							onclick={() => (selectedEvent = null)}
+							class="shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100"
+						>
+							← round
+						</button>
+					{/if}
 				</div>
 				<div class="min-h-0 flex-1 px-3 py-2">
 					<EvidencePanel
 						round={selectedRound}
+						messagesOverride={eventMessages}
+						title={selectedEvent ? selectedEvent.description : null}
 						{colorByAgent}
 						{selectedChannel}
 						{selectedMessageId}
@@ -237,9 +281,52 @@
 			</section>
 			</div>
 
-			<!-- bottom row: influence + channel + messages -->
-			<div class="grid min-h-0 grid-cols-3 gap-2">
-				<!-- 3 · agent heatmaps: influence / dominant topic -->
+			<!-- bottom row: event timeline (highlighted by the word cloud) + word cloud -->
+			<div class="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+					<div class="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
+						<h2 class="text-[13px] font-semibold text-slate-900">
+							Event timeline · click an event for its messages
+						</h2>
+						{#if highlightWords.length}
+							<button
+								onclick={() => (highlightWords = [])}
+								class="shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100"
+							>
+								clear filter
+							</button>
+						{/if}
+					</div>
+					<div class="min-h-0 flex-1 p-2">
+						<EventTimeline
+							{data}
+							{highlightWords}
+							selectedEventId={selectedEvent?.event_id ?? null}
+							onSelectEvent={(e) => (selectedEvent = e)}
+						/>
+					</div>
+				</section>
+
+				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+					<div class="border-b border-slate-200 px-3 py-2">
+						<h2 class="text-[13px] font-semibold text-slate-900">
+							Word cloud — round {selectedRoundIndex}{selectedChannel ? ` · ${channelLabelFor(selectedChannel)}` : ''}
+						</h2>
+					</div>
+					<div class="min-h-0 flex-1">
+						<WordCloud
+							round={selectedRound}
+							topics={data.topics}
+							{selectedChannel}
+							selectedWords={highlightWords}
+							onToggleWord={toggleHighlightWord}
+						/>
+					</div>
+				</section>
+			</div>
+		</div>
+		{:else if view === 'behavior'}
+			<div class="grid min-h-0 grid-cols-2 gap-2">
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 					<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 						<h2 class="text-[13px] font-semibold text-slate-900">
@@ -300,31 +387,7 @@
 						{/if}
 					</div>
 				</section>
-
-				<!-- 4 · word cloud of the selected round's messages -->
-				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-					<div class="border-b border-slate-200 px-3 py-2">
-						<h2 class="text-[13px] font-semibold text-slate-900">
-							Word cloud — round {selectedRoundIndex}{selectedChannel ? ` · ${channelLabelFor(selectedChannel)}` : ''}
-						</h2>
-					</div>
-					<div class="min-h-0 flex-1">
-						<WordCloud round={selectedRound} topics={data.topics} {selectedChannel} />
-					</div>
-				</section>
 			</div>
-		</div>
-		{:else if view === 'events'}
-			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="border-b border-slate-200 px-3 py-2">
-					<h2 class="text-[13px] font-semibold text-slate-900">
-						Event timeline · events by channel
-					</h2>
-				</div>
-				<div class="min-h-0 flex-1 p-2">
-					<EventTimeline {data} />
-				</div>
-			</section>
 		{:else if view === 'graph'}
 			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 				<div class="min-h-0 flex-1 p-2">

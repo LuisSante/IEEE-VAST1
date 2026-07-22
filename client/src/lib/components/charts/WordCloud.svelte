@@ -6,13 +6,20 @@
 		round,
 		topics = undefined,
 		selectedChannel = null,
+		selectedWords = [],
+		onToggleWord = undefined,
 		max = 50
 	}: {
 		round: VisualizationRound;
 		topics?: VisualizationTopics;
 		selectedChannel?: string | null;
+		/** words currently used as the event-highlight filter */
+		selectedWords?: string[];
+		onToggleWord?: (word: string) => void;
 		max?: number;
 	} = $props();
+
+	const selectedSet = $derived(new Set(selectedWords));
 
 	// common English stopwords (+ contraction fragments left after tokenizing)
 	const STOPWORDS = new Set([
@@ -97,13 +104,20 @@
 		<p class="text-xs text-slate-400">no words this round</p>
 	{:else}
 		{#each words as w (w.word)}
-			<span
-				class="leading-none font-semibold"
-				style="font-size:{fontSize(w.count)}px; color:{color(w.word)}"
-				title={`${w.word} · ${w.count}`}
+			{@const on = selectedSet.has(w.word)}
+			<button
+				type="button"
+				class="rounded leading-none font-semibold transition-opacity hover:opacity-100 {selectedSet.size &&
+				!on
+					? 'opacity-40'
+					: ''} {on ? 'bg-slate-900/5 ring-1 ring-slate-400' : ''}"
+				style="font-size:{fontSize(w.count)}px; color:{color(w.word)}; padding:0 2px"
+				title={`${w.word} · ${w.count} — click to highlight events`}
+				aria-pressed={on}
+				onclick={() => onToggleWord?.(w.word)}
 			>
 				{w.word}
-			</span>
+			</button>
 		{/each}
 	{/if}
 </div>

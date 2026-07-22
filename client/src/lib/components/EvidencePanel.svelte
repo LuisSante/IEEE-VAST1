@@ -8,7 +8,9 @@
 		selectedChannel = null,
 		selectedMessageId = null,
 		highlightWord = null,
-		highlightColor = '#000'
+		highlightColor = '#000',
+		messagesOverride = null,
+		title = null
 	}: {
 		round: VisualizationRound;
 		colorByAgent: Record<string, string>;
@@ -16,14 +18,21 @@
 		selectedMessageId?: string | null;
 		highlightWord?: string | null;
 		highlightColor?: string;
+		/** explicit message list (e.g. a selected event); overrides the round view */
+		messagesOverride?: VisualizationMessage[] | null;
+		/** header text when showing an override list */
+		title?: string | null;
 	} = $props();
 
+	// override list (an event's messages) wins over the round's own messages
 	const messages = $derived.by<VisualizationMessage[]>(() =>
-		[...round.messages]
-			.filter((m) => !selectedChannel || m.channel === selectedChannel)
-			.sort((a, b) =>
-				(a.timestamp || round.timestamp).localeCompare(b.timestamp || round.timestamp)
-			)
+		messagesOverride
+			? [...messagesOverride].sort((a, b) => (a.timestamp || '').localeCompare(b.timestamp || ''))
+			: [...round.messages]
+					.filter((m) => !selectedChannel || m.channel === selectedChannel)
+					.sort((a, b) =>
+						(a.timestamp || round.timestamp).localeCompare(b.timestamp || round.timestamp)
+					)
 	);
 
 	let listEl: HTMLDivElement | undefined;
@@ -39,7 +48,7 @@
 
 <div class="flex h-full min-h-0 flex-col">
 	<div class="flex items-baseline justify-between px-1 pb-1.5">
-		<span class="truncate text-[11px] text-slate-500">{round.headline || round.timestamp}</span>
+		<span class="truncate text-[11px] text-slate-500">{title ?? round.headline ?? round.timestamp}</span>
 		<span class="shrink-0 text-[11px] text-slate-400">{messages.length} msgs</span>
 	</div>
 	<div bind:this={listEl} class="min-h-0 flex-1 space-y-1.5 overflow-auto pr-1">
