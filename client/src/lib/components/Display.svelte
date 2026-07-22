@@ -9,7 +9,8 @@
 		CHANNEL_ORDER,
 		buildAgentColorMap,
 		isPublicChannel,
-		channelLabel as channelLabelFor
+		channelLabel as channelLabelFor,
+		agentShortName
 	} from '$lib/constants';
 	import { topicColor } from '$lib/topicColors';
 	import TopicRiver from '$lib/components/charts/TopicRiver.svelte';
@@ -32,6 +33,21 @@
 	let selectedRoundIndex = $state(0);
 	let selectedChannel = $state<string | null>(null);
 	let selectedMessageId = $state<string | null>(null);
+	// a dot in the channels overview pins agent + round + channel — the word cloud
+	// and the messages panel filter down to that agent's messages (toggle to clear)
+	let selectedAgent = $state<string | null>(null);
+	function pickDot(agent: string, round: number, channel: string): void {
+		const same =
+			selectedAgent === agent && selectedRoundIndex === round && selectedChannel === channel;
+		if (same) {
+			selectedAgent = null;
+			selectedChannel = null;
+			return;
+		}
+		selectedAgent = agent;
+		selectedRoundIndex = round;
+		selectedChannel = channel;
+	}
 	// a topic keyword clicked in panel 1 → painted in the messages panel
 	let selectedKeyword = $state<string | null>(null);
 	let selectedKeywordColor = $state('#000');
@@ -44,6 +60,11 @@
 		selectedKeywordColor = topicColor(topic, data.topics?.keywords?.[topic]);
 	}
 	let overviewMode = $state<'river' | 'lexicon' | 'channels'>('river');
+	// the agent pin is a channels-overview concept — drop it when leaving that mode
+	// so river/lexicon don't silently filter the word cloud by an unseen selection
+	$effect(() => {
+		if (overviewMode !== 'channels') selectedAgent = null;
+	});
 	let view = $state<'dashboard' | 'behavior' | 'graph'>('dashboard');
 	// graph-tab edge selection — lives here so it survives tab switches
 	let graphSelection = $state<GraphSelection>(null);
@@ -163,7 +184,9 @@
 				</div>
 			</div>
 			<div class="flex items-center gap-2">
-				<span class="hidden text-xs text-slate-500 sm:inline">{roundCount} rounds · {agentCount} agents</span>
+				<span class="hidden text-xs text-slate-500 sm:inline"
+					>{roundCount} rounds · {agentCount} agents</span
+				>
 				<label class="flex items-center gap-1.5 text-xs text-slate-500">
 					<span class="font-medium">round</span>
 					<select
@@ -171,7 +194,9 @@
 						class="h-7 w-40 rounded-md border border-slate-300 bg-white px-2 py-0 text-[12px] leading-tight text-slate-900 shadow-sm outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-400"
 					>
 						{#each data.rounds as round (round.index)}
-							<option value={round.index}>{`${round.index} · ${round.timestamp.slice(5, 16).replace('T', ' ')}`}</option>
+							<option value={round.index}
+								>{`${round.index} · ${round.timestamp.slice(5, 16).replace('T', ' ')}`}</option
+							>
 						{/each}
 					</select>
 				</label>
@@ -207,165 +232,180 @@
 		{/if}
 
 		{#if view === 'dashboard'}
-		<!-- main area: [Topics | Messages] over [Event timeline | Word cloud] -->
-		<div class="grid min-h-0 grid-rows-[minmax(0,2.4fr)_minmax(0,2fr)] gap-2">
-			<!-- top row: topics (wide) + agent heatmaps -->
-			<div class="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
-			<!-- 1 · overview: topic river (with keywords) or crisis lexicon -->
-			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
-					<h2 class="text-[13px] font-semibold text-slate-900">
-						{overviewMode === 'river'
-							? `Topics — river + keywords · ${channelLabel}`
-							: overviewMode === 'lexicon'
-								? 'Topics — crisis lexicon — normal vs. crisis language'
-								: 'Channels per agent — ring = channel debut'}
-					</h2>
-					<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[11px] font-medium">
-						<button
-							onclick={() => (overviewMode = 'river')}
-							class={`rounded px-2 py-0.5 ${overviewMode === 'river' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-						>
-							river
-						</button>
-						<button
-							onclick={() => (overviewMode = 'lexicon')}
-							class={`rounded px-2 py-0.5 ${overviewMode === 'lexicon' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-						>
-							lexicon
-						</button>
-						<button
-							onclick={() => (overviewMode = 'channels')}
-							class={`rounded px-2 py-0.5 ${overviewMode === 'channels' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
-						>
-							channels
-						</button>
-					</div>
-				</div>
-				<div class="min-h-0 flex-1 p-1">
-					{#if overviewMode === 'river'}
-						<div class="flex h-full min-h-0">
-							<!-- keywords only make sense alongside the river -->
-							<div class="w-52 shrink-0 overflow-auto border-r border-slate-200 pr-1">
-								{#if data.topics}
-									<TopicWordsPanel
-										topics={data.topics}
-										{selectedKeyword}
-										onSelectKeyword={pickKeyword}
-									/>
-								{/if}
-							</div>
-							<div class="min-h-0 flex-1 pl-1">
-								<TopicRiver
-									{data}
-									weights={activeWeights}
-									selectedIndex={selectedRoundIndex}
-									onSelect={(index) => (selectedRoundIndex = index)}
-									{hoveredTopic}
-								/>
+			<!-- main area: [Topics | Messages] over [Event timeline | Word cloud] -->
+			<div class="grid min-h-0 grid-rows-[minmax(0,2.4fr)_minmax(0,2fr)] gap-2">
+				<!-- top row: topics (wide) + agent heatmaps -->
+				<div class="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+					<!-- 1 · overview: topic river (with keywords) or crisis lexicon -->
+					<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+						<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
+							<h2 class="text-[13px] font-semibold text-slate-900">
+								{overviewMode === 'river'
+									? `Topics — river + keywords · ${channelLabel}`
+									: overviewMode === 'lexicon'
+										? 'Topics — crisis lexicon — normal vs. crisis language'
+										: 'Channels per agent — ring = channel debut'}
+							</h2>
+							<div
+								class="inline-flex rounded-md border border-slate-200 p-0.5 text-[11px] font-medium"
+							>
+								<button
+									onclick={() => (overviewMode = 'river')}
+									class={`rounded px-2 py-0.5 ${overviewMode === 'river' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+								>
+									river
+								</button>
+								<button
+									onclick={() => (overviewMode = 'lexicon')}
+									class={`rounded px-2 py-0.5 ${overviewMode === 'lexicon' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+								>
+									lexicon
+								</button>
+								<button
+									onclick={() => (overviewMode = 'channels')}
+									class={`rounded px-2 py-0.5 ${overviewMode === 'channels' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}
+								>
+									channels
+								</button>
 							</div>
 						</div>
-					{:else if overviewMode === 'lexicon'}
-						<LexiconBars
-							{data}
-							selectedIndex={selectedRoundIndex}
-							onSelect={(index) => (selectedRoundIndex = index)}
-							{selectedMessageId}
-							onSelectMessage={(id) => (selectedMessageId = id)}
-						/>
-					{:else}
-						<ChannelSwimlanes {data} bind:selectedChannel {hoveredTopic} />
-					{/if}
-				</div>
-			</section>
-
-			<!-- 2 · word cloud: its words highlight the event timeline below -->
-			<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-				<div class="border-b border-slate-200 px-3 py-2">
-					<h2 class="text-[13px] font-semibold text-slate-900">
-						Word cloud — round {selectedRoundIndex}{selectedChannel ? ` · ${channelLabelFor(selectedChannel)}` : ''}
-					</h2>
-				</div>
-				<div class="min-h-0 flex-1">
-					<WordCloud
-						round={selectedRound}
-						topics={data.topics}
-						{selectedChannel}
-						selectedWords={highlightWords}
-						onToggleWord={toggleHighlightWord}
-						{hoveredTopic}
-					/>
-				</div>
-			</section>
-			</div>
-
-			<!-- bottom row: event timeline (highlighted by the word cloud) + messages -->
-			<div class="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
-				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-					<div class="flex items-center gap-3 border-b border-slate-200 px-3 py-2">
-						<h2 class="shrink-0 text-[13px] font-semibold text-slate-900">
-							Event timeline · click an event for its messages
-						</h2>
-						{#if highlightWords.length}
-							<span class="min-w-0 truncate text-[11px] text-slate-500">
-								highlighting: <span class="font-semibold text-blue-600"
-									>{highlightWords.join(', ')}</span
-								>
-							</span>
-							<button
-								onclick={() => (highlightWords = [])}
-								class="ml-auto shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100"
-							>
-								clear filter
-							</button>
-						{/if}
-					</div>
-					<div class="min-h-0 flex-1 p-2">
-						<EventTimeline
-							{data}
-							{highlightWords}
-							{hoveredTopic}
-							selectedEventId={selectedEvent?.event_id ?? null}
-							onSelectEvent={(e) => (selectedEvent = e)}
-						/>
-					</div>
-				</section>
-
-				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
-					<div class="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2">
-						<h2 class="truncate text-[13px] font-semibold text-slate-900">
-							{#if selectedEvent}
-								Event · {eventMessages?.length ?? 0} msgs
+						<div class="min-h-0 flex-1 p-1">
+							{#if overviewMode === 'river'}
+								<div class="flex h-full min-h-0">
+									<!-- keywords only make sense alongside the river -->
+									<div class="w-52 shrink-0 overflow-auto border-r border-slate-200 pr-1">
+										{#if data.topics}
+											<TopicWordsPanel
+												topics={data.topics}
+												{selectedKeyword}
+												onSelectKeyword={pickKeyword}
+											/>
+										{/if}
+									</div>
+									<div class="min-h-0 flex-1 pl-1">
+										<TopicRiver
+											{data}
+											weights={activeWeights}
+											selectedIndex={selectedRoundIndex}
+											onSelect={(index) => (selectedRoundIndex = index)}
+											{hoveredTopic}
+										/>
+									</div>
+								</div>
+							{:else if overviewMode === 'lexicon'}
+								<LexiconBars
+									{data}
+									selectedIndex={selectedRoundIndex}
+									onSelect={(index) => (selectedRoundIndex = index)}
+									{selectedMessageId}
+									onSelectMessage={(id) => (selectedMessageId = id)}
+								/>
 							{:else}
-								Messages — round {selectedRoundIndex}{selectedChannel
-									? ` · ${channelLabelFor(selectedChannel)}`
-									: ''}
+								<ChannelSwimlanes
+									{data}
+									bind:selectedChannel
+									{selectedAgent}
+									selectedRound={selectedRoundIndex}
+									onPick={pickDot}
+									{hoveredTopic}
+								/>
 							{/if}
-						</h2>
-						{#if selectedEvent}
-							<button
-								onclick={() => (selectedEvent = null)}
-								class="shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100"
-							>
-								← round
-							</button>
-						{/if}
-					</div>
-					<div class="min-h-0 flex-1 px-3 py-2">
-						<EvidencePanel
-							round={selectedRound}
-							messagesOverride={eventMessages}
-							title={selectedEvent ? selectedEvent.description : null}
-							{colorByAgent}
-							{selectedChannel}
-							{selectedMessageId}
-							highlightWord={selectedKeyword}
-							highlightColor={selectedKeywordColor}
-						/>
-					</div>
-				</section>
+						</div>
+					</section>
+
+					<!-- 2 · word cloud: its words highlight the event timeline below -->
+					<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+						<div class="border-b border-slate-200 px-3 py-2">
+							<h2 class="text-[13px] font-semibold text-slate-900">
+								Word cloud — round {selectedRoundIndex}{selectedChannel
+									? ` · ${channelLabelFor(selectedChannel)}`
+									: ''}{selectedAgent ? ` · ${agentShortName(selectedAgent)}` : ''}
+							</h2>
+						</div>
+						<div class="min-h-0 flex-1">
+							<WordCloud
+								round={selectedRound}
+								topics={data.topics}
+								{selectedChannel}
+								{selectedAgent}
+								selectedWords={highlightWords}
+								onToggleWord={toggleHighlightWord}
+								{hoveredTopic}
+							/>
+						</div>
+					</section>
+				</div>
+
+				<!-- bottom row: event timeline (highlighted by the word cloud) + messages -->
+				<div class="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+					<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+						<div class="flex items-center gap-3 border-b border-slate-200 px-3 py-2">
+							<h2 class="shrink-0 text-[13px] font-semibold text-slate-900">
+								Event timeline · click an event for its messages
+							</h2>
+							{#if highlightWords.length}
+								<span class="min-w-0 truncate text-[11px] text-slate-500">
+									highlighting: <span class="font-semibold text-blue-600"
+										>{highlightWords.join(', ')}</span
+									>
+								</span>
+								<button
+									onclick={() => (highlightWords = [])}
+									class="ml-auto shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100"
+								>
+									clear filter
+								</button>
+							{/if}
+						</div>
+						<div class="min-h-0 flex-1 p-2">
+							<EventTimeline
+								{data}
+								{highlightWords}
+								{hoveredTopic}
+								selectedEventId={selectedEvent?.event_id ?? null}
+								onSelectEvent={(e) => (selectedEvent = e)}
+							/>
+						</div>
+					</section>
+
+					<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
+						<div
+							class="flex items-center justify-between gap-2 border-b border-slate-200 px-3 py-2"
+						>
+							<h2 class="truncate text-[13px] font-semibold text-slate-900">
+								{#if selectedEvent}
+									Event · {eventMessages?.length ?? 0} msgs
+								{:else}
+									Messages — round {selectedRoundIndex}{selectedChannel
+										? ` · ${channelLabelFor(selectedChannel)}`
+										: ''}{selectedAgent ? ` · ${agentShortName(selectedAgent)}` : ''}
+								{/if}
+							</h2>
+							{#if selectedEvent}
+								<button
+									onclick={() => (selectedEvent = null)}
+									class="shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 hover:bg-slate-100"
+								>
+									← round
+								</button>
+							{/if}
+						</div>
+						<div class="min-h-0 flex-1 px-3 py-2">
+							<EvidencePanel
+								round={selectedRound}
+								messagesOverride={eventMessages}
+								title={selectedEvent ? selectedEvent.description : null}
+								{colorByAgent}
+								{selectedChannel}
+								{selectedAgent}
+								{selectedMessageId}
+								highlightWord={selectedKeyword}
+								highlightColor={selectedKeywordColor}
+							/>
+						</div>
+					</section>
+				</div>
 			</div>
-		</div>
 		{:else if view === 'behavior'}
 			<div class="grid min-h-0 grid-cols-2 gap-2">
 				<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
@@ -375,7 +415,9 @@
 								? 'Dominant topic · agent × round'
 								: `Influence · ${heatmapMode === 'round' ? `round ${selectedRoundIndex}` : channelLabel}`}
 						</h2>
-						<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[10px] font-medium">
+						<div
+							class="inline-flex rounded-md border border-slate-200 p-0.5 text-[10px] font-medium"
+						>
 							<button
 								onclick={() => (heatmapMode = 'aggregate')}
 								class={`rounded px-1.5 py-0.5 ${heatmapMode === 'aggregate' ? 'bg-slate-900 text-white' : 'text-slate-500 hover:bg-slate-100'}`}

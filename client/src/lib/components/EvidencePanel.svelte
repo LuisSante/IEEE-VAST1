@@ -6,6 +6,7 @@
 		round,
 		colorByAgent,
 		selectedChannel = null,
+		selectedAgent = null,
 		selectedMessageId = null,
 		highlightWord = null,
 		highlightColor = '#000',
@@ -15,6 +16,8 @@
 		round: VisualizationRound;
 		colorByAgent: Record<string, string>;
 		selectedChannel?: string | null;
+		/** pin the list to one agent's messages (from the channels overview). */
+		selectedAgent?: string | null;
 		selectedMessageId?: string | null;
 		highlightWord?: string | null;
 		highlightColor?: string;
@@ -30,6 +33,7 @@
 			? [...messagesOverride].sort((a, b) => (a.timestamp || '').localeCompare(b.timestamp || ''))
 			: [...round.messages]
 					.filter((m) => !selectedChannel || m.channel === selectedChannel)
+					.filter((m) => !selectedAgent || m.agent_id === selectedAgent)
 					.sort((a, b) =>
 						(a.timestamp || round.timestamp).localeCompare(b.timestamp || round.timestamp)
 					)
@@ -48,7 +52,9 @@
 
 <div class="flex h-full min-h-0 flex-col">
 	<div class="flex items-baseline justify-between px-1 pb-1.5">
-		<span class="truncate text-[11px] text-slate-500">{title ?? round.headline ?? round.timestamp}</span>
+		<span class="truncate text-[11px] text-slate-500"
+			>{title ?? round.headline ?? round.timestamp}</span
+		>
 		<span class="shrink-0 text-[11px] text-slate-400">{messages.length} msgs</span>
 	</div>
 	<div bind:this={listEl} class="min-h-0 flex-1 space-y-1.5 overflow-auto pr-1">

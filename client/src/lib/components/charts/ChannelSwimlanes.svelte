@@ -5,25 +5,31 @@
 		buildSwimlaneScales,
 		layoutSwimlaneDots
 	} from '$lib/viz/channelSwimlanes';
-	import {
-		CHANNEL_ORDER,
-		agentShortName,
-		channelColor,
-		channelLabel
-	} from '$lib/constants';
+	import { CHANNEL_ORDER, agentShortName, channelColor, channelLabel } from '$lib/constants';
 	import { topicColor } from '$lib/topicColors';
 
 	let {
 		data,
 		selectedChannel = $bindable(null),
+		selectedAgent = null,
+		selectedRound = null,
+		onPick = undefined,
 		hoveredTopic = null
 	}: {
 		data: VisualizationData;
 		/** click a legend swatch to spotlight one channel (dim the rest). */
 		selectedChannel?: string | null;
+		/** agent pinned by clicking a dot — spotlight that exact dot. */
+		selectedAgent?: string | null;
+		/** round of the pinned dot (paired with selectedAgent + selectedChannel). */
+		selectedRound?: number | null;
+		/** click a dot → pin its (agent, round, channel) across the dashboard. */
+		onPick?: (agent: string, round: number, channel: string) => void;
 		/** topic highlighted by the global legend (dim other-topic cells). */
 		hoveredTopic?: number | null;
 	} = $props();
+
+	const COLOR_PIN = '#0f172a';
 
 	const COLOR_BREACH = '#dc2626';
 
@@ -61,10 +67,7 @@
 	const crisisStart = $derived(model.rounds.findIndex((r) => r.breachDay));
 	const crisisX = $derived(
 		crisisStart > 0
-			? ((scales.x(crisisStart - 1) ?? 0) +
-					scales.x.bandwidth() +
-					(scales.x(crisisStart) ?? 0)) /
-					2
+			? ((scales.x(crisisStart - 1) ?? 0) + scales.x.bandwidth() + (scales.x(crisisStart) ?? 0)) / 2
 			: null
 	);
 
@@ -76,6 +79,21 @@
 	}
 	function toggleChannel(channel: string): void {
 		selectedChannel = selectedChannel === channel ? null : channel;
+	}
+	const hasPin = $derived(selectedAgent !== null);
+	function isPinned(dot: { agent: string; roundIndex: number; channel: string }): boolean {
+		return (
+			selectedAgent === dot.agent &&
+			selectedRound === dot.roundIndex &&
+			selectedChannel === dot.channel
+		);
+	}
+	// opacity for a dot: the pinned one pops; while a pin is active the rest fade,
+	// otherwise fall back to the channel-legend spotlight (isDim).
+	function dotOpacity(dot: { agent: string; roundIndex: number; channel: string }): number {
+		if (isPinned(dot)) return 1;
+		if (hasPin) return 0.12;
+		return isDim(dot.channel) ? 0.12 : 1;
 	}
 </script>
 
@@ -115,7 +133,12 @@
 				{#each model.agents as agent, i (agent)}
 					{@const ly = scales.y(agent) ?? 0}
 					{#if i % 2 === 1}
-						<rect x={0} y={ly} width={scales.innerWidth} height={scales.y.bandwidth()} fill="#f8fafc"
+						<rect
+							x={0}
+							y={ly}
+							width={scales.innerWidth}
+							height={scales.y.bandwidth()}
+							fill="#f8fafc"
 						></rect>
 					{/if}
 					<line
@@ -156,7 +179,13 @@
 
 				<!-- crisis-day divider (between round 12 and 13) -->
 				{#if crisisX !== null}
-					<line x1={crisisX} y1={-8} x2={crisisX} y2={scales.innerHeight} stroke={COLOR_BREACH} stroke-width="2"
+					<line
+						x1={crisisX}
+						y1={-8}
+						x2={crisisX}
+						y2={scales.innerHeight}
+						stroke={COLOR_BREACH}
+						stroke-width="2"
 					></line>
 				{/if}
 
@@ -173,14 +202,29 @@
 						stroke-dasharray="2 2"
 						opacity="0.8"
 					></line>
-					<text x={mx} y={-11} text-anchor="middle" font-size="9" fill={COLOR_BREACH} font-weight="500"
-						>{marker.label}</text
+					<text
+						x={mx}
+						y={-11}
+						text-anchor="middle"
+						font-size="9"
+						fill={COLOR_BREACH}
+						font-weight="500">{marker.label}</text
 					>
 				{/each}
 
-				<!-- dots: one per (agent, round, channel) -->
+				<!-- dots: one per (agent, round, channel) — click to pin across the dashboard -->
 				{#each dots as dot (dot.agent + dot.roundIndex + dot.channel)}
-					<g opacity={isDim(dot.channel) ? 0.12 : 1}>
+					<g
+						class="cursor-pointer"
+						opacity={dotOpacity(dot)}
+						role="button"
+						tabindex="0"
+						aria-label={`${agentShortName(dot.agent)} · ${channelLabel(dot.channel)} · round ${dot.roundIndex}`}
+						onclick={() => onPick?.(dot.agent, dot.roundIndex, dot.channel)}
+						onkeydown={(e) =>
+							(e.key === 'Enter' || e.key === ' ') &&
+							(e.preventDefault(), onPick?.(dot.agent, dot.roundIndex, dot.channel))}
+					>
 						{#if dot.isDebut}
 							<circle
 								cx={dot.cx}
@@ -189,6 +233,16 @@
 								fill="none"
 								stroke={channelColor(dot.channel)}
 								stroke-width="1.5"
+							></circle>
+						{/if}
+						{#if isPinned(dot)}
+							<circle
+								cx={dot.cx}
+								cy={dot.cy}
+								r={dot.r + 4.5}
+								fill="none"
+								stroke={COLOR_PIN}
+								stroke-width="2"
 							></circle>
 						{/if}
 						<circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={channelColor(dot.channel)}>
