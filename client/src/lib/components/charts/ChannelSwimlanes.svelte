@@ -133,8 +133,8 @@
 		return isDim(dot.channel) ? 0.12 : 1;
 	}
 
-	// ── click-to-open detail card ────────────────────────────────────────────────
-	// the messages behind the clicked dot: one agent, one round, one channel.
+	// ── hover tooltip (styled + positioned like the EventTimeline tooltip) ─────────
+	// the messages behind the hovered dot: one agent, one round, one channel.
 	const tipRound = $derived(
 		tip ? (model.rounds.find((r) => r.index === tip!.dot.roundIndex) ?? null) : null
 	);
@@ -157,30 +157,45 @@
 		const ts = tipRound.timestamp || '';
 		return tipRound.breachDay ? `${ts.slice(11, 16)} · ${ts.slice(5, 10)}` : ts.slice(0, 10);
 	}
-	function sameDot(a: PositionedDot, b: PositionedDot): boolean {
-		return a.agent === b.agent && a.roundIndex === b.roundIndex && a.channel === b.channel;
+	// follow the cursor like the EventTimeline tooltip; final placement is clamped below.
+	function showTip(ev: MouseEvent, dot: PositionedDot): void {
+		if (!containerEl) return;
+		const r = containerEl.getBoundingClientRect();
+		tip = { dot, x: ev.clientX - r.left, y: ev.clientY - r.top };
 	}
-	// place the card at the clicked dot's center (works for click and keyboard alike).
-	function activateDot(ev: Event, dot: PositionedDot): void {
-		ev.stopPropagation();
+	// click still pins the (agent, round, channel) across the dashboard.
+	function pinDot(dot: PositionedDot): void {
 		onPick?.(dot.agent, dot.roundIndex, dot.channel);
-		if (tip && sameDot(tip.dot, dot)) {
-			tip = null;
+	}
+
+	// keep the card fully inside the panel: measure it, prefer above-right of the
+	// cursor, flip below/left when it would overflow, then clamp to the container so
+	// it never runs off-screen (the top rows used to push the card off the top edge).
+	let cardEl = $state<HTMLDivElement>();
+	let cardPos = $state<{ left: number; top: number } | null>(null);
+	$effect(() => {
+		const t = tip; // re-run when the hovered dot…
+		const cw = containerWidth; // …or the panel size changes
+		const ch = containerHeight;
+		if (!t || !cardEl) {
+			cardPos = null;
 			return;
 		}
-		const target = ev.currentTarget as Element | null;
-		if (!containerEl || !target) return;
-		const cr = containerEl.getBoundingClientRect();
-		const tr = target.getBoundingClientRect();
-		tip = { dot, x: tr.left + tr.width / 2 - cr.left, y: tr.top + tr.height / 2 - cr.top };
-	}
+		const w = cardEl.offsetWidth;
+		const h = cardEl.offsetHeight;
+		const pad = 8;
+		const gap = 14;
+		// horizontal: prefer to the right of the cursor, flip left on overflow
+		let left = t.x + gap;
+		if (left + w > cw - pad) left = t.x - gap - w;
+		left = Math.max(pad, Math.min(left, cw - w - pad));
+		// vertical: prefer above the cursor, flip below when it would clip the top
+		let top = t.y - gap - h;
+		if (top < pad) top = t.y + gap;
+		top = Math.max(pad, Math.min(top, ch - h - pad));
+		cardPos = { left, top };
+	});
 </script>
-
-<!-- dismiss the detail card on any click outside a dot (dots stopPropagation) or Escape -->
-<svelte:window
-	onclick={() => (tip = null)}
-	onkeydown={(e) => e.key === 'Escape' && (tip = null)}
-/>
 
 <div class="flex h-full min-h-0 flex-col">
 	<!-- channel legend (click to spotlight) — grouped as the two lane sub-rows:
@@ -336,9 +351,11 @@
 						role="button"
 						tabindex="0"
 						aria-label={`${agentShortName(dot.agent)} · ${channelLabel(dot.channel)} · round ${dot.roundIndex}`}
-						onclick={(e) => activateDot(e, dot)}
+						onmousemove={(e) => showTip(e, dot)}
+						onmouseleave={() => (tip = null)}
+						onclick={(e) => (e.stopPropagation(), pinDot(dot))}
 						onkeydown={(e) =>
-							(e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), activateDot(e, dot))}
+							(e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pinDot(dot))}
 					>
 						{#if dot.isDebut}
 							{@const novel = dot.roundIndex >= crisisFromIndex}
@@ -372,14 +389,7 @@
 								stroke-width="2"
 							></circle>
 						{/if}
-						<circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={channelColor(dot.channel)}>
-							<title
-								>{agentShortName(dot.agent)} · {channelLabel(dot.channel)} · {dot.count} msg{dot.count >
-								1
-									? 's'
-									: ''}{dot.isDebut ? ' · debut' : ''}</title
-							>
-						</circle>
+						<circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={channelColor(dot.channel)}></circle>
 					</g>
 				{/each}
 
@@ -403,8 +413,11 @@
 
 		{#if tip}
 			<div
+				bind:this={cardEl}
 				class="pointer-events-none absolute z-10 w-72 overflow-hidden rounded-xl border border-slate-200/80 bg-white/95 text-[11px] leading-snug text-slate-700 shadow-xl ring-1 ring-black/5 backdrop-blur-sm"
-				style={`top:${tip.y}px; left:${tip.x}px; transform: translate(${tip.x > containerWidth * 0.6 ? 'calc(-100% - 12px)' : '12px'}, ${tip.y > containerHeight * 0.6 ? 'calc(-100% - 10px)' : '10px'})`}
+				style={cardPos
+					? `left:${cardPos.left}px; top:${cardPos.top}px`
+					: 'left:0; top:0; visibility:hidden'}
 			>
 				<div
 					class="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-1.5"
