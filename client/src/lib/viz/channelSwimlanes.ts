@@ -1,7 +1,7 @@
 import { scaleBand, type ScaleBand } from 'd3';
 
 import type { VisualizationData } from '$lib/types/types';
-import { CHANNEL_ORDER } from '$lib/constants';
+import { CHANNEL_ORDER, agentSeniority, type Seniority } from '$lib/constants';
 
 /**
  * Channel-usage swimlanes: one lane per agent, rounds on the X axis, one dot per
@@ -25,28 +25,37 @@ export interface SwimlaneRound {
 	breachDay: boolean;
 }
 
-export interface SwimlaneMarker {
-	index: number;
+/** A seniority group of agent rows, rendered as a labelled band in the swimlane. */
+export interface SwimlaneBand {
+	key: Seniority;
+	/** short uppercase gutter label, e.g. 'SENIORS'. */
 	label: string;
-	kind: 'structure' | 'breach';
+	/** agent ids in this band, in their original order. */
+	agents: string[];
 }
 
 export interface ChannelSwimlanesData {
 	agents: string[];
+	/** agent rows grouped by seniority, seniors first (drives the band dividers). */
+	bands: SwimlaneBand[];
 	dots: ChannelDot[];
 	rounds: SwimlaneRound[];
-	markers: SwimlaneMarker[];
 	maxCount: number;
 	/** number of distinct (agent, channel) pairs that debuted on the crisis day. */
 	debutCount: number;
 }
 
 const BREACH_DATE = '2046-06-05';
-const BREACH_TS = '2046-06-05T17:00:00';
-const EMBARGO_TS = '2046-06-05T18:00:00';
 
 export function buildChannelSwimlanes(data: VisualizationData): ChannelSwimlanesData {
-	const agents = [...data.agent_ids];
+	// order rows by seniority so P2's "change of ownership" reads as a vertical band:
+	// seniors on top, junior interns below. Original order is kept within each band.
+	const seniors = data.agent_ids.filter((id) => agentSeniority(id) === 'senior');
+	const juniors = data.agent_ids.filter((id) => agentSeniority(id) === 'junior');
+	const agents = [...seniors, ...juniors];
+	const bands: SwimlaneBand[] = [];
+	if (seniors.length) bands.push({ key: 'senior', label: 'SENIORS', agents: seniors });
+	if (juniors.length) bands.push({ key: 'junior', label: 'JUNIORS', agents: juniors });
 	const rounds: SwimlaneRound[] = data.rounds.map((r) => ({
 		index: r.index,
 		timestamp: r.timestamp,
@@ -94,17 +103,10 @@ export function buildChannelSwimlanes(data: VisualizationData): ChannelSwimlanes
 			.map((d) => `${d.agent}|${d.channel}`)
 	).size;
 
-	const markers: SwimlaneMarker[] = [];
-	const idxOf = (ts: string) => rounds.find((r) => r.timestamp === ts)?.index ?? -1;
-	const breachIdx = idxOf(BREACH_TS);
-	const embargoIdx = idxOf(EMBARGO_TS);
-	if (breachIdx >= 0) markers.push({ index: breachIdx, label: 'breach 17:00', kind: 'breach' });
-	if (embargoIdx >= 0) markers.push({ index: embargoIdx, label: 'embargo 18:00', kind: 'breach' });
-
-	return { agents, dots, rounds, markers, maxCount, debutCount };
+	return { agents, bands, dots, rounds, maxCount, debutCount };
 }
 
-export const SWIMLANE_MARGIN = { top: 30, right: 16, bottom: 50, left: 104 };
+export const SWIMLANE_MARGIN = { top: 38, right: 16, bottom: 50, left: 104 };
 
 export interface SwimlaneScales {
 	x: ScaleBand<number>;

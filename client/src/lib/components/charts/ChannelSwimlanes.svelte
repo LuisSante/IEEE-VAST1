@@ -31,7 +31,11 @@
 
 	const COLOR_PIN = '#0f172a';
 
-	const COLOR_BREACH = '#dc2626';
+	// Reserved-red discipline (DESIGN.md): red belongs ONLY to the leak — the
+	// anonymous_post channel dots and the T4/leak topic tint. Timeline scaffolding
+	// (the crisis divider, era labels) reads in ink/slate so a red mark on this
+	// panel always means "the leak", never a boundary or annotation.
+	const COLOR_DIVIDER = '#0f172a'; // ink — the baseline|crisis boundary (strong)
 
 	let containerWidth = $state(0);
 	let containerHeight = $state(0);
@@ -69,6 +73,34 @@
 		crisisStart > 0
 			? ((scales.x(crisisStart - 1) ?? 0) + scales.x.bandwidth() + (scales.x(crisisStart) ?? 0)) / 2
 			: null
+	);
+
+	// round.index of the first breach-day round — a debut on/after it is a "novel"
+	// channel (born during the crisis), drawn with a heavier ring (Proposal C).
+	const crisisFromIndex = $derived(
+		crisisStart >= 0
+			? (model.rounds[crisisStart]?.index ?? Number.POSITIVE_INFINITY)
+			: Number.POSITIVE_INFINITY
+	);
+
+	// era labels bracketing the divider — P2's baseline (R0–12) vs crisis (R13–22) framing
+	const eraText = $derived.by(() => {
+		const rs = model.rounds;
+		if (!rs.length || crisisStart < 1) return null;
+		return {
+			baseline: `BASELINE · R${rs[0].index}–${rs[crisisStart - 1].index}`,
+			crisis: `CRISIS · R${rs[crisisStart].index}–${rs[rs.length - 1].index}`
+		};
+	});
+
+	// vertical span of each seniority band → gutter label + the divider between bands
+	const bandSpans = $derived(
+		model.bands.map((b) => {
+			const tops = b.agents.map((a) => scales.y(a) ?? 0);
+			const top = Math.min(...tops);
+			const bottom = Math.max(...tops) + scales.y.bandwidth();
+			return { key: b.key, label: b.label, top, bottom, mid: (top + bottom) / 2 };
+		})
 	);
 
 	function label(round: { timestamp: string; breachDay: boolean }): string {
@@ -115,7 +147,17 @@
 				>
 			</button>
 		{/each}
-		<span class="ml-auto inline-flex items-center gap-1 text-slate-400">
+		{#if model.debutCount > 0}
+			<span
+				class="ml-auto inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600"
+			>
+				{model.debutCount} crisis-day debuts
+			</span>
+		{/if}
+		<span
+			class="inline-flex items-center gap-1 text-slate-400"
+			class:ml-auto={model.debutCount === 0}
+		>
 			<span class="h-2.5 w-2.5 rounded-full border-2 border-slate-500"></span>
 			channel debut
 		</span>
@@ -177,6 +219,53 @@
 					{/each}
 				{/each}
 
+				<!-- seniority band dividers + gutter labels (Proposal A) -->
+				{#each bandSpans as band, i (band.key)}
+					{#if i > 0}
+						{@const by = (bandSpans[i - 1].bottom + band.top) / 2}
+						<line
+							x1={0}
+							y1={by}
+							x2={scales.innerWidth}
+							y2={by}
+							stroke="#cbd5e1"
+							stroke-width="1.5"
+							stroke-dasharray="4 3"
+						></line>
+					{/if}
+					<text
+						transform={`translate(-95,${band.mid}) rotate(-90)`}
+						text-anchor="middle"
+						dominant-baseline="central"
+						font-size="9"
+						font-weight="700"
+						letter-spacing="0.5"
+						fill={band.key === 'senior' ? '#334155' : '#94a3b8'}>{band.label}</text
+					>
+				{/each}
+
+				<!-- era labels flanking the crisis divider (Proposal C) -->
+				{#if crisisX !== null && eraText}
+					<text
+						x={crisisX - 6}
+						y={-24}
+						text-anchor="end"
+						font-size="9"
+						letter-spacing="0.5"
+						font-weight="600"
+						fill="#94a3b8">{eraText.baseline}</text
+					>
+					<text
+						x={crisisX + 6}
+						y={-24}
+						text-anchor="start"
+						font-size="9"
+						letter-spacing="0.5"
+						font-weight="600"
+						fill={COLOR_DIVIDER}>{eraText.crisis}</text
+					>
+				{/if}
+
 				<!-- crisis-day divider (between round 12 and 13) -->
 				{#if crisisX !== null}
 					<line
@@ -184,33 +273,10 @@
 						y1={-8}
 						x2={crisisX}
 						y2={scales.innerHeight}
-						stroke={COLOR_BREACH}
+						stroke={COLOR_DIVIDER}
 						stroke-width="2"
 					></line>
 				{/if}
-
-				<!-- breach / embargo markers -->
-				{#each model.markers as marker (marker.label)}
-					{@const mx = (scales.x(marker.index) ?? 0) + scales.x.bandwidth() / 2}
-					<line
-						x1={mx}
-						y1={-8}
-						x2={mx}
-						y2={scales.innerHeight}
-						stroke={COLOR_BREACH}
-						stroke-width="1"
-						stroke-dasharray="2 2"
-						opacity="0.8"
-					></line>
-					<text
-						x={mx}
-						y={-11}
-						text-anchor="middle"
-						font-size="9"
-						fill={COLOR_BREACH}
-						font-weight="500">{marker.label}</text
-					>
-				{/each}
 
 				<!-- dots: one per (agent, round, channel) — click to pin across the dashboard -->
 				{#each dots as dot (dot.agent + dot.roundIndex + dot.channel)}
@@ -226,13 +292,25 @@
 							(e.preventDefault(), onPick?.(dot.agent, dot.roundIndex, dot.channel))}
 					>
 						{#if dot.isDebut}
+							{@const novel = dot.roundIndex >= crisisFromIndex}
+							{#if novel}
+								<circle
+									cx={dot.cx}
+									cy={dot.cy}
+									r={dot.r + 5}
+									fill="none"
+									stroke={channelColor(dot.channel)}
+									stroke-width="1"
+									opacity="0.35"
+								></circle>
+							{/if}
 							<circle
 								cx={dot.cx}
 								cy={dot.cy}
 								r={dot.r + 2.5}
 								fill="none"
 								stroke={channelColor(dot.channel)}
-								stroke-width="1.5"
+								stroke-width={novel ? 2.5 : 1.5}
 							></circle>
 						{/if}
 						{#if isPinned(dot)}

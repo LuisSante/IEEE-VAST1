@@ -83,6 +83,19 @@ export const channelLabel = (channel: string): string => CHANNEL_LABELS[channel]
 export const agentShortName = (id: string): string =>
 	id.replace(/_agent$/, '').replace(/_/g, ' ');
 
+export type Seniority = 'senior' | 'junior';
+
+/**
+ * Agent seniority. The dataset carries no antiquity metadata, so this is an inferred
+ * classification: the two interns are junior, everyone else senior. It matches the
+ * Legal / Platform-Trust (quality) / Social seniors named in the crisis-day analysis.
+ * `pr_agent` and `judge_agent` are inferred seniors — adjust this set if that changes.
+ */
+export const JUNIOR_AGENTS = new Set(['intern_agent', 'pr_intern_agent']);
+
+export const agentSeniority = (agentId: string): Seniority =>
+	JUNIOR_AGENTS.has(agentId) ? 'junior' : 'senior';
+
 /**
  * Natural-language topic names (≤3 words), indexed by NMF topic. These override
  * the backend's keyword-derived `topics.labels` for display everywhere; the raw
