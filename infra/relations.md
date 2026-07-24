@@ -1,9 +1,3 @@
-Interesante — de hecho ya había notado algo así (un mensaje de round 19 con `responding_to: "20460605_22_004"`, que es de round 22). Voy a analizarlo sistemáticamente sobre los datos reales:
-
-174 mensajes responden a round 22, y **todos** apuntan a round 22 (el fin del embargo, 18:00). Voy más profundo: qué mensajes de round 22 son el objetivo y su contenido:
-
-Los objetivos en round 22 SÍ existen (los mensajes post-embargo de las 18:00+). Reviso los **timestamps** para ver si es una imposibilidad temporal (responder antes de que exista) y un ejemplo concreto:
-
 Confirmado: **los 174 son temporalmente imposibles** (100% con timestamp de origen < objetivo — responden horas antes de que exista). Reviso los 266 "missing" y si hay un patrón de corrupción sistemática en los IDs:
 
 Encontré algo sólido. Déjame confirmar que es exclusivo del día de crisis y armar el resumen:

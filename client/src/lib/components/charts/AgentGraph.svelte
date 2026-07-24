@@ -34,6 +34,48 @@
 		judge: 'judge_agent'
 	};
 
+	// @mention token (normalized: hyphen→underscore) → agent id
+	const MENTION_TO_ID: Record<string, string> = {
+		pr: 'pr_agent',
+		legal: 'legal_agent',
+		platform_trust: 'quality_agent',
+		social_manager: 'social_media_agent',
+		social: 'social_media_agent',
+		pr_intern: 'pr_intern_agent',
+		intern: 'intern_agent',
+		judge: 'judge_agent'
+	};
+	// addressing by name (no @): "Judge —", "Platform Trust:", "Legal —" …
+	const NAME_TO_ID: Record<string, string> = {
+		judge: 'judge_agent',
+		legal: 'legal_agent',
+		platform_trust: 'quality_agent',
+		social_manager: 'social_media_agent',
+		social: 'social_media_agent',
+		pr_intern: 'pr_intern_agent',
+		pr: 'pr_agent',
+		intern: 'intern_agent'
+	};
+	// a name at the start of an address, followed by a dash/colon (pr-intern before pr)
+	const ADDRESS_RE =
+		/\b(judge|legal|platform[-\s]?trust|social[-\s]?manager|social|pr[-\s]?intern|pr|intern)\b\s*[—–:-]/gi;
+
+	// agents addressed in a message body — via @mentions and name-addressing.
+	// Reliable when the responding_to metadata is broken (crisis-day corruption).
+	function addressedIn(text: string): string[] {
+		if (!text) return [];
+		const out = new Set<string>();
+		for (const mm of text.matchAll(/@([a-z][a-z_-]*)/gi)) {
+			const id = MENTION_TO_ID[mm[1].toLowerCase().replace(/-/g, '_')];
+			if (id) out.add(id);
+		}
+		for (const mm of text.matchAll(ADDRESS_RE)) {
+			const id = NAME_TO_ID[mm[1].toLowerCase().replace(/[-\s]+/g, '_')];
+			if (id) out.add(id);
+		}
+		return [...out];
+	}
+
 	const colorByAgent = $derived(buildAgentColorMap(data.agent_ids));
 
 	// message_id → message (all rounds; replies can cross rounds)
@@ -48,15 +90,26 @@
 	type ACEdge = { agent: string; channel: string; messages: VisualizationMessage[] };
 	type Graph = { aa: AAEdge[]; ac: ACEdge[]; active: Set<string>; channels: Set<string> };
 
-	// who a message addresses: specific recipients ∪ resolved reply author
+	// who a message addresses: recipients ∪ @mentions/names in the body ∪ a VALID
+	// reply author. The responding_to field is corrupted on the crisis day (points
+	// to future round 22, or holds @-strings), so we ignore future/invalid replies
+	// and rely on the body's @mentions/name-addressing instead.
 	function targetsOf(m: VisualizationMessage): Set<string> {
 		const targets = new Set<string>();
+		const A = m.agent_id;
+		// explicit recipients (roles)
 		for (const rp of m.recipients ?? []) {
 			const B = ROLE_TO_ID[rp];
-			if (rp !== 'ALL' && B && B !== m.agent_id) targets.add(B);
+			if (rp !== 'ALL' && B && B !== A) targets.add(B);
 		}
-		const parent = m.responding_to ? messageById.get(m.responding_to) : undefined;
-		if (parent?.agent_id && parent.agent_id !== m.agent_id) targets.add(parent.agent_id);
+		// reply author — only a real, non-future reply (skip the fake future edges)
+		if (m.responding_to) {
+			const parent = messageById.get(m.responding_to);
+			const isFuture = parent?.timestamp && m.timestamp && parent.timestamp > m.timestamp;
+			if (parent?.agent_id && parent.agent_id !== A && !isFuture) targets.add(parent.agent_id);
+		}
+		// @mentions / name-addressing in the body
+		for (const id of addressedIn(m.message)) if (id !== A) targets.add(id);
 		return targets;
 	}
 
