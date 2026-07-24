@@ -4,6 +4,7 @@
 		VisualizationEvent,
 		VisualizationMessage
 	} from '$lib/types/types';
+	import { roundTick } from '$lib/constants';
 	import { topicColor } from '$lib/topicColors';
 
 	let {
@@ -316,12 +317,18 @@
 					stroke-width={roundIndex === 0 ? 1.6 : 1}
 				></line>
 				<text
-					transform={`translate(${x + roundWidth / 2}, ${MARGIN.top + innerHeight + 4}) rotate(-90)`}
-					text-anchor="end"
-					dominant-baseline="central"
-					font-size="9"
-					fill="#64748b">round {roundIndex}</text
+					x={x + roundWidth / 2}
+					y={MARGIN.top + innerHeight + 12}
+					text-anchor="middle"
+					font-size="7"
+					font-weight="600"
+					fill="#334155"
 				>
+					<tspan x={x + roundWidth / 2}>R{roundIndex}</tspan>
+					<tspan x={x + roundWidth / 2} dy="8"
+						>{roundTick(round.timestamp, data.rounds[roundIndex - 1]?.timestamp)}</tspan
+					>
+				</text>
 			{/each}
 			<line
 				x1={MARGIN.left + innerWidth}

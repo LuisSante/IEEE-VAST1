@@ -5,7 +5,7 @@
 		buildSwimlaneScales,
 		layoutSwimlaneDots
 	} from '$lib/viz/channelSwimlanes';
-	import { CHANNEL_ORDER, agentShortName, channelColor, channelLabel } from '$lib/constants';
+	import { CHANNEL_ORDER, agentShortName, channelColor, channelLabel, roundTick } from '$lib/constants';
 	import { topicColor } from '$lib/topicColors';
 
 	let {
@@ -256,15 +256,20 @@
 					</g>
 				{/each}
 
-				<!-- x-axis round labels (vertical) -->
-				{#each model.rounds as round (round.index)}
+				<!-- x-axis round labels: R{n} over the date/hour, horizontal -->
+				{#each model.rounds as round, ri (round.index)}
+					{@const cx = (scales.x(round.index) ?? 0) + scales.x.bandwidth() / 2}
 					<text
-						transform={`translate(${(scales.x(round.index) ?? 0) + scales.x.bandwidth() / 2},${scales.innerHeight + 6}) rotate(-90)`}
-						text-anchor="end"
-						dominant-baseline="central"
+						x={cx}
+						y={scales.innerHeight + 12}
+						text-anchor="middle"
 						font-size="8.5"
-						fill="#94a3b8">round {round.index}</text
+						font-weight="600"
+						fill="#334155"
 					>
+						<tspan x={cx}>R{round.index}</tspan>
+						<tspan x={cx} dy="8">{roundTick(round.timestamp, model.rounds[ri - 1]?.timestamp)}</tspan>
+					</text>
 				{/each}
 			</g>
 		</svg>

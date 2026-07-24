@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { VisualizationData } from '$lib/types/types';
+	import { roundTick } from '$lib/constants';
 	import { buildTopicRiver } from '$lib/viz/topicRiver';
 	import { LEAK_COLOR, topicColor as sharedTopicColor, isLeakTopic as sharedIsLeak } from '$lib/topicColors';
 	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
@@ -166,15 +167,19 @@
 						>
 					{/if}
 
-					<!-- round labels -->
+					<!-- round labels: R{n} over the date/hour, horizontal -->
 					{#each data.rounds as _round, idx (idx)}
 						<text
-							transform={`translate(${river.x(idx)},${river.innerHeight + 5}) rotate(-90)`}
-							text-anchor="end"
-							dominant-baseline="central"
-							font-size="8"
-							fill="#94a3b8">round {idx}</text
+							x={river.x(idx)}
+							y={river.innerHeight + 12}
+							text-anchor="middle"
+							font-size="7"
+							font-weight="600"
+							fill="#334155"
 						>
+							<tspan x={river.x(idx)}>R{idx}</tspan>
+							<tspan x={river.x(idx)} dy="8">{roundTick(_round.timestamp, data.rounds[idx - 1]?.timestamp)}</tspan>
+						</text>
 					{/each}
 
 					<!-- drag layer: click or drag across to pick a round -->
