@@ -397,7 +397,7 @@
 		{#if tip}
 			<div
 				class="pointer-events-none absolute z-10 w-72 overflow-hidden rounded-xl border border-slate-200/80 bg-white/95 text-[11px] leading-snug text-slate-700 shadow-xl ring-1 ring-black/5 backdrop-blur-sm"
-				style={`top:${tip.y}px; left:${tip.x}px; transform: translate(${tip.x > cw * 0.6 ? 'calc(-100% - 14px)' : '14px'}, 10px)`}
+				style={`top:${tip.y}px; left:${tip.x}px; transform: translate(${tip.x > cw * 0.6 ? 'calc(-100% - 14px)' : '14px'}, calc(-100% - 14px))`}
 			>
 				<div class="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-1.5">
 					<span
