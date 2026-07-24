@@ -596,13 +596,13 @@
 		selection?.kind === 'pair' && selection.source === e.source && selection.target === e.target;
 
 	// ── per-column analytics for the active filter ──────────────────────────────
-	// vivid yellow → orange → red heat scale for crisis intensity
+	// green → yellow → red heat scale for crisis intensity
 	const CRISIS_STOPS = [
+		[22, 163, 74], // green-600
 		[250, 204, 21], // yellow-400
-		[249, 115, 22], // orange-500
 		[220, 38, 38] // red-600
 	];
-	const CRISIS_GRADIENT = 'linear-gradient(to right, #facc15, #f97316, #dc2626)';
+	const CRISIS_GRADIENT = 'linear-gradient(to right, #16a34a, #facc15, #dc2626)';
 	function crisisColor(share: number | null): string {
 		if (share == null) return '#cbd5e1';
 		const t = Math.max(0, Math.min(1, share));
@@ -689,18 +689,28 @@
 		return SPARK_BASE - (count / historyMaxCount) * (SPARK_BASE - SPARK_TOP);
 	}
 
-	// midpoints of the (former) bar tops, joined into a line
-	const sparkPath = $derived.by(() => {
-		if (!selectionHistory || panelW <= 0) return '';
-		return selectionHistory
-			.map((h, i) => `${i ? 'L' : 'M'}${xOf(i).toFixed(1)},${yOf(h.count).toFixed(1)}`)
-			.join(' ');
+	// per-segment area + line, each colored by the crisis level of the rounds it
+	// spans (green → red). Solid segments (no cross-segment gradient) so there's no
+	// ambiguity about which color belongs to which round.
+	const sparkSegments = $derived.by(() => {
+		const h = selectionHistory;
+		if (!h || panelW <= 0) return [];
+		const segs: { area: string; line: string; color: string }[] = [];
+		for (let i = 0; i < h.length - 1; i++) {
+			const x0 = xOf(i);
+			const x1 = xOf(i + 1);
+			const y0 = yOf(h[i].count);
+			const y1 = yOf(h[i + 1].count);
+			const vals = [h[i].crisis, h[i + 1].crisis].filter((v): v is number => v != null);
+			const crisis = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+			segs.push({
+				area: `M${x0},${SPARK_BASE} L${x0},${y0} L${x1},${y1} L${x1},${SPARK_BASE} Z`,
+				line: `M${x0},${y0} L${x1},${y1}`,
+				color: crisisColor(crisis)
+			});
+		}
+		return segs;
 	});
-	const sparkArea = $derived(
-		sparkPath
-			? `${sparkPath} L${xOf(N).toFixed(1)},${SPARK_BASE} L${xOf(0).toFixed(1)},${SPARK_BASE} Z`
-			: ''
-	);
 
 	// the draggable 3-round window (n-1 · n · n+1), clamped to the panel
 	const winLeftIdx = $derived(Math.max(0, selectedRoundIndex - 1));
@@ -1299,16 +1309,20 @@
 					{/if}
 				{/each}
 				{#if selectionHistory}
-					<!-- neutral line/area so the crisis-colored dots stand out -->
-					<path d={sparkArea} fill="#94a3b8" opacity="0.1" />
-					<path
-						d={sparkPath}
-						fill="none"
-						stroke="#94a3b8"
-						stroke-width="1.4"
-						stroke-linejoin="round"
-					/>
-					<!-- one dot per round, sized + colored by crisis (green → amber → red) -->
+					<!-- area + line colored per round by crisis level (green → red) -->
+					{#each sparkSegments as s, i (i)}
+						<path d={s.area} fill={s.color} opacity="0.3" />
+					{/each}
+					{#each sparkSegments as s, i (i)}
+						<path
+							d={s.line}
+							fill="none"
+							stroke={s.color}
+							stroke-width="1.8"
+							stroke-linecap="round"
+						/>
+					{/each}
+					<!-- one dot per round, sized + colored by crisis (green → red) -->
 					{#each selectionHistory as h, i (i)}
 						{#if h.count}
 							<circle
@@ -1323,16 +1337,17 @@
 					{/each}
 				{/if}
 
-				<!-- draggable 3-round window (n-1 · n · n+1) -->
+				<!-- draggable 3-round window (n-1 · n · n+1): indigo (a cool hue) so the
+				     selection never gets confused with the warm crisis data colors -->
 				<rect
 					x={winX}
 					y={SPARK_TOP - 2}
 					width={winW}
 					height={SPARK_BASE - (SPARK_TOP - 2)}
-					fill="#ef4444"
+					fill="#4f46e5"
 					opacity="0.1"
-					stroke="#ef4444"
-					stroke-opacity="0.55"
+					stroke="#4f46e5"
+					stroke-opacity="0.7"
 					stroke-width="1"
 				/>
 				<line
@@ -1340,11 +1355,11 @@
 					x2={xOf(selectedRoundIndex)}
 					y1={SPARK_TOP - 2}
 					y2={SPARK_BASE}
-					stroke="#dc2626"
-					stroke-width="1.4"
+					stroke="#4338ca"
+					stroke-width="1.6"
 				/>
-				<circle cx={winX} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#ef4444" stroke-width="1.6" />
-				<circle cx={winX + winW} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#ef4444" stroke-width="1.6" />
+				<circle cx={winX} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#4f46e5" stroke-width="1.6" />
+				<circle cx={winX + winW} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#4f46e5" stroke-width="1.6" />
 			</svg>
 		</div>
 
