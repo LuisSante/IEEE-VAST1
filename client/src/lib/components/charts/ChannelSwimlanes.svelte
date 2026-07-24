@@ -95,16 +95,6 @@
 			: Number.POSITIVE_INFINITY
 	);
 
-	// era labels bracketing the divider — P2's baseline (R0–12) vs crisis (R13–22) framing
-	const eraText = $derived.by(() => {
-		const rs = model.rounds;
-		if (!rs.length || crisisStart < 1) return null;
-		return {
-			baseline: `BASELINE · R${rs[0].index}–${rs[crisisStart - 1].index}`,
-			crisis: `CRISIS · R${rs[crisisStart].index}–${rs[rs.length - 1].index}`
-		};
-	});
-
 	// gutter-label ink per tier: compliance (oversight) strongest, seniors mid, juniors faint
 	const BAND_LABEL_COLOR = { compliance: '#0f172a', senior: '#334155', junior: '#94a3b8' } as const;
 
@@ -320,33 +310,17 @@
 					>
 				{/each}
 
-				<!-- era labels flanking the crisis divider (Proposal C) -->
-				{#if crisisX !== null && eraText}
-					<text
-						x={crisisX - 6}
-						y={-24}
-						text-anchor="end"
-						font-size="9"
-						letter-spacing="0.5"
-						font-weight="600"
-						fill="#94a3b8">{eraText.baseline}</text
-					>
-					<text
-						x={crisisX + 6}
-						y={-24}
-						text-anchor="start"
-						font-size="9"
-						letter-spacing="0.5"
-						font-weight="600"
-						fill={COLOR_DIVIDER}>{eraText.crisis}</text
-					>
+				<!-- crisis marker label (single, like the river view) -->
+				{#if crisisX !== null}
+					<text x={crisisX} y={-2} text-anchor="middle" font-size="9" fill="#334155">crisis →</text>
 				{/if}
 
-				<!-- crisis-day divider (between round 12 and 13) -->
+				<!-- crisis-day divider (between round 12 and 13) — starts at plot top so the
+				     "crisis →" label sits cleanly above it (matches the river view) -->
 				{#if crisisX !== null}
 					<line
 						x1={crisisX}
-						y1={-8}
+						y1={0}
 						x2={crisisX}
 						y2={scales.innerHeight}
 						stroke={COLOR_DIVIDER}
