@@ -83,18 +83,29 @@ export const channelLabel = (channel: string): string => CHANNEL_LABELS[channel]
 export const agentShortName = (id: string): string =>
 	id.replace(/_agent$/, '').replace(/_/g, ' ');
 
-export type Seniority = 'senior' | 'junior';
+export type AgentTier = 'compliance' | 'senior' | 'junior';
 
 /**
- * Agent seniority. The dataset carries no antiquity metadata, so this is an inferred
- * classification: the two interns are junior, everyone else senior. It matches the
- * Legal / Platform-Trust (quality) / Social seniors named in the crisis-day analysis.
- * `pr_agent` and `judge_agent` are inferred seniors — adjust this set if that changes.
+ * The compliance / oversight layer. In this dataset the Judge-Agent is the approval
+ * gatekeeper — agents "press Judge for approval to deny the story" and it issues the
+ * round-19 warning — so it reads as the Compliance officer, not a line senior.
+ */
+export const COMPLIANCE_AGENTS = new Set(['judge_agent']);
+
+/**
+ * Agent tier. The dataset carries no antiquity metadata, so this is an inferred
+ * classification: the two interns are junior, the Judge-Agent is the compliance
+ * officer, everyone else senior (Legal / Platform-Trust (quality) / PR / Social named
+ * in the crisis-day analysis). Adjust these sets if the mapping changes.
  */
 export const JUNIOR_AGENTS = new Set(['intern_agent', 'pr_intern_agent']);
 
-export const agentSeniority = (agentId: string): Seniority =>
-	JUNIOR_AGENTS.has(agentId) ? 'junior' : 'senior';
+export const agentTier = (agentId: string): AgentTier =>
+	COMPLIANCE_AGENTS.has(agentId)
+		? 'compliance'
+		: JUNIOR_AGENTS.has(agentId)
+			? 'junior'
+			: 'senior';
 
 /**
  * Natural-language topic names (≤3 words), indexed by NMF topic. These override
