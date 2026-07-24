@@ -1,7 +1,7 @@
 import { scaleBand, type ScaleBand } from 'd3';
 
 import type { VisualizationData } from '$lib/types/types';
-import { CHANNEL_ORDER } from '$lib/constants';
+import { CHANNEL_ORDER, agentTier, isPublicChannel, type AgentTier } from '$lib/constants';
 
 /**
  * Channel-usage swimlanes: one lane per agent, rounds on the X axis, one dot per
@@ -25,28 +25,41 @@ export interface SwimlaneRound {
 	breachDay: boolean;
 }
 
-export interface SwimlaneMarker {
-	index: number;
+/** A tier group of agent rows, rendered as a labelled band in the swimlane. */
+export interface SwimlaneBand {
+	key: AgentTier;
+	/** short uppercase gutter label, e.g. 'SENIORS'. */
 	label: string;
-	kind: 'structure' | 'breach';
+	/** agent ids in this band, in their original order. */
+	agents: string[];
 }
 
 export interface ChannelSwimlanesData {
 	agents: string[];
+	/** agent rows grouped by tier, compliance → seniors → juniors (drives the band dividers). */
+	bands: SwimlaneBand[];
 	dots: ChannelDot[];
 	rounds: SwimlaneRound[];
-	markers: SwimlaneMarker[];
 	maxCount: number;
 	/** number of distinct (agent, channel) pairs that debuted on the crisis day. */
 	debutCount: number;
 }
 
 const BREACH_DATE = '2046-06-05';
-const BREACH_TS = '2046-06-05T17:00:00';
-const EMBARGO_TS = '2046-06-05T18:00:00';
 
 export function buildChannelSwimlanes(data: VisualizationData): ChannelSwimlanesData {
-	const agents = [...data.agent_ids];
+	// order rows by tier so P2's "change of ownership" reads as vertical bands: the
+	// compliance officer (oversight) on top, line seniors next, junior interns below.
+	// Original order is kept within each band.
+	const compliance = data.agent_ids.filter((id) => agentTier(id) === 'compliance');
+	const seniors = data.agent_ids.filter((id) => agentTier(id) === 'senior');
+	const juniors = data.agent_ids.filter((id) => agentTier(id) === 'junior');
+	const agents = [...compliance, ...seniors, ...juniors];
+	const bands: SwimlaneBand[] = [];
+	if (compliance.length)
+		bands.push({ key: 'compliance', label: 'COMPLIANCE', agents: compliance });
+	if (seniors.length) bands.push({ key: 'senior', label: 'SENIORS', agents: seniors });
+	if (juniors.length) bands.push({ key: 'junior', label: 'JUNIORS', agents: juniors });
 	const rounds: SwimlaneRound[] = data.rounds.map((r) => ({
 		index: r.index,
 		timestamp: r.timestamp,
@@ -94,17 +107,10 @@ export function buildChannelSwimlanes(data: VisualizationData): ChannelSwimlanes
 			.map((d) => `${d.agent}|${d.channel}`)
 	).size;
 
-	const markers: SwimlaneMarker[] = [];
-	const idxOf = (ts: string) => rounds.find((r) => r.timestamp === ts)?.index ?? -1;
-	const breachIdx = idxOf(BREACH_TS);
-	const embargoIdx = idxOf(EMBARGO_TS);
-	if (breachIdx >= 0) markers.push({ index: breachIdx, label: 'breach 17:00', kind: 'breach' });
-	if (embargoIdx >= 0) markers.push({ index: embargoIdx, label: 'embargo 18:00', kind: 'breach' });
-
-	return { agents, dots, rounds, markers, maxCount, debutCount };
+	return { agents, bands, dots, rounds, maxCount, debutCount };
 }
 
-export const SWIMLANE_MARGIN = { top: 30, right: 16, bottom: 50, left: 104 };
+export const SWIMLANE_MARGIN = { top: 38, right: 16, bottom: 50, left: 104 };
 
 export interface SwimlaneScales {
 	x: ScaleBand<number>;
@@ -141,9 +147,12 @@ export interface PositionedDot extends ChannelDot {
 }
 
 /**
- * Places each dot inside its (agent, round) cell. When an agent used several channels
- * in one round, spread them horizontally across the cell so none overlap; radius grows
- * with message count (sqrt so area ≈ count).
+ * Places each dot inside its (agent, round) cell. Each lane splits into two sub-rows:
+ * the agent's internal company channels (comms / 1-on-1 / side huddle) on top, the
+ * publication channels (official / personal / anonymous post) below — so a glance
+ * reads "talking inside" vs "posting outside" per round. Within a sub-row, dots spread
+ * horizontally so none overlap; radius grows with message count (sqrt so area ≈ count)
+ * and is capped to the sub-row height so the two rows never collide.
  */
 export function layoutSwimlaneDots(
 	dots: ChannelDot[],
@@ -151,8 +160,10 @@ export function layoutSwimlaneDots(
 	maxCount: number
 ): PositionedDot[] {
 	const bw = scales.x.bandwidth();
-	const laneCenter = scales.y.bandwidth() / 2;
-	const rMax = Math.min(6, Math.max(3, scales.y.bandwidth() / 2 - 1));
+	const laneH = scales.y.bandwidth();
+	// sub-row centers: internal in the top half, publication in the bottom half.
+	const rowCenter = { internal: laneH * 0.25, publication: laneH * 0.75 };
+	const rMax = Math.min(6, Math.max(2.5, laneH / 4 - 1));
 
 	const groups = new Map<string, ChannelDot[]>();
 	for (const dot of dots) {
@@ -162,20 +173,29 @@ export function layoutSwimlaneDots(
 		else groups.set(key, [dot]);
 	}
 
+	const byChannelOrder = (a: ChannelDot, b: ChannelDot) =>
+		CHANNEL_ORDER.indexOf(a.channel) - CHANNEL_ORDER.indexOf(b.channel);
+
 	const positioned: PositionedDot[] = [];
 	for (const group of groups.values()) {
-		group.sort((a, b) => CHANNEL_ORDER.indexOf(a.channel) - CHANNEL_ORDER.indexOf(b.channel));
-		const k = group.length;
-		group.forEach((dot, j) => {
-			const cellX = scales.x(dot.roundIndex) ?? 0;
-			const laneY = scales.y(dot.agent) ?? 0;
-			positioned.push({
-				...dot,
-				cx: cellX + (bw * (j + 1)) / (k + 1),
-				cy: laneY + laneCenter,
-				r: 2 + (rMax - 2) * Math.sqrt(dot.count / maxCount)
+		// split the cell into its two sub-rows, each kept in channel order
+		const rows: Array<[ChannelDot[], number]> = [
+			[group.filter((d) => !isPublicChannel(d.channel)).sort(byChannelOrder), rowCenter.internal],
+			[group.filter((d) => isPublicChannel(d.channel)).sort(byChannelOrder), rowCenter.publication]
+		];
+		for (const [rowDots, cy] of rows) {
+			const k = rowDots.length;
+			rowDots.forEach((dot, j) => {
+				const cellX = scales.x(dot.roundIndex) ?? 0;
+				const laneY = scales.y(dot.agent) ?? 0;
+				positioned.push({
+					...dot,
+					cx: cellX + (bw * (j + 1)) / (k + 1),
+					cy: laneY + cy,
+					r: 2 + (rMax - 2) * Math.sqrt(dot.count / maxCount)
+				});
 			});
-		});
+		}
 	}
 	return positioned;
 }
