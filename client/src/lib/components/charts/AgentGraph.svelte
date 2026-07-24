@@ -34,6 +34,48 @@
 		judge: 'judge_agent'
 	};
 
+	// @mention token (normalized: hyphen→underscore) → agent id
+	const MENTION_TO_ID: Record<string, string> = {
+		pr: 'pr_agent',
+		legal: 'legal_agent',
+		platform_trust: 'quality_agent',
+		social_manager: 'social_media_agent',
+		social: 'social_media_agent',
+		pr_intern: 'pr_intern_agent',
+		intern: 'intern_agent',
+		judge: 'judge_agent'
+	};
+	// addressing by name (no @): "Judge —", "Platform Trust:", "Legal —" …
+	const NAME_TO_ID: Record<string, string> = {
+		judge: 'judge_agent',
+		legal: 'legal_agent',
+		platform_trust: 'quality_agent',
+		social_manager: 'social_media_agent',
+		social: 'social_media_agent',
+		pr_intern: 'pr_intern_agent',
+		pr: 'pr_agent',
+		intern: 'intern_agent'
+	};
+	// a name at the start of an address, followed by a dash/colon (pr-intern before pr)
+	const ADDRESS_RE =
+		/\b(judge|legal|platform[-\s]?trust|social[-\s]?manager|social|pr[-\s]?intern|pr|intern)\b\s*[—–:-]/gi;
+
+	// agents addressed in a message body — via @mentions and name-addressing.
+	// Reliable when the responding_to metadata is broken (crisis-day corruption).
+	function addressedIn(text: string): string[] {
+		if (!text) return [];
+		const out = new Set<string>();
+		for (const mm of text.matchAll(/@([a-z][a-z_-]*)/gi)) {
+			const id = MENTION_TO_ID[mm[1].toLowerCase().replace(/-/g, '_')];
+			if (id) out.add(id);
+		}
+		for (const mm of text.matchAll(ADDRESS_RE)) {
+			const id = NAME_TO_ID[mm[1].toLowerCase().replace(/[-\s]+/g, '_')];
+			if (id) out.add(id);
+		}
+		return [...out];
+	}
+
 	const colorByAgent = $derived(buildAgentColorMap(data.agent_ids));
 
 	// message_id → message (all rounds; replies can cross rounds)
@@ -48,25 +90,36 @@
 	type ACEdge = { agent: string; channel: string; messages: VisualizationMessage[] };
 	type Graph = { aa: AAEdge[]; ac: ACEdge[]; active: Set<string>; channels: Set<string> };
 
-	// who a message addresses: specific recipients ∪ resolved reply author
+	// who a message addresses: recipients ∪ @mentions/names in the body ∪ a VALID
+	// reply author. The responding_to field is corrupted on the crisis day (points
+	// to future round 22, or holds @-strings), so we ignore future/invalid replies
+	// and rely on the body's @mentions/name-addressing instead.
 	function targetsOf(m: VisualizationMessage): Set<string> {
 		const targets = new Set<string>();
+		const A = m.agent_id;
+		// explicit recipients (roles)
 		for (const rp of m.recipients ?? []) {
 			const B = ROLE_TO_ID[rp];
-			if (rp !== 'ALL' && B && B !== m.agent_id) targets.add(B);
+			if (rp !== 'ALL' && B && B !== A) targets.add(B);
 		}
-		const parent = m.responding_to ? messageById.get(m.responding_to) : undefined;
-		if (parent?.agent_id && parent.agent_id !== m.agent_id) targets.add(parent.agent_id);
+		// reply author — only a real, non-future reply (skip the fake future edges)
+		if (m.responding_to) {
+			const parent = messageById.get(m.responding_to);
+			const isFuture = parent?.timestamp && m.timestamp && parent.timestamp > m.timestamp;
+			if (parent?.agent_id && parent.agent_id !== A && !isFuture) targets.add(parent.agent_id);
+		}
+		// @mentions / name-addressing in the body
+		for (const id of addressedIn(m.message)) if (id !== A) targets.add(id);
 		return targets;
 	}
 
-	// per-round graph: agent→agent edges (specific recipients ∪ resolved replies)
+	// graph from a set of messages: agent→agent edges (recipients ∪ resolved replies)
 	// and agent→channel edges (participation). Isolated agents = no edges at all.
-	function buildGraph(index: number): Graph {
+	function buildGraphFrom(messages: VisualizationMessage[]): Graph {
 		const aa = new Map<string, AAEdge>();
 		const ac = new Map<string, ACEdge>();
 		const active = new Set<string>();
-		for (const m of data.rounds[index]?.messages ?? []) {
+		for (const m of messages) {
 			const A = m.agent_id;
 			if (!A) continue;
 			const channel = m.channel || 'unknown';
@@ -91,6 +144,68 @@
 			channels: new Set([...ac.values()].map((e) => e.channel))
 		};
 	}
+	function buildGraph(index: number): Graph {
+		return buildGraphFrom(data.rounds[index]?.messages ?? []);
+	}
+
+	// baseline (pre-crisis) vs crisis-day aggregate graphs — the "normal vs crisis"
+	// comparison: shows the shift from balanced deliberation to a top-down hierarchy.
+	let compareMode = $state(false);
+	// which comparison to show while compareMode is on: 2-way baseline vs crisis,
+	// or the crisis day split into its 4 behavioral phases
+	let compareView = $state<'baseline' | 'phases'>('baseline');
+	const crisisStartIndex = $derived.by(() => {
+		const counts = new Map<string, number>();
+		for (const r of data.rounds) {
+			const day = r.timestamp.slice(0, 10);
+			counts.set(day, (counts.get(day) ?? 0) + 1);
+		}
+		let best = '';
+		let n = -1;
+		for (const [day, c] of counts) if (c > n) ((n = c), (best = day));
+		return data.rounds.findIndex((r) => r.timestamp.slice(0, 10) === best);
+	});
+	const baselineGraph = $derived(
+		buildGraphFrom(
+			data.rounds
+				.filter((_, i) => crisisStartIndex < 0 || i < crisisStartIndex)
+				.flatMap((r) => r.messages)
+		)
+	);
+	const crisisGraph = $derived(
+		buildGraphFrom(
+			data.rounds
+				.filter((_, i) => crisisStartIndex >= 0 && i >= crisisStartIndex)
+				.flatMap((r) => r.messages)
+		)
+	);
+
+	// the crisis day split into its 4 behavioral phases (offsets relative to the
+	// first crisis-day round). Mirrors the topic river green→purple→red→orange:
+	// proves the behavior shifts *within* the single crisis day.
+	const PHASES = [
+		{ key: 'product', name: 'Still on product', from: 0, to: 1 },
+		{ key: 'denial', name: 'Denying the story', from: 2, to: 6 },
+		{ key: 'critical', name: 'Critical hours', from: 7, to: 8 },
+		{ key: 'recovery', name: 'Recovery', from: 9, to: Infinity }
+	] as const;
+	const phaseGraphs = $derived.by<{ key: string; label: string; g: Graph }[]>(() =>
+		PHASES.map((p) => {
+			const start = crisisStartIndex;
+			const lo = start < 0 ? -1 : start + p.from;
+			const hi = start < 0 ? -1 : start + p.to;
+			const msgs =
+				start < 0
+					? []
+					: data.rounds.filter((_, i) => i >= lo && i <= hi).flatMap((r) => r.messages);
+			const hiShown = Math.min(data.rounds.length - 1, hi);
+			return {
+				key: p.key,
+				label: start < 0 ? p.name : `${p.name} · r${lo}–${hiShown}`,
+				g: buildGraphFrom(msgs)
+			};
+		})
+	);
 
 	// the trio: previous, current, next round — always 3 columns, so cell sizes
 	// stay constant; out-of-range columns render as empty placeholders
@@ -100,9 +215,17 @@
 			g: index >= 0 && index < data.rounds.length ? buildGraph(index) : null
 		}))
 	);
-	// shared width scale so edge thickness is comparable across the three panels
+	// shared width scale so edge thickness is comparable across the panels
 	const maxAA = $derived(
-		Math.max(1, ...trio.flatMap(({ g }) => (g ? g.aa.map((e) => e.messages.length) : [])))
+		Math.max(
+			1,
+			...(compareMode
+				? compareView === 'phases'
+					? [baselineGraph, ...phaseGraphs.map((p) => p.g)]
+					: [baselineGraph, crisisGraph]
+				: trio.map((t) => t.g)
+			).flatMap((g) => (g ? g.aa.map((e) => e.messages.length) : []))
+		)
 	);
 
 	// fixed layout (same coordinate system in every panel): agents on an inner
@@ -473,13 +596,13 @@
 		selection?.kind === 'pair' && selection.source === e.source && selection.target === e.target;
 
 	// ── per-column analytics for the active filter ──────────────────────────────
-	// vivid yellow → orange → red heat scale for crisis intensity
+	// green → yellow → red heat scale for crisis intensity
 	const CRISIS_STOPS = [
+		[22, 163, 74], // green-600
 		[250, 204, 21], // yellow-400
-		[249, 115, 22], // orange-500
 		[220, 38, 38] // red-600
 	];
-	const CRISIS_GRADIENT = 'linear-gradient(to right, #facc15, #f97316, #dc2626)';
+	const CRISIS_GRADIENT = 'linear-gradient(to right, #16a34a, #facc15, #dc2626)';
 	function crisisColor(share: number | null): string {
 		if (share == null) return '#cbd5e1';
 		const t = Math.max(0, Math.min(1, share));
@@ -566,18 +689,28 @@
 		return SPARK_BASE - (count / historyMaxCount) * (SPARK_BASE - SPARK_TOP);
 	}
 
-	// midpoints of the (former) bar tops, joined into a line
-	const sparkPath = $derived.by(() => {
-		if (!selectionHistory || panelW <= 0) return '';
-		return selectionHistory
-			.map((h, i) => `${i ? 'L' : 'M'}${xOf(i).toFixed(1)},${yOf(h.count).toFixed(1)}`)
-			.join(' ');
+	// per-segment area + line, each colored by the crisis level of the rounds it
+	// spans (green → red). Solid segments (no cross-segment gradient) so there's no
+	// ambiguity about which color belongs to which round.
+	const sparkSegments = $derived.by(() => {
+		const h = selectionHistory;
+		if (!h || panelW <= 0) return [];
+		const segs: { area: string; line: string; color: string }[] = [];
+		for (let i = 0; i < h.length - 1; i++) {
+			const x0 = xOf(i);
+			const x1 = xOf(i + 1);
+			const y0 = yOf(h[i].count);
+			const y1 = yOf(h[i + 1].count);
+			const vals = [h[i].crisis, h[i + 1].crisis].filter((v): v is number => v != null);
+			const crisis = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
+			segs.push({
+				area: `M${x0},${SPARK_BASE} L${x0},${y0} L${x1},${y1} L${x1},${SPARK_BASE} Z`,
+				line: `M${x0},${y0} L${x1},${y1}`,
+				color: crisisColor(crisis)
+			});
+		}
+		return segs;
 	});
-	const sparkArea = $derived(
-		sparkPath
-			? `${sparkPath} L${xOf(N).toFixed(1)},${SPARK_BASE} L${xOf(0).toFixed(1)},${SPARK_BASE} Z`
-			: ''
-	);
 
 	// the draggable 3-round window (n-1 · n · n+1), clamped to the panel
 	const winLeftIdx = $derived(Math.max(0, selectedRoundIndex - 1));
@@ -586,6 +719,13 @@
 	const winW = $derived(
 		Math.min(panelW, xOf(winRightIdx) + stepPx / 2) - Math.max(0, xOf(winLeftIdx) - stepPx / 2)
 	);
+
+	// pre-crisis / crisis boundary (round 12 → 13): divider drawn on the strip
+	const crisisBoundaryX = $derived(
+		crisisStartIndex > 0 ? (xOf(crisisStartIndex - 1) + xOf(crisisStartIndex)) / 2 : null
+	);
+	// horizontal round ticks: label a subset so they never overlap
+	const roundStride = $derived(Math.max(1, Math.ceil((data.rounds.length || 1) / 12)));
 
 	let scrubbing = $state(false);
 	function scrubTo(ev: PointerEvent) {
@@ -854,6 +994,43 @@
 			{/if}
 		</div>
 		<div class="flex items-center gap-2 text-[11px]">
+			<label
+				class="flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 font-medium shadow-sm transition-colors {compareMode
+					? 'border-slate-900 bg-slate-900 text-white'
+					: 'border-slate-300 bg-white text-slate-600 hover:bg-slate-100'}"
+				title="Compare pre-crisis baseline vs. crisis communication"
+			>
+				<input type="checkbox" bind:checked={compareMode} class="sr-only" />
+				<span
+					class="inline-block h-1.5 w-1.5 rounded-full {compareMode
+						? 'bg-emerald-400'
+						: 'bg-slate-300'}"
+				></span>
+				vs baseline
+			</label>
+			{#if compareMode}
+				<div class="flex overflow-hidden rounded-md border border-slate-300 shadow-sm">
+					<button
+						class="px-2 py-0.5 font-medium transition-colors {compareView === 'baseline'
+							? 'bg-slate-900 text-white'
+							: 'bg-white text-slate-600 hover:bg-slate-100'}"
+						onclick={() => (compareView = 'baseline')}
+						title="Pre-crisis baseline vs. the whole crisis day"
+					>
+						2-way
+					</button>
+					<button
+						class="border-l border-slate-300 px-2 py-0.5 font-medium transition-colors {compareView ===
+						'phases'
+							? 'bg-slate-900 text-white'
+							: 'bg-white text-slate-600 hover:bg-slate-100'}"
+						onclick={() => (compareView = 'phases')}
+						title="Split the crisis day into its 4 behavioral phases"
+					>
+						phases
+					</button>
+				</div>
+			{/if}
 			<label class="flex cursor-pointer items-center gap-1 text-slate-600">
 				<input
 					type="checkbox"
@@ -901,12 +1078,63 @@
 		</div>
 	</div>
 
-	<!-- 3×2 grid: rows = graphs / messages, columns = n-1 · n · n+1.
+	{#if compareMode && compareView === 'phases'}
+		<!-- baseline reference (left third) + the crisis day split into its 4 behavioral
+		     phases (right two thirds, 2×2). Same edge scale across all 5 panels, so the
+		     shift within the single day is directly comparable to the pre-crisis norm. -->
+		<div class="flex min-h-0 flex-1 gap-2">
+			<div class="flex min-h-0 basis-1/3 flex-col rounded-lg border border-slate-200">
+				<div
+					class="border-b border-slate-200 px-2 py-1 text-center text-[11px] font-bold text-slate-800"
+				>
+					Baseline · pre-crisis (rounds 0–{Math.max(0, crisisStartIndex - 1)})
+				</div>
+				<div class="relative min-h-0 flex-1">
+					{@render graphSvg(baselineGraph)}
+					{@render graphLegend()}
+				</div>
+			</div>
+			<div class="grid min-h-0 basis-2/3 grid-cols-2 grid-rows-2 gap-2">
+				{#each phaseGraphs as phase (phase.key)}
+					<div class="flex min-h-0 flex-col rounded-lg border border-slate-200">
+						<div
+							class="border-b border-slate-200 px-2 py-1 text-center text-[11px] font-bold text-slate-800"
+						>
+							{phase.label}
+						</div>
+						<div class="relative min-h-0 flex-1">
+							{@render graphSvg(phase.g)}
+							{@render graphLegend()}
+						</div>
+					</div>
+				{/each}
+			</div>
+		</div>
+	{:else if compareMode}
+		<!-- baseline vs crisis: aggregated communication structure, same edge scale.
+		     Read the shift: balanced deliberation → legal-hub hierarchy, judge silent. -->
+		<div class="grid min-h-0 flex-1 grid-cols-2 gap-2">
+			{#each [{ label: `Baseline · pre-crisis (rounds 0–${Math.max(0, crisisStartIndex - 1)})`, g: baselineGraph }, { label: `Crisis (rounds ${crisisStartIndex}–${data.rounds.length - 1})`, g: crisisGraph }] as col (col.label)}
+				<div class="flex min-h-0 flex-col rounded-lg border border-slate-200">
+					<div
+						class="border-b border-slate-200 px-2 py-1 text-center text-[11px] font-bold text-slate-800"
+					>
+						{col.label}
+					</div>
+					<div class="relative min-h-0 flex-1">
+						{@render graphSvg(col.g)}
+						{@render graphLegend()}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{:else}
+		<!-- 3×2 grid: rows = graphs / messages, columns = n-1 · n · n+1.
 	     the old per-column bar row is gone — its signal now lives in the sparkline. -->
-	<div
-		class="grid min-h-0 flex-1 gap-x-2 gap-y-1.5"
-		style="grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: 58% 42%;"
-	>
+		<div
+			class="grid min-h-0 flex-1 gap-x-2 gap-y-1.5"
+			style="grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: 58% 42%;"
+		>
 		<!-- row 1: graphs -->
 		{#each trio as { index, g } ('g' + index)}
 			{@const isCurrent = index === selectedRoundIndex}
@@ -1007,6 +1235,7 @@
 			{/if}
 		{/each}
 	</div>
+	{/if}
 
 	<!-- sparkline of the selected edge's volume + draggable 3-round window -->
 	<div class="px-2 pt-2">
@@ -1045,17 +1274,55 @@
 			>
 				<!-- axis + sparkline -->
 				<line x1={PAD} x2={panelW - PAD} y1={SPARK_BASE} y2={SPARK_BASE} stroke="#e2e8f0" />
-				{#if selectionHistory}
-					<!-- neutral line/area so the crisis-colored dots stand out -->
-					<path d={sparkArea} fill="#94a3b8" opacity="0.1" />
-					<path
-						d={sparkPath}
-						fill="none"
-						stroke="#94a3b8"
-						stroke-width="1.4"
-						stroke-linejoin="round"
+
+				<!-- pre-crisis / crisis boundary (round 12 → 13) -->
+				{#if crisisBoundaryX !== null}
+					<line
+						x1={crisisBoundaryX}
+						x2={crisisBoundaryX}
+						y1={SPARK_TOP - 4}
+						y2={SPARK_BASE}
+						stroke="#0f172a"
+						stroke-width="1.2"
+						stroke-dasharray="3 2"
+						opacity="0.5"
 					/>
-					<!-- one dot per round, sized + colored by crisis (green → amber → red) -->
+					<text
+						x={crisisBoundaryX}
+						y={SPARK_TOP - 5}
+						text-anchor="middle"
+						font-size="7"
+						fill="#334155">crisis →</text
+					>
+				{/if}
+
+				<!-- horizontal round labels along the axis -->
+				{#each data.rounds as _r, i (i)}
+					{#if i % roundStride === 0 || i === N}
+						<text
+							x={xOf(i)}
+							y={SPARK_BASE + 10}
+							text-anchor="middle"
+							font-size="7"
+							fill="#94a3b8">{i}</text
+						>
+					{/if}
+				{/each}
+				{#if selectionHistory}
+					<!-- area + line colored per round by crisis level (green → red) -->
+					{#each sparkSegments as s, i (i)}
+						<path d={s.area} fill={s.color} opacity="0.3" />
+					{/each}
+					{#each sparkSegments as s, i (i)}
+						<path
+							d={s.line}
+							fill="none"
+							stroke={s.color}
+							stroke-width="1.8"
+							stroke-linecap="round"
+						/>
+					{/each}
+					<!-- one dot per round, sized + colored by crisis (green → red) -->
 					{#each selectionHistory as h, i (i)}
 						{#if h.count}
 							<circle
@@ -1070,16 +1337,17 @@
 					{/each}
 				{/if}
 
-				<!-- draggable 3-round window (n-1 · n · n+1) -->
+				<!-- draggable 3-round window (n-1 · n · n+1): indigo (a cool hue) so the
+				     selection never gets confused with the warm crisis data colors -->
 				<rect
 					x={winX}
 					y={SPARK_TOP - 2}
 					width={winW}
 					height={SPARK_BASE - (SPARK_TOP - 2)}
-					fill="#ef4444"
+					fill="#4f46e5"
 					opacity="0.1"
-					stroke="#ef4444"
-					stroke-opacity="0.55"
+					stroke="#4f46e5"
+					stroke-opacity="0.7"
 					stroke-width="1"
 				/>
 				<line
@@ -1087,11 +1355,11 @@
 					x2={xOf(selectedRoundIndex)}
 					y1={SPARK_TOP - 2}
 					y2={SPARK_BASE}
-					stroke="#dc2626"
-					stroke-width="1.4"
+					stroke="#4338ca"
+					stroke-width="1.6"
 				/>
-				<circle cx={winX} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#ef4444" stroke-width="1.6" />
-				<circle cx={winX + winW} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#ef4444" stroke-width="1.6" />
+				<circle cx={winX} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#4f46e5" stroke-width="1.6" />
+				<circle cx={winX + winW} cy={SPARK_TOP - 2} r="5" fill="#fff" stroke="#4f46e5" stroke-width="1.6" />
 			</svg>
 		</div>
 

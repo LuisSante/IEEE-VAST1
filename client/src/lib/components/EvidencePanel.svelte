@@ -10,6 +10,7 @@
 		selectedMessageId = null,
 		highlightWord = null,
 		highlightColor = '#000',
+		highlightWords = [],
 		messagesOverride = null,
 		title = null
 	}: {
@@ -21,6 +22,8 @@
 		selectedMessageId?: string | null;
 		highlightWord?: string | null;
 		highlightColor?: string;
+		/** word-cloud selection to paint wherever it appears in the messages */
+		highlightWords?: string[];
 		/** explicit message list (e.g. a selected event); overrides the round view */
 		messagesOverride?: VisualizationMessage[] | null;
 		/** header text when showing an override list */
@@ -70,6 +73,7 @@
 						selected={message.message_id === selectedMessageId}
 						{highlightWord}
 						{highlightColor}
+						{highlightWords}
 					/>
 				</div>
 			{/each}

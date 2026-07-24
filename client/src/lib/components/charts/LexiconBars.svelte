@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { scaleBand } from 'd3-scale';
 	import type { VisualizationData, VisualizationLexiconRound } from '$lib/types/types';
+	import { roundTick } from '$lib/constants';
 
 	let {
 		data,
@@ -18,7 +19,7 @@
 
 	const NORMAL = '#2563eb'; 
 	const CRISIS = '#0f172a'; // black down = crisis language ((share/peak)^γ)
-	const MARGIN = { top: 14, right: 12, bottom: 18, left: 44 };
+	const MARGIN = { top: 14, right: 12, bottom: 30, left: 44 };
 
 	const gamma = 2;
 	// container sizes for the two stacked charts
@@ -200,6 +201,14 @@
 				{/each}
 
 				{#if kind === 'rounds'}
+					{@const cs = items.findIndex((it) => it.crisisDay)}
+					{#if cs > 0}
+						{@const cx =
+							((s.x(items[cs - 1].key) ?? 0) + s.x.bandwidth() + (s.x(items[cs].key) ?? 0)) / 2}
+						<line x1={cx} y1="-4" x2={cx} y2={s.ih} stroke="#0f172a" stroke-width="1.5" opacity="0.55"
+						></line>
+						<text x={cx} y="-6" text-anchor="middle" font-size="8" fill="#334155">crisis →</text>
+					{/if}
 					{#each roundMarkers as m (m.label)}
 						{@const mx = (s.x(m.index) ?? 0) + s.x.bandwidth() / 2}
 						<line x1={mx} y1="-4" x2={mx} y2={s.ih} stroke="#dc2626" stroke-width="1"
@@ -209,12 +218,18 @@
 				{/if}
 
 				{#each items as it, i (it.key)}
-					{#if i % 2 === 0}
-						<text x={(s.x(it.key) ?? 0) + s.x.bandwidth() / 2}
-							y={s.ih + (kind === 'rounds' ? 22 : 12)} text-anchor="middle"
-							font-size="8" fill="#94a3b8">
-							{kind === 'messages' ? it.timestamp.slice(11, 16) : `round ${it.key}`}
-						</text>
+					{#if kind === 'rounds' || i % 2 === 0}
+						{@const cx = (s.x(it.key) ?? 0) + s.x.bandwidth() / 2}
+						{#if kind === 'messages'}
+							<text x={cx} y={s.ih + 14} text-anchor="middle" font-size="7" font-weight="600"
+								fill="#334155">{it.timestamp.slice(11, 16)}</text>
+						{:else}
+							<text x={cx} y={s.ih + 22} text-anchor="middle" font-size="7.5" font-weight="600"
+								fill="#334155">
+								<tspan x={cx}>R{it.key}</tspan>
+								<tspan x={cx} dy="8.5">{roundTick(it.timestamp, items[i - 1]?.timestamp)}</tspan>
+							</text>
+						{/if}
 					{/if}
 				{/each}
 

@@ -65,6 +65,30 @@ export function isHighlightedTimestamp(timestamp: string | null | undefined): bo
 	return Boolean(timestamp && HIGHLIGHTED_TIMESTAMPS.has(timestamp));
 }
 
+/**
+ * X-axis tick for a round: the date on a day change (round 0 and every new day),
+ * the hour otherwise. So a multi-day span reads as dates and a single crisis day
+ * reads as an hour-by-hour progression. Pass the previous round's timestamp so the
+ * day change can be detected.
+ */
+export function roundTick(
+	timestamp: string | null | undefined,
+	prevTimestamp?: string | null | undefined
+): string {
+	if (!timestamp) return '';
+	const date = new Date(timestamp);
+	if (Number.isNaN(date.getTime())) return timestamp.slice(0, 10);
+	const day = timestamp.slice(0, 10);
+	const prevDay = prevTimestamp ? prevTimestamp.slice(0, 10) : null;
+	// compact so it fits horizontally in a narrow column: date on a day change
+	// (e.g. "5/17"), hour otherwise (e.g. "10a", "6p")
+	if (prevDay === null || day !== prevDay) {
+		return `${date.getMonth() + 1}/${date.getDate()}`;
+	}
+	const h = date.getHours();
+	return `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`;
+}
+
 /** Maps each agent id to a stable color from the categorical palette. */
 export function buildAgentColorMap(agentIds: string[]): Record<string, string> {
 	return Object.fromEntries(

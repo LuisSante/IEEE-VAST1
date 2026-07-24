@@ -12,7 +12,7 @@ def get_topic_model() -> dict[str, Any] | None:
     return _MODEL
 
 _EXTRA_STOPWORDS = {
-    "tenantthread", "team", "going", "know", "need", "want", "think", "just", "ll",
+    "post", "tenantthread", "team", "going", "know", "need", "want", "think", "just", "ll",
     "ve", "dont", "im", "let", "ok", "okay", "good", "make", "sure", "yes", "right",
     "today", "week", "day", "thing", "things", "platform", "flex", "said", "say",
     "look", "looking", "got", "really", "time", "work", "working", "did", "does",

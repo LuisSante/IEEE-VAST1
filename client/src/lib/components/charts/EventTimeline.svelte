@@ -4,12 +4,14 @@
 		VisualizationEvent,
 		VisualizationMessage
 	} from '$lib/types/types';
+	import { roundTick } from '$lib/constants';
 	import { topicColor } from '$lib/topicColors';
 
 	let {
 		data,
 		highlightWords = [],
 		hoveredTopic = null,
+		selectedRoundIndex = null,
 		selectedEventId = null,
 		onSelectEvent
 	}: {
@@ -18,6 +20,8 @@
 		highlightWords?: string[];
 		/** topic highlighted by the global legend (dim other-topic cells). */
 		hoveredTopic?: number | null;
+		/** round highlighted from the river (mirror the selected-round band). */
+		selectedRoundIndex?: number | null;
 		selectedEventId?: string | null;
 		onSelectEvent?: (event: VisualizationEvent) => void;
 	} = $props();
@@ -313,12 +317,18 @@
 					stroke-width={roundIndex === 0 ? 1.6 : 1}
 				></line>
 				<text
-					transform={`translate(${x + roundWidth / 2}, ${MARGIN.top + innerHeight + 4}) rotate(-90)`}
-					text-anchor="end"
-					dominant-baseline="central"
-					font-size="9"
-					fill="#64748b">round {roundIndex}</text
+					x={x + roundWidth / 2}
+					y={MARGIN.top + innerHeight + 12}
+					text-anchor="middle"
+					font-size="7"
+					font-weight="600"
+					fill="#334155"
 				>
+					<tspan x={x + roundWidth / 2}>R{roundIndex}</tspan>
+					<tspan x={x + roundWidth / 2} dy="8"
+						>{roundTick(round.timestamp, data.rounds[roundIndex - 1]?.timestamp)}</tspan
+					>
+				</text>
 			{/each}
 			<line
 				x1={MARGIN.left + innerWidth}
@@ -365,12 +375,29 @@
 					onmouseleave={() => (tip = null)}
 				></rect>
 			{/each}
+
+			<!-- selected-round band (mirrors the river's black rectangle) -->
+			{#if selectedRoundIndex !== null && selectedRoundIndex >= 0 && selectedRoundIndex < data.rounds.length}
+				<rect
+					x={MARGIN.left + selectedRoundIndex * roundWidth}
+					y={MARGIN.top}
+					width={roundWidth}
+					height={innerHeight}
+					fill="#0f172a"
+					fill-opacity="0.05"
+					stroke="#0f172a"
+					stroke-opacity="0.6"
+					stroke-width="1.5"
+					rx="2"
+					pointer-events="none"
+				></rect>
+			{/if}
 		</svg>
 
 		{#if tip}
 			<div
 				class="pointer-events-none absolute z-10 w-72 overflow-hidden rounded-xl border border-slate-200/80 bg-white/95 text-[11px] leading-snug text-slate-700 shadow-xl ring-1 ring-black/5 backdrop-blur-sm"
-				style={`top:${tip.y}px; left:${tip.x}px; transform: translate(${tip.x > cw * 0.6 ? 'calc(-100% - 14px)' : '14px'}, 10px)`}
+				style={`top:${tip.y}px; left:${tip.x}px; transform: translate(${tip.x > cw * 0.6 ? 'calc(-100% - 14px)' : '14px'}, calc(-100% - 14px))`}
 			>
 				<div class="flex items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-1.5">
 					<span
