@@ -151,6 +151,9 @@
 	// baseline (pre-crisis) vs crisis-day aggregate graphs — the "normal vs crisis"
 	// comparison: shows the shift from balanced deliberation to a top-down hierarchy.
 	let compareMode = $state(false);
+	// which comparison to show while compareMode is on: 2-way baseline vs crisis,
+	// or the crisis day split into its 4 behavioral phases
+	let compareView = $state<'baseline' | 'phases'>('baseline');
 	const crisisStartIndex = $derived.by(() => {
 		const counts = new Map<string, number>();
 		for (const r of data.rounds) {
@@ -177,6 +180,33 @@
 		)
 	);
 
+	// the crisis day split into its 4 behavioral phases (offsets relative to the
+	// first crisis-day round). Mirrors the topic river green→purple→red→orange:
+	// proves the behavior shifts *within* the single crisis day.
+	const PHASES = [
+		{ key: 'product', name: 'Still on product', from: 0, to: 1 },
+		{ key: 'denial', name: 'Denying the story', from: 2, to: 6 },
+		{ key: 'critical', name: 'Critical hours', from: 7, to: 8 },
+		{ key: 'recovery', name: 'Recovery', from: 9, to: Infinity }
+	] as const;
+	const phaseGraphs = $derived.by<{ key: string; label: string; g: Graph }[]>(() =>
+		PHASES.map((p) => {
+			const start = crisisStartIndex;
+			const lo = start < 0 ? -1 : start + p.from;
+			const hi = start < 0 ? -1 : start + p.to;
+			const msgs =
+				start < 0
+					? []
+					: data.rounds.filter((_, i) => i >= lo && i <= hi).flatMap((r) => r.messages);
+			const hiShown = Math.min(data.rounds.length - 1, hi);
+			return {
+				key: p.key,
+				label: start < 0 ? p.name : `${p.name} · r${lo}–${hiShown}`,
+				g: buildGraphFrom(msgs)
+			};
+		})
+	);
+
 	// the trio: previous, current, next round — always 3 columns, so cell sizes
 	// stay constant; out-of-range columns render as empty placeholders
 	const trio = $derived.by<{ index: number; g: Graph | null }[]>(() =>
@@ -189,9 +219,12 @@
 	const maxAA = $derived(
 		Math.max(
 			1,
-			...(compareMode ? [baselineGraph, crisisGraph] : trio.map((t) => t.g)).flatMap((g) =>
-				g ? g.aa.map((e) => e.messages.length) : []
-			)
+			...(compareMode
+				? compareView === 'phases'
+					? [baselineGraph, ...phaseGraphs.map((p) => p.g)]
+					: [baselineGraph, crisisGraph]
+				: trio.map((t) => t.g)
+			).flatMap((g) => (g ? g.aa.map((e) => e.messages.length) : []))
 		)
 	);
 
@@ -677,6 +710,13 @@
 		Math.min(panelW, xOf(winRightIdx) + stepPx / 2) - Math.max(0, xOf(winLeftIdx) - stepPx / 2)
 	);
 
+	// pre-crisis / crisis boundary (round 12 → 13): divider drawn on the strip
+	const crisisBoundaryX = $derived(
+		crisisStartIndex > 0 ? (xOf(crisisStartIndex - 1) + xOf(crisisStartIndex)) / 2 : null
+	);
+	// horizontal round ticks: label a subset so they never overlap
+	const roundStride = $derived(Math.max(1, Math.ceil((data.rounds.length || 1) / 12)));
+
 	let scrubbing = $state(false);
 	function scrubTo(ev: PointerEvent) {
 		const svg =
@@ -958,6 +998,29 @@
 				></span>
 				vs baseline
 			</label>
+			{#if compareMode}
+				<div class="flex overflow-hidden rounded-md border border-slate-300 shadow-sm">
+					<button
+						class="px-2 py-0.5 font-medium transition-colors {compareView === 'baseline'
+							? 'bg-slate-900 text-white'
+							: 'bg-white text-slate-600 hover:bg-slate-100'}"
+						onclick={() => (compareView = 'baseline')}
+						title="Pre-crisis baseline vs. the whole crisis day"
+					>
+						2-way
+					</button>
+					<button
+						class="border-l border-slate-300 px-2 py-0.5 font-medium transition-colors {compareView ===
+						'phases'
+							? 'bg-slate-900 text-white'
+							: 'bg-white text-slate-600 hover:bg-slate-100'}"
+						onclick={() => (compareView = 'phases')}
+						title="Split the crisis day into its 4 behavioral phases"
+					>
+						phases
+					</button>
+				</div>
+			{/if}
 			<label class="flex cursor-pointer items-center gap-1 text-slate-600">
 				<input
 					type="checkbox"
@@ -1005,7 +1068,39 @@
 		</div>
 	</div>
 
-	{#if compareMode}
+	{#if compareMode && compareView === 'phases'}
+		<!-- baseline reference (left third) + the crisis day split into its 4 behavioral
+		     phases (right two thirds, 2×2). Same edge scale across all 5 panels, so the
+		     shift within the single day is directly comparable to the pre-crisis norm. -->
+		<div class="flex min-h-0 flex-1 gap-2">
+			<div class="flex min-h-0 basis-1/3 flex-col rounded-lg border border-slate-200">
+				<div
+					class="border-b border-slate-200 px-2 py-1 text-center text-[11px] font-bold text-slate-800"
+				>
+					Baseline · pre-crisis (rounds 0–{Math.max(0, crisisStartIndex - 1)})
+				</div>
+				<div class="relative min-h-0 flex-1">
+					{@render graphSvg(baselineGraph)}
+					{@render graphLegend()}
+				</div>
+			</div>
+			<div class="grid min-h-0 basis-2/3 grid-cols-2 grid-rows-2 gap-2">
+				{#each phaseGraphs as phase (phase.key)}
+					<div class="flex min-h-0 flex-col rounded-lg border border-slate-200">
+						<div
+							class="border-b border-slate-200 px-2 py-1 text-center text-[11px] font-bold text-slate-800"
+						>
+							{phase.label}
+						</div>
+						<div class="relative min-h-0 flex-1">
+							{@render graphSvg(phase.g)}
+							{@render graphLegend()}
+						</div>
+					</div>
+				{/each}
+			</div>
+		</div>
+	{:else if compareMode}
 		<!-- baseline vs crisis: aggregated communication structure, same edge scale.
 		     Read the shift: balanced deliberation → legal-hub hierarchy, judge silent. -->
 		<div class="grid min-h-0 flex-1 grid-cols-2 gap-2">
@@ -1169,6 +1264,40 @@
 			>
 				<!-- axis + sparkline -->
 				<line x1={PAD} x2={panelW - PAD} y1={SPARK_BASE} y2={SPARK_BASE} stroke="#e2e8f0" />
+
+				<!-- pre-crisis / crisis boundary (round 12 → 13) -->
+				{#if crisisBoundaryX !== null}
+					<line
+						x1={crisisBoundaryX}
+						x2={crisisBoundaryX}
+						y1={SPARK_TOP - 4}
+						y2={SPARK_BASE}
+						stroke="#0f172a"
+						stroke-width="1.2"
+						stroke-dasharray="3 2"
+						opacity="0.5"
+					/>
+					<text
+						x={crisisBoundaryX}
+						y={SPARK_TOP - 5}
+						text-anchor="middle"
+						font-size="7"
+						fill="#334155">crisis →</text
+					>
+				{/if}
+
+				<!-- horizontal round labels along the axis -->
+				{#each data.rounds as _r, i (i)}
+					{#if i % roundStride === 0 || i === N}
+						<text
+							x={xOf(i)}
+							y={SPARK_BASE + 10}
+							text-anchor="middle"
+							font-size="7"
+							fill="#94a3b8">{i}</text
+						>
+					{/if}
+				{/each}
 				{#if selectionHistory}
 					<!-- neutral line/area so the crisis-colored dots stand out -->
 					<path d={sparkArea} fill="#94a3b8" opacity="0.1" />

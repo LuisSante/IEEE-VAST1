@@ -10,7 +10,8 @@
 		colorByAgent,
 		selected = false,
 		highlightWord = null,
-		highlightColor = '#000'
+		highlightColor = '#000',
+		highlightWords = []
 	}: {
 		message: VisualizationMessage;
 		roundTimestamp: string;
@@ -19,7 +20,12 @@
 		/** topic keyword to paint wherever it appears in the message */
 		highlightWord?: string | null;
 		highlightColor?: string;
+		/** word-cloud selection to paint wherever it appears in the message */
+		highlightWords?: string[];
 	} = $props();
+
+	// amber "search" color for word-cloud marks (distinct from the topic keyword)
+	const WORD_CLOUD_COLOR = '#f59e0b';
 
 	const timestamp = $derived(message.timestamp || roundTimestamp);
 	const highlighted = $derived(isHighlightedTimestamp(timestamp));
@@ -31,20 +37,31 @@
 		return recipients.length === 0 ? 'none' : recipients.join(', ');
 	}
 
-	// split text so occurrences of the selected keyword (whole word, any case) are marked
-	function segments(text: string): { text: string; match: boolean }[] {
-		const w = highlightWord;
-		if (!w) return [{ text, match: false }];
-		const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-		const lw = w.toLowerCase();
-		return text
-			.split(new RegExp(`(\\b${esc}\\b)`, 'ig'))
-			.map((p) => ({ text: p, match: p.toLowerCase() === lw }));
+	const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+	// split text so occurrences of the topic keyword (highlightWord) and any of the
+	// word-cloud words (highlightWords) are marked, whole-word and case-insensitive.
+	// Each matched segment carries its own color: the topic keyword uses highlightColor,
+	// word-cloud words use the amber search color.
+	function segments(text: string): { text: string; color: string | null }[] {
+		const terms = [...(highlightWord ? [highlightWord] : []), ...highlightWords];
+		if (terms.length === 0) return [{ text, color: null }];
+
+		const kw = highlightWord?.toLowerCase() ?? null;
+		const cloud = new Set(highlightWords.map((w) => w.toLowerCase()));
+		const pattern = terms.map((t) => `\\b${escapeRegExp(t)}\\b`).join('|');
+
+		return text.split(new RegExp(`(${pattern})`, 'ig')).map((p) => {
+			const lp = p.toLowerCase();
+			if (kw !== null && lp === kw) return { text: p, color: highlightColor };
+			if (cloud.has(lp)) return { text: p, color: WORD_CLOUD_COLOR };
+			return { text: p, color: null };
+		});
 	}
 </script>
 
-{#snippet hl(text: string)}{#each segments(text) as seg, i (i)}{#if seg.match}<mark
-			style={`background:${highlightColor}59;color:inherit;padding:0 1px;border-radius:2px`}
+{#snippet hl(text: string)}{#each segments(text) as seg, i (i)}{#if seg.color}<mark
+			style={`background:${seg.color}59;color:inherit;padding:0 1px;border-radius:2px`}
 			>{seg.text}</mark
 		>{:else}{seg.text}{/if}{/each}{/snippet}
 
