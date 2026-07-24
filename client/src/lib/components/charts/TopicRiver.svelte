@@ -29,6 +29,13 @@
 		topics ? buildTopicRiver(activeWeights, topics.k, w || 680, h || 520) : null
 	);
 	const breachIdx = $derived(data.rounds.findIndex((r) => r.timestamp === '2046-06-05T17:00:00'));
+	// first crisis-day round → the pre-crisis / crisis boundary sits just before it
+	const crisisStart = $derived(data.rounds.findIndex((r) => r.timestamp.startsWith('2046-06-05')));
+	const crisisX = $derived(
+		river && crisisStart > 0
+			? ((river.x(crisisStart - 1) ?? 0) + (river.x(crisisStart) ?? 0)) / 2
+			: null
+	);
 
 	function isLeakTopic(i: number): boolean {
 		return sharedIsLeak(topics?.keywords[i]);
@@ -129,6 +136,20 @@
 						rx="2"
 						pointer-events="none"
 					></rect>
+					{#if crisisX !== null}
+						<line
+							x1={crisisX}
+							y1="0"
+							x2={crisisX}
+							y2={river.innerHeight}
+							stroke="#0f172a"
+							stroke-width="1.5"
+							opacity="0.55"
+						></line>
+						<text x={crisisX} y="-2" text-anchor="middle" font-size="9" fill="#334155"
+							>crisis →</text
+						>
+					{/if}
 					{#if breachIdx >= 0}
 						<line
 							x1={river.x(breachIdx)}

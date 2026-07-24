@@ -210,7 +210,8 @@
 		'going',
 		'one',
 		'two',
-		'also'
+		'also',
+		'post'
 	]);
 
 	type Word = { word: string; count: number };

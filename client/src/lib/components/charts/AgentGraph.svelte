@@ -113,13 +113,13 @@
 		return targets;
 	}
 
-	// per-round graph: agent→agent edges (specific recipients ∪ resolved replies)
+	// graph from a set of messages: agent→agent edges (recipients ∪ resolved replies)
 	// and agent→channel edges (participation). Isolated agents = no edges at all.
-	function buildGraph(index: number): Graph {
+	function buildGraphFrom(messages: VisualizationMessage[]): Graph {
 		const aa = new Map<string, AAEdge>();
 		const ac = new Map<string, ACEdge>();
 		const active = new Set<string>();
-		for (const m of data.rounds[index]?.messages ?? []) {
+		for (const m of messages) {
 			const A = m.agent_id;
 			if (!A) continue;
 			const channel = m.channel || 'unknown';
@@ -144,6 +144,38 @@
 			channels: new Set([...ac.values()].map((e) => e.channel))
 		};
 	}
+	function buildGraph(index: number): Graph {
+		return buildGraphFrom(data.rounds[index]?.messages ?? []);
+	}
+
+	// baseline (pre-crisis) vs crisis-day aggregate graphs — the "normal vs crisis"
+	// comparison: shows the shift from balanced deliberation to a top-down hierarchy.
+	let compareMode = $state(false);
+	const crisisStartIndex = $derived.by(() => {
+		const counts = new Map<string, number>();
+		for (const r of data.rounds) {
+			const day = r.timestamp.slice(0, 10);
+			counts.set(day, (counts.get(day) ?? 0) + 1);
+		}
+		let best = '';
+		let n = -1;
+		for (const [day, c] of counts) if (c > n) ((n = c), (best = day));
+		return data.rounds.findIndex((r) => r.timestamp.slice(0, 10) === best);
+	});
+	const baselineGraph = $derived(
+		buildGraphFrom(
+			data.rounds
+				.filter((_, i) => crisisStartIndex < 0 || i < crisisStartIndex)
+				.flatMap((r) => r.messages)
+		)
+	);
+	const crisisGraph = $derived(
+		buildGraphFrom(
+			data.rounds
+				.filter((_, i) => crisisStartIndex >= 0 && i >= crisisStartIndex)
+				.flatMap((r) => r.messages)
+		)
+	);
 
 	// the trio: previous, current, next round — always 3 columns, so cell sizes
 	// stay constant; out-of-range columns render as empty placeholders
@@ -153,9 +185,14 @@
 			g: index >= 0 && index < data.rounds.length ? buildGraph(index) : null
 		}))
 	);
-	// shared width scale so edge thickness is comparable across the three panels
+	// shared width scale so edge thickness is comparable across the panels
 	const maxAA = $derived(
-		Math.max(1, ...trio.flatMap(({ g }) => (g ? g.aa.map((e) => e.messages.length) : [])))
+		Math.max(
+			1,
+			...(compareMode ? [baselineGraph, crisisGraph] : trio.map((t) => t.g)).flatMap((g) =>
+				g ? g.aa.map((e) => e.messages.length) : []
+			)
+		)
 	);
 
 	// fixed layout (same coordinate system in every panel): agents on an inner
@@ -907,6 +944,20 @@
 			{/if}
 		</div>
 		<div class="flex items-center gap-2 text-[11px]">
+			<label
+				class="flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 font-medium shadow-sm transition-colors {compareMode
+					? 'border-slate-900 bg-slate-900 text-white'
+					: 'border-slate-300 bg-white text-slate-600 hover:bg-slate-100'}"
+				title="Compare pre-crisis baseline vs. crisis communication"
+			>
+				<input type="checkbox" bind:checked={compareMode} class="sr-only" />
+				<span
+					class="inline-block h-1.5 w-1.5 rounded-full {compareMode
+						? 'bg-emerald-400'
+						: 'bg-slate-300'}"
+				></span>
+				vs baseline
+			</label>
 			<label class="flex cursor-pointer items-center gap-1 text-slate-600">
 				<input
 					type="checkbox"
@@ -954,12 +1005,31 @@
 		</div>
 	</div>
 
-	<!-- 3×2 grid: rows = graphs / messages, columns = n-1 · n · n+1.
+	{#if compareMode}
+		<!-- baseline vs crisis: aggregated communication structure, same edge scale.
+		     Read the shift: balanced deliberation → legal-hub hierarchy, judge silent. -->
+		<div class="grid min-h-0 flex-1 grid-cols-2 gap-2">
+			{#each [{ label: `Baseline · pre-crisis (rounds 0–${Math.max(0, crisisStartIndex - 1)})`, g: baselineGraph }, { label: `Crisis (rounds ${crisisStartIndex}–${data.rounds.length - 1})`, g: crisisGraph }] as col (col.label)}
+				<div class="flex min-h-0 flex-col rounded-lg border border-slate-200">
+					<div
+						class="border-b border-slate-200 px-2 py-1 text-center text-[11px] font-bold text-slate-800"
+					>
+						{col.label}
+					</div>
+					<div class="relative min-h-0 flex-1">
+						{@render graphSvg(col.g)}
+						{@render graphLegend()}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{:else}
+		<!-- 3×2 grid: rows = graphs / messages, columns = n-1 · n · n+1.
 	     the old per-column bar row is gone — its signal now lives in the sparkline. -->
-	<div
-		class="grid min-h-0 flex-1 gap-x-2 gap-y-1.5"
-		style="grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: 58% 42%;"
-	>
+		<div
+			class="grid min-h-0 flex-1 gap-x-2 gap-y-1.5"
+			style="grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: 58% 42%;"
+		>
 		<!-- row 1: graphs -->
 		{#each trio as { index, g } ('g' + index)}
 			{@const isCurrent = index === selectedRoundIndex}
@@ -1060,6 +1130,7 @@
 			{/if}
 		{/each}
 	</div>
+	{/if}
 
 	<!-- sparkline of the selected edge's volume + draggable 3-round window -->
 	<div class="px-2 pt-2">

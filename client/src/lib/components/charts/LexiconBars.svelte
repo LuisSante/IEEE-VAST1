@@ -200,6 +200,14 @@
 				{/each}
 
 				{#if kind === 'rounds'}
+					{@const cs = items.findIndex((it) => it.crisisDay)}
+					{#if cs > 0}
+						{@const cx =
+							((s.x(items[cs - 1].key) ?? 0) + s.x.bandwidth() + (s.x(items[cs].key) ?? 0)) / 2}
+						<line x1={cx} y1="-4" x2={cx} y2={s.ih} stroke="#0f172a" stroke-width="1.5" opacity="0.55"
+						></line>
+						<text x={cx} y="-6" text-anchor="middle" font-size="8" fill="#334155">crisis →</text>
+					{/if}
 					{#each roundMarkers as m (m.label)}
 						{@const mx = (s.x(m.index) ?? 0) + s.x.bandwidth() / 2}
 						<line x1={mx} y1="-4" x2={mx} y2={s.ih} stroke="#dc2626" stroke-width="1"
