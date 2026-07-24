@@ -10,6 +10,7 @@
 		data,
 		highlightWords = [],
 		hoveredTopic = null,
+		selectedRoundIndex = null,
 		selectedEventId = null,
 		onSelectEvent
 	}: {
@@ -18,6 +19,8 @@
 		highlightWords?: string[];
 		/** topic highlighted by the global legend (dim other-topic cells). */
 		hoveredTopic?: number | null;
+		/** round highlighted from the river (mirror the selected-round band). */
+		selectedRoundIndex?: number | null;
 		selectedEventId?: string | null;
 		onSelectEvent?: (event: VisualizationEvent) => void;
 	} = $props();
@@ -365,6 +368,23 @@
 					onmouseleave={() => (tip = null)}
 				></rect>
 			{/each}
+
+			<!-- selected-round band (mirrors the river's black rectangle) -->
+			{#if selectedRoundIndex !== null && selectedRoundIndex >= 0 && selectedRoundIndex < data.rounds.length}
+				<rect
+					x={MARGIN.left + selectedRoundIndex * roundWidth}
+					y={MARGIN.top}
+					width={roundWidth}
+					height={innerHeight}
+					fill="#0f172a"
+					fill-opacity="0.05"
+					stroke="#0f172a"
+					stroke-opacity="0.6"
+					stroke-width="1.5"
+					rx="2"
+					pointer-events="none"
+				></rect>
+			{/if}
 		</svg>
 
 		{#if tip}

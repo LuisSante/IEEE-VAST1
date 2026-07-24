@@ -362,6 +362,7 @@
 								{data}
 								{highlightWords}
 								{hoveredTopic}
+								{selectedRoundIndex}
 								selectedEventId={selectedEvent?.event_id ?? null}
 								onSelectEvent={(e) => (selectedEvent = e)}
 							/>
