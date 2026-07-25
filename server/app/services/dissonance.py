@@ -39,11 +39,11 @@ def _load_precomputed_embeddings() -> dict[str, dict[str, Any]] | None:
     global _EMB_CACHE, _EMB_LOADED
     if _EMB_LOADED:
         return _EMB_CACHE
-    _EMB_LOADED = True
     try:
         data = json.loads(_EMBEDDINGS_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         _EMB_CACHE = None
+        _EMB_LOADED = True
         return None
     table: dict[str, dict[str, Any]] = {}
     for round_data in data.get("rounds", []):
@@ -54,7 +54,11 @@ def _load_precomputed_embeddings() -> dict[str, dict[str, Any]] | None:
                     "content": c.get("content_embeddings"),
                     "internal": c.get("internal_state_embeddings"),
                 }
+    # flag flips only once the table is fully built — a concurrent request must
+    # never observe (loaded=True, cache=None), or it would silently poison the
+    # dissonance cache with the NMF fallback for the process lifetime.
     _EMB_CACHE = table
+    _EMB_LOADED = True
     return table
 
 
@@ -217,3 +221,14 @@ def get_dissonance_pairs(rounds: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if _PAIRS_CACHE is None:
         compute_dissonance(rounds)
     return _PAIRS_CACHE or []
+
+
+def get_message_dissonance(rounds: list[dict[str, Any]]) -> dict[str, float]:
+    """message_id → dissonance, to enrich each message in the main payload."""
+    if _PAIRS_CACHE is None:
+        compute_dissonance(rounds)
+    return {
+        pair["message_id"]: pair["dissonance"]
+        for pair in _PAIRS_CACHE or []
+        if pair["message_id"]
+    }

@@ -81,12 +81,11 @@ export function roundTick(
 	const day = timestamp.slice(0, 10);
 	const prevDay = prevTimestamp ? prevTimestamp.slice(0, 10) : null;
 	// compact so it fits horizontally in a narrow column: date on a day change
-	// (e.g. "5/17"), hour otherwise (e.g. "10a", "6p")
+	// (e.g. "5/17"), 24h hour otherwise (e.g. "10", "13")
 	if (prevDay === null || day !== prevDay) {
 		return `${date.getMonth() + 1}/${date.getDate()}`;
 	}
-	const h = date.getHours();
-	return `${h % 12 || 12}${h < 12 ? 'a' : 'p'}`;
+	return String(date.getHours());
 }
 
 /** Maps each agent id to a stable color from the categorical palette. */

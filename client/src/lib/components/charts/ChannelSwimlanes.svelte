@@ -133,6 +133,26 @@
 		return isDim(dot.channel) ? 0.12 : 1;
 	}
 
+	// ── notch: internal_state + think↔write dissonance ────────────────────────────
+	// "What's published is missing a piece": a dot whose messages carry an
+	// internal_state gets a wedge cut out of its fill, always pointing up-right.
+	// Presence = a thin nick; the wedge opens with the worst semantic dissonance
+	// in the cell — the more the agent held back, the bigger the missing piece.
+	// Hue-free on purpose: red stays the leak's (DESIGN.md).
+	const NOTCH_D0 = 0.45; // wedge starts opening here (≈ p25 of scored messages)
+	const NOTCH_D1 = 0.9; // ...and is fully open here (≈ max observed 0.93)
+	function notchPath(dot: PositionedDot): string {
+		const d = dot.maxD;
+		const t = d == null ? 0 : Math.min(1, Math.max(0, (d - NOTCH_D0) / (NOTCH_D1 - NOTCH_D0)));
+		const half = ((20 + 35 * t) * Math.PI) / 180; // half-angle: 20° → 55°
+		const base = -Math.PI / 4; // wedge bisector points up-right
+		const x1 = dot.cx + dot.r * Math.cos(base + half);
+		const y1 = dot.cy + dot.r * Math.sin(base + half);
+		const x2 = dot.cx + dot.r * Math.cos(base - half);
+		const y2 = dot.cy + dot.r * Math.sin(base - half);
+		return `M ${dot.cx} ${dot.cy} L ${x1} ${y1} A ${dot.r} ${dot.r} 0 0 0 ${x2} ${y2} Z`;
+	}
+
 	// ── hover tooltip (styled + positioned like the EventTimeline tooltip) ─────────
 	// the messages behind the hovered dot: one agent, one round, one channel.
 	const tipRound = $derived(
@@ -152,6 +172,24 @@
 		return [...s];
 	});
 	const recipLabel = (r: string): string => (r === 'ALL' ? 'everyone' : r.replace(/_/g, ' '));
+
+	// think↔write pairs behind the hovered dot: internal_state text + its dissonance,
+	// worst first (the tooltip explains what the notch encodes).
+	const internalText = (m: VisualizationMessage): string =>
+		m.internal_state
+			? Object.values(m.internal_state).filter(Boolean).join(' ')
+			: '';
+	const tipPairs = $derived(
+		tipMessages
+			.filter((m) => m.internal_state != null)
+			.map((m) => ({ m, internal: internalText(m), d: m.dissonance }))
+			.sort((a, b) => (b.d ?? -1) - (a.d ?? -1))
+	);
+	const tipMaxD = $derived(tipPairs.length ? tipPairs[0].d : null);
+	const fmtSent = (v: number): string => `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
+	// numeric badge turns ink once the divergence is meaningful
+	const dBadge = (d: number | null): string =>
+		d != null && d >= 0.6 ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500';
 	function tipTimeLabel(): string {
 		if (!tipRound) return '';
 		const ts = tipRound.timestamp || '';
@@ -234,6 +272,13 @@
 		>
 			<span class="h-2.5 w-2.5 rounded-full border-2 border-slate-500"></span>
 			channel debut
+		</span>
+		<span class="inline-flex items-center gap-1 text-slate-400">
+			<svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
+				<circle cx="6.5" cy="6.5" r="5.5" fill="#64748b"></circle>
+				<path d="M 6.5 6.5 L 11.92 7.46 A 5.5 5.5 0 0 0 5.54 1.08 Z" fill="#fff"></path>
+			</svg>
+			internal state · notch = dissonance
 		</span>
 	</div>
 
@@ -390,6 +435,9 @@
 							></circle>
 						{/if}
 						<circle cx={dot.cx} cy={dot.cy} r={dot.r} fill={channelColor(dot.channel)}></circle>
+						{#if dot.internalCount > 0}
+							<path d={notchPath(dot)} fill="#fff"></path>
+						{/if}
 					</g>
 				{/each}
 
@@ -414,7 +462,7 @@
 		{#if tip}
 			<div
 				bind:this={cardEl}
-				class="pointer-events-none absolute z-10 w-72 overflow-hidden rounded-xl border border-slate-200/80 bg-white/95 text-[11px] leading-snug text-slate-700 shadow-xl ring-1 ring-black/5 backdrop-blur-sm"
+				class="pointer-events-none absolute z-10 w-80 overflow-hidden rounded-xl border border-slate-200/80 bg-white/95 text-[11px] leading-snug text-slate-700 shadow-xl ring-1 ring-black/5 backdrop-blur-sm"
 				style={cardPos
 					? `left:${cardPos.left}px; top:${cardPos.top}px`
 					: 'left:0; top:0; visibility:hidden'}
@@ -434,6 +482,15 @@
 					<span class="text-[10px] font-medium text-slate-400">
 						round {tip.dot.roundIndex}{tipTimeLabel() ? ` · ${tipTimeLabel()}` : ''}
 					</span>
+					{#if tipMaxD != null}
+						<span
+							class="ml-auto rounded-full px-1.5 py-0.5 font-mono text-[9.5px] font-semibold {dBadge(
+								tipMaxD
+							)}"
+						>
+							d {tipMaxD.toFixed(2)}
+						</span>
+					{/if}
 				</div>
 				<div class="px-3 py-2">
 					<div class="flex items-center gap-2">
@@ -446,11 +503,63 @@
 						{/if}
 					</div>
 					<p class="mt-0.5 text-[10px] text-slate-400">
-						{tip.dot.count} message{tip.dot.count > 1 ? 's' : ''}{tipRecipients.length
+						{tip.dot.count} message{tip.dot.count > 1 ? 's' : ''}{tip.dot.internalCount
+							? ` · ${tip.dot.internalCount} with internal_state`
+							: ''}{tipRecipients.length
 							? ` · to ${tipRecipients.map(recipLabel).join(', ')}`
 							: ''}
 					</p>
-					{#if tipMessages.length}
+					{#if tipPairs.length}
+						<!-- thinks vs posts: the pair behind the notch, worst dissonance first -->
+						<div class="mt-2 space-y-1.5">
+							{#each tipPairs.slice(0, 2) as pair (pair.m.message_id)}
+								<div class="overflow-hidden rounded-lg border border-slate-200">
+									<div class="flex items-center justify-between gap-2 bg-slate-50 px-2 py-1">
+										<span class="text-[9px] font-semibold tracking-wide text-slate-400 uppercase">
+											thinks vs posts
+										</span>
+										{#if pair.d != null}
+											<span
+												class="rounded-full px-1.5 py-0.5 font-mono text-[9.5px] font-semibold {dBadge(
+													pair.d
+												)}"
+											>
+												{pair.d.toFixed(2)}
+											</span>
+										{/if}
+									</div>
+									<div class="border-l-2 border-slate-900 px-2 py-1">
+										<p class="text-[9px] font-semibold tracking-wide text-slate-400 uppercase">
+											thinks
+										</p>
+										<p class="line-clamp-3 text-slate-600">{pair.internal}</p>
+									</div>
+									<div
+										class="border-l-2 px-2 py-1"
+										style="border-color:{channelColor(tip.dot.channel)}"
+									>
+										<p class="text-[9px] font-semibold tracking-wide text-slate-400 uppercase">
+											posts
+										</p>
+										<p class="line-clamp-3 text-slate-600">{pair.m.message}</p>
+									</div>
+									{#if pair.m.internal_sentiment != null && pair.m.content_sentiment != null}
+										<p class="px-2 pb-1 text-[9.5px] text-slate-400">
+											sentiment · internal {fmtSent(pair.m.internal_sentiment)} · public {fmtSent(
+												pair.m.content_sentiment
+											)}
+										</p>
+									{/if}
+								</div>
+							{/each}
+							{#if tipMessages.length > tipPairs.length}
+								{@const rest = tipMessages.length - tipPairs.length}
+								<p class="text-[10px] text-slate-400">
+									+{rest} message{rest > 1 ? 's' : ''} without internal_state
+								</p>
+							{/if}
+						</div>
+					{:else if tipMessages.length}
 						<div
 							class="mt-2 space-y-1.5 border-l-2 pl-2"
 							style="border-color:{channelColor(tip.dot.channel)}"

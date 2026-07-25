@@ -16,6 +16,10 @@ export interface ChannelDot {
 	count: number;
 	/** true only on the round where this agent first used this channel. */
 	isDebut: boolean;
+	/** messages in this cell carrying an internal_state (drives the notch). */
+	internalCount: number;
+	/** worst think↔write dissonance among those messages; null when none is scored. */
+	maxD: number | null;
 }
 
 export interface SwimlaneRound {
@@ -75,23 +79,30 @@ export function buildChannelSwimlanes(data: VisualizationData): ChannelSwimlanes
 		}
 	}
 
-	// message counts per (agent, round, channel).
+	// message counts per (agent, round, channel), plus the internal_state /
+	// dissonance aggregate behind the notch (see ChannelSwimlanes dot rendering).
 	const cells = new Map<string, ChannelDot>();
 	for (const round of data.rounds) {
 		for (const message of round.messages) {
 			const agent = message.agent_id ?? 'unknown';
 			const channel = message.channel ?? 'unknown';
 			const key = `${agent}|${round.index}|${channel}`;
+			const hasInternal = message.internal_state != null;
+			const d = message.dissonance;
 			const existing = cells.get(key);
 			if (existing) {
 				existing.count += 1;
+				if (hasInternal) existing.internalCount += 1;
+				if (d != null) existing.maxD = Math.max(existing.maxD ?? 0, d);
 			} else {
 				cells.set(key, {
 					agent,
 					roundIndex: round.index,
 					channel,
 					count: 1,
-					isDebut: debutRound.get(`${agent}|${channel}`) === round.index
+					isDebut: debutRound.get(`${agent}|${channel}`) === round.index,
+					internalCount: hasInternal ? 1 : 0,
+					maxD: d ?? null
 				});
 			}
 		}

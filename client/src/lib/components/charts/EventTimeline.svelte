@@ -162,8 +162,7 @@
 	function roundLabel(timestamp: string): string {
 		const date = new Date(timestamp);
 		if (Number.isNaN(date.getTime())) return timestamp.slice(0, 10);
-		if (timestamp.startsWith(crisisDate))
-			return date.toLocaleTimeString([], { hour: 'numeric' }).replace(' ', '');
+		if (timestamp.startsWith(crisisDate)) return String(date.getHours());
 		return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 	}
 

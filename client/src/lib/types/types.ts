@@ -28,6 +28,8 @@ export interface VisualizationMessage {
 	internal_sentiment: number | null;
 	/** mean crisis_share over the message's tokens, ∈ [0,1] (null if ≤5 tokens) */
 	crisis_share: number | null;
+	/** semantic distance internal_state ↔ content (1 − cos), ∈ [0,1]; null when either side is missing */
+	dissonance: number | null;
 }
 
 export interface VisualizationParticipant {

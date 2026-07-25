@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 from app.services.causal import compute_causal_events
-from app.services.dissonance import compute_dissonance
+from app.services.dissonance import compute_dissonance, get_message_dissonance
 from app.services.events import compute_events
 from app.services.lexicon import compute_lexicon, compute_message_shares
 from app.services.sentiment import compute_sentiment
@@ -32,6 +32,8 @@ def load_visualization_data() -> dict[str, Any]:
     # topics must be fit before the lexicon (message shares) can read the NMF model
     topics = compute_topics(rounds)
     message_shares = compute_message_shares(rounds)
+    # semantic think↔write distance per message (drives the swimlane notch)
+    message_dissonance = get_message_dissonance(rounds)
 
     timestamps = [round_data["hour"] for round_data in rounds]
     agent_ids = sorted(
@@ -104,6 +106,9 @@ def load_visualization_data() -> dict[str, Any]:
                     "content_sentiment": message_sentiment.get("content"),
                     "internal_sentiment": message_sentiment.get("internal"),
                     "crisis_share": message_shares.get(communication.get("message_id")),
+                    "dissonance": message_dissonance.get(
+                        communication.get("message_id") or ""
+                    ),
                 }
             )
 
