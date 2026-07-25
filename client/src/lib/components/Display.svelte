@@ -283,6 +283,8 @@
 									bind:selectedChannel
 									{selectedAgent}
 									selectedRound={selectedRoundIndex}
+									selectedIndex={selectedRoundIndex}
+									onSelect={(index) => (selectedRoundIndex = index)}
 									onPick={pickDot}
 									{hoveredTopic}
 								/>

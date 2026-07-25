@@ -21,6 +21,8 @@
 		selectedChannel = $bindable(null),
 		selectedAgent = null,
 		selectedRound = null,
+		selectedIndex = 0,
+		onSelect = undefined,
 		onPick = undefined,
 		hoveredTopic = null
 	}: {
@@ -31,6 +33,10 @@
 		selectedAgent?: string | null;
 		/** round of the pinned dot (paired with selectedAgent + selectedChannel). */
 		selectedRound?: number | null;
+		/** globally selected round — shown as a draggable band, synced across panels. */
+		selectedIndex?: number;
+		/** drag/click the band (or press ←/→) → select a round across the dashboard. */
+		onSelect?: (index: number) => void;
 		/** click a dot → pin its (agent, round, channel) across the dashboard. */
 		onPick?: (agent: string, round: number, channel: string) => void;
 		/** topic highlighted by the global legend (dim other-topic cells). */
@@ -131,6 +137,52 @@
 		if (isPinned(dot)) return 1;
 		if (hasPin) return 0.12;
 		return isDim(dot.channel) ? 0.12 : 1;
+	}
+
+	// ── drag-to-select a round (same interaction as the river / lexicon panels) ────
+	let dragging = $state(false);
+	let svgEl = $state<SVGSVGElement>();
+	function roundAtX(clientX: number): number {
+		if (!svgEl) return selectedIndex;
+		const rect = svgEl.getBoundingClientRect();
+		const localX = ((clientX - rect.left) / Math.max(1, rect.width)) * width - scales.margin.left;
+		let best = 0;
+		let bestD = Infinity;
+		for (const round of model.rounds) {
+			const cx = (scales.x(round.index) ?? 0) + scales.x.bandwidth() / 2;
+			const d = Math.abs(cx - localX);
+			if (d < bestD) ((bestD = d), (best = round.index));
+		}
+		return best;
+	}
+	function scrubStart(ev: PointerEvent): void {
+		dragging = true;
+		try {
+			(ev.currentTarget as Element).setPointerCapture(ev.pointerId);
+		} catch {
+			/* non-capturable pointer */
+		}
+		onSelect?.(roundAtX(ev.clientX));
+	}
+	function scrubMove(ev: PointerEvent): void {
+		if (dragging) onSelect?.(roundAtX(ev.clientX));
+	}
+	function scrubEnd(ev: PointerEvent): void {
+		dragging = false;
+		try {
+			(ev.currentTarget as Element).releasePointerCapture(ev.pointerId);
+		} catch {
+			/* capture already released */
+		}
+	}
+	function onKeyNav(ev: KeyboardEvent): void {
+		if (ev.key === 'ArrowRight') {
+			onSelect?.(Math.min(model.rounds.length - 1, selectedIndex + 1));
+			ev.preventDefault();
+		} else if (ev.key === 'ArrowLeft') {
+			onSelect?.(Math.max(0, selectedIndex - 1));
+			ev.preventDefault();
+		}
 	}
 
 	// ── notch: internal_state + think↔write dissonance ────────────────────────────
@@ -288,6 +340,7 @@
 		bind:clientHeight={containerHeight}
 	>
 		<svg
+			bind:this={svgEl}
 			class="block h-full w-full"
 			role="img"
 			aria-label="Channels used by each agent over time; one dot per agent, round and channel"
@@ -343,6 +396,45 @@
 						{/if}
 					{/each}
 				{/each}
+
+				<!-- selected-round band (synced with the round selector; drag layer moves it) -->
+				<rect
+					x={scales.x(selectedIndex) ?? 0}
+					y={0}
+					width={scales.x.bandwidth()}
+					height={scales.innerHeight}
+					fill="#0f172a"
+					fill-opacity="0.06"
+					stroke="#0f172a"
+					stroke-opacity="0.55"
+					stroke-width="1.5"
+					rx="2"
+					pointer-events="none"
+				></rect>
+
+				<!-- drag layer UNDER the dots: click or drag the background to pick a round,
+				     while dots on top keep their own hover tooltip + click-to-pin -->
+				<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+				<rect
+					x={0}
+					y={0}
+					width={scales.innerWidth}
+					height={scales.innerHeight}
+					fill="transparent"
+					class={dragging ? 'cursor-grabbing' : 'cursor-grab'}
+					role="slider"
+					tabindex="0"
+					aria-label="Selected round"
+					aria-valuemin="0"
+					aria-valuemax={model.rounds.length - 1}
+					aria-valuenow={selectedIndex}
+					style="touch-action:none"
+					onpointerdown={scrubStart}
+					onpointermove={scrubMove}
+					onpointerup={scrubEnd}
+					onpointercancel={scrubEnd}
+					onkeydown={onKeyNav}
+				></rect>
 
 				<!-- seniority band dividers + gutter labels (Proposal A) -->
 				{#each bandSpans as band, i (band.key)}
