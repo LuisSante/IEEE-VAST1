@@ -6,7 +6,7 @@
 </script>
 
 <svelte:head>
-	<title>TenantThread · Crisis Display</title>
+	<title>AgentAudit</title>
 </svelte:head>
 
 <Display data={data.visualizationData} />

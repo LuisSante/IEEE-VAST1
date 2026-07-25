@@ -144,7 +144,7 @@
 					totalMessages={selectedRound.messages.length}
 					onSelect={(channel) => (selectedChannel = channel)}
 				/>
-				<h1 class="text-sm font-semibold">TenantThread · crisis escalation</h1>
+				<h1 class="text-sm font-semibold">AgentAudit</h1>
 				<div class="inline-flex rounded-md border border-slate-200 p-0.5 text-[11px] font-medium">
 					<button
 						onclick={() => (view = 'dashboard')}
@@ -218,10 +218,10 @@
 						<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 							<h2 class="text-[13px] font-semibold text-slate-900">
 								{overviewMode === 'river'
-									? `Topics — river + keywords · ${channelLabel}`
+									? 'Topics'
 									: overviewMode === 'lexicon'
-										? 'Topics — crisis lexicon — normal vs. crisis language'
-										: 'Channels per agent — ring = channel debut'}
+										? 'Crisis lexicon'
+										: 'Channels per agent'}
 							</h2>
 							<div
 								class="inline-flex rounded-md border border-slate-200 p-0.5 text-[11px] font-medium"
@@ -318,7 +318,7 @@
 					<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 						<div class="flex items-center gap-3 border-b border-slate-200 px-3 py-2">
 							<h2 class="shrink-0 text-[13px] font-semibold text-slate-900">
-								Event timeline · click an event for its messages
+								Event timeline
 							</h2>
 							{#if highlightWords.length}
 								<span class="min-w-0 truncate text-[11px] text-slate-500">
