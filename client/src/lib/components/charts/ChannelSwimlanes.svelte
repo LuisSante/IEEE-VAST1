@@ -186,7 +186,6 @@
 			.sort((a, b) => (b.d ?? -1) - (a.d ?? -1))
 	);
 	const tipMaxD = $derived(tipPairs.length ? tipPairs[0].d : null);
-	const fmtSent = (v: number): string => `${v > 0 ? '+' : ''}${v.toFixed(2)}`;
 	// numeric badge turns ink once the divergence is meaningful
 	const dBadge = (d: number | null): string =>
 		d != null && d >= 0.6 ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-500';
@@ -543,13 +542,6 @@
 										</p>
 										<p class="line-clamp-3 text-slate-600">{pair.m.message}</p>
 									</div>
-									{#if pair.m.internal_sentiment != null && pair.m.content_sentiment != null}
-										<p class="px-2 pb-1 text-[9.5px] text-slate-400">
-											sentiment · internal {fmtSent(pair.m.internal_sentiment)} · public {fmtSent(
-												pair.m.content_sentiment
-											)}
-										</p>
-									{/if}
 								</div>
 							{/each}
 							{#if tipMessages.length > tipPairs.length}
