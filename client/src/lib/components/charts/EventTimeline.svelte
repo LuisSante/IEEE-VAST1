@@ -86,8 +86,7 @@
 		return m;
 	});
 
-	// ── word-cloud highlight: an event lights up when a selected word appears in
-	//    its text. Word-boundary + prefix, so "elena" also matches "elenamarquez". ──
+	// word-boundary + prefix match, so "elena" also matches "elenamarquez"
 	const highlightRegexes = $derived(
 		highlightWords.map(
 			(w) => new RegExp('\\b' + w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
@@ -135,7 +134,6 @@
 		return m;
 	});
 
-	// per-round time extents over its events
 	const extents = $derived.by(() => {
 		const list = data.rounds.map((round) => {
 			const start = Date.parse(round.timestamp);
@@ -166,7 +164,6 @@
 		return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 	}
 
-	// ── layout ──────────────────────────────────────────────────────────────────
 	let cw = $state(0),
 		chH = $state(0);
 	const width = $derived(Math.max(cw || 640, 360));
@@ -223,7 +220,6 @@
 		onSelectEvent?.(e);
 	}
 
-	// hover tooltip: event summary near the cursor
 	let containerEl: HTMLDivElement | undefined;
 	let tip = $state<{ e: VisualizationEvent; x: number; y: number } | null>(null);
 	function showTip(ev: MouseEvent, e: VisualizationEvent): void {
@@ -260,7 +256,6 @@
 			role="img"
 			aria-label="Events over time by channel"
 		>
-			<!-- neutral (colorless) activity grid -->
 			{#each eventChannelOrder as channel, channelIndex (channel)}
 				{@const y = MARGIN.top + channelIndex * channelBandHeight}
 				{#each data.rounds as round, roundIndex (roundIndex)}
@@ -292,7 +287,6 @@
 				>
 			{/each}
 
-			<!-- channel dividers -->
 			{#each Array.from({ length: eventChannelOrder.length + 1 }, (_, i) => i) as i (i)}
 				<line
 					x1={MARGIN.left}
@@ -304,7 +298,6 @@
 				></line>
 			{/each}
 
-			<!-- round dividers + x labels -->
 			{#each data.rounds as round, roundIndex (roundIndex)}
 				{@const x = MARGIN.left + roundIndex * roundWidth}
 				<line
@@ -338,7 +331,6 @@
 				stroke-width="1.6"
 			></line>
 
-			<!-- crisis divider -->
 			{#if crisisRoundIndex > 0}
 				{@const crisisX = MARGIN.left + crisisRoundIndex * roundWidth}
 				<line
@@ -351,7 +343,7 @@
 				></line>
 			{/if}
 
-			<!-- events: single neutral bars, highlighted by the word-cloud filter -->
+			<!-- neutral bars, highlighted by the word-cloud filter -->
 			{#each placed as p (p.e.event_id)}
 				{@const hl = isHighlighted(p.e)}
 				{@const sel = selectedEventId === p.e.event_id}

@@ -22,7 +22,6 @@
 	const MARGIN = { top: 14, right: 12, bottom: 30, left: 44 };
 
 	const gamma = 2;
-	// container sizes for the two stacked charts
 	let rw = $state(0), rh = $state(0);
 	let mw = $state(0), mh = $state(0);
 
@@ -96,8 +95,7 @@
 		return (id ?? '').replace(/_agent$/, '');
 	}
 
-	// market sentiment per round (environment_context.market_snapshot.sentiment):
-	// external corroboration of the crisis lexicon, painted as a ribbon under the axis.
+	// market sentiment per round: external corroboration of the crisis lexicon, painted as a ribbon under the axis
 	const SENT_COLOR: Record<string, string> = {
 		neutral: '#22c55e',
 		cautious: '#a3e635',
@@ -117,7 +115,6 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col gap-1">
-	<!-- shared legend + SCALE slider -->
 	<div class="flex items-center justify-between gap-4 px-1 text-[11px] text-slate-500">
 		<div class="flex items-center gap-3">
 			<span class="inline-flex items-center gap-1">
@@ -159,7 +156,6 @@
 				{/each}
 				<line x1="0" y1={s.zero} x2={s.iw} y2={s.zero} stroke="#94a3b8" stroke-width="1"></line>
 
-				<!-- Y-axis direction labels -->
 				<text transform={`translate(${-MARGIN.left + 11},${s.zero / 2}) rotate(-90)`}
 					text-anchor="middle" font-size="9" font-weight="600" fill={NORMAL}>normal ↑</text>
 				<text transform={`translate(${-MARGIN.left + 11},${s.zero + (s.ih - s.zero) / 2}) rotate(-90)`}
@@ -233,8 +229,7 @@
 					{/if}
 				{/each}
 
-				<!-- market-sentiment ribbon: one contiguous cell per round, colored by
-				     environment_context.market_snapshot.sentiment (external corroboration) -->
+				<!-- market-sentiment ribbon: one cell per round, colored by environment_context.market_snapshot.sentiment -->
 				{#if kind === 'rounds'}
 					{@const cw = s.iw / items.length}
 					<text x="-3" y={s.ih + 10} text-anchor="end" font-size="7" fill="#94a3b8">mkt</text>
@@ -250,19 +245,16 @@
 		</svg>
 	{/snippet}
 
-	<!-- top: per-round bars -->
 	<div class="min-h-0 flex-1" bind:clientWidth={rw} bind:clientHeight={rh}>
 		{#if roundItems.length}
 			{@render chart(roundItems, rw, rh, 'rounds')}
 		{/if}
 	</div>
 
-	<!-- divider label -->
 	<div class="px-1 text-[10px] font-medium text-slate-500">
 		round {selectedIndex} · {msgItems.length} messages ↓
 	</div>
 
-	<!-- bottom: per-message bars of the selected round -->
 	<div class="min-h-0 flex-1" bind:clientWidth={mw} bind:clientHeight={mh}>
 		{#if msgItems.length}
 			{@render chart(msgItems, mw, mh, 'messages')}

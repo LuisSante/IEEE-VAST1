@@ -45,7 +45,6 @@
 		return sharedTopicColor(i, topics?.keywords[i]);
 	}
 
-	// ── drag-to-select a round across the river ─────────────────────────────────
 	let dragging = $state(false);
 	let svgEl: SVGSVGElement | undefined;
 	const colW = $derived(river ? river.innerWidth / Math.max(1, data.rounds.length) : 0);
@@ -167,7 +166,6 @@
 						>
 					{/if}
 
-					<!-- round labels: R{n} over the date/hour, horizontal -->
 					{#each data.rounds as _round, idx (idx)}
 						<text
 							x={river.x(idx)}
@@ -208,8 +206,7 @@
 				</g>
 			</svg>
 
-			<!-- hover/drag tooltip: Influence per round + aggregate, floated on the side
-			     opposite the cursor so it doesn't cover the river region being read -->
+			<!-- tooltip floats on the side opposite the cursor so it doesn't cover the river region being read -->
 			{#if tipRound !== null && topics?.influence_by_round}
 				<div
 					class="pointer-events-none absolute top-1 z-20 w-[290px] space-y-1.5 rounded-lg border border-slate-200 bg-white/95 p-2 shadow-xl"

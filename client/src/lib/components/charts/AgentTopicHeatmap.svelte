@@ -78,7 +78,6 @@
 		{/each}
 	</div>
 
-	<!-- colorbar legend -->
 	{#if showLegend}
 	<div class="mt-2 flex items-center gap-2 px-1 text-[10px] text-slate-500">
 		<span class="whitespace-nowrap">% of topic per agent</span>

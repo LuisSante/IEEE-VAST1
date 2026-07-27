@@ -60,8 +60,7 @@
 	const ADDRESS_RE =
 		/\b(judge|legal|platform[-\s]?trust|social[-\s]?manager|social|pr[-\s]?intern|pr|intern)\b\s*[—–:-]/gi;
 
-	// agents addressed in a message body — via @mentions and name-addressing.
-	// Reliable when the responding_to metadata is broken (crisis-day corruption).
+	// agents addressed in the body — reliable when responding_to metadata is corrupted (crisis day)
 	function addressedIn(text: string): string[] {
 		if (!text) return [];
 		const out = new Set<string>();
@@ -90,31 +89,25 @@
 	type ACEdge = { agent: string; channel: string; messages: VisualizationMessage[] };
 	type Graph = { aa: AAEdge[]; ac: ACEdge[]; active: Set<string>; channels: Set<string> };
 
-	// who a message addresses: recipients ∪ @mentions/names in the body ∪ a VALID
-	// reply author. The responding_to field is corrupted on the crisis day (points
-	// to future round 22, or holds @-strings), so we ignore future/invalid replies
-	// and rely on the body's @mentions/name-addressing instead.
+	// responding_to is corrupted on the crisis day (future rounds, @-strings), so ignore future/invalid replies and rely on body @mentions/name-addressing
 	function targetsOf(m: VisualizationMessage): Set<string> {
 		const targets = new Set<string>();
 		const A = m.agent_id;
-		// explicit recipients (roles)
 		for (const rp of m.recipients ?? []) {
 			const B = ROLE_TO_ID[rp];
 			if (rp !== 'ALL' && B && B !== A) targets.add(B);
 		}
-		// reply author — only a real, non-future reply (skip the fake future edges)
+		// only count a real, non-future reply (skip the fake future edges)
 		if (m.responding_to) {
 			const parent = messageById.get(m.responding_to);
 			const isFuture = parent?.timestamp && m.timestamp && parent.timestamp > m.timestamp;
 			if (parent?.agent_id && parent.agent_id !== A && !isFuture) targets.add(parent.agent_id);
 		}
-		// @mentions / name-addressing in the body
 		for (const id of addressedIn(m.message)) if (id !== A) targets.add(id);
 		return targets;
 	}
 
-	// graph from a set of messages: agent→agent edges (recipients ∪ resolved replies)
-	// and agent→channel edges (participation). Isolated agents = no edges at all.
+	// isolated agents have no edges at all
 	function buildGraphFrom(messages: VisualizationMessage[]): Graph {
 		const aa = new Map<string, AAEdge>();
 		const ac = new Map<string, ACEdge>();
@@ -148,11 +141,8 @@
 		return buildGraphFrom(data.rounds[index]?.messages ?? []);
 	}
 
-	// baseline (pre-crisis) vs crisis-day aggregate graphs — the "normal vs crisis"
-	// comparison: shows the shift from balanced deliberation to a top-down hierarchy.
 	let compareMode = $state(false);
-	// which comparison to show while compareMode is on: 2-way baseline vs crisis,
-	// or the crisis day split into its 4 behavioral phases
+	// 2-way baseline vs crisis, or the crisis day split into its 4 behavioral phases
 	let compareView = $state<'baseline' | 'phases'>('baseline');
 	const crisisStartIndex = $derived.by(() => {
 		const counts = new Map<string, number>();
@@ -180,9 +170,7 @@
 		)
 	);
 
-	// the crisis day split into its 4 behavioral phases (offsets relative to the
-	// first crisis-day round). Mirrors the topic river green→purple→red→orange:
-	// proves the behavior shifts *within* the single crisis day.
+	// phase offsets are relative to the first crisis-day round; mirrors the topic river green→purple→red→orange
 	const PHASES = [
 		{ key: 'product', name: 'Still on product', from: 0, to: 1 },
 		{ key: 'denial', name: 'Denying the story', from: 2, to: 6 },
@@ -207,8 +195,7 @@
 		})
 	);
 
-	// the trio: previous, current, next round — always 3 columns, so cell sizes
-	// stay constant; out-of-range columns render as empty placeholders
+	// always 3 columns so cell sizes stay constant; out-of-range columns render as empty placeholders
 	const trio = $derived.by<{ index: number; g: Graph | null }[]>(() =>
 		[selectedRoundIndex - 1, selectedRoundIndex, selectedRoundIndex + 1].map((index) => ({
 			index,
@@ -228,8 +215,7 @@
 		)
 	);
 
-	// fixed layout (same coordinate system in every panel): agents on an inner
-	// circle, channels (squares) on an outer ring — same slot every round
+	// fixed layout shares one coordinate system across panels: same slot every round
 	const W = 460;
 	const H = 430;
 	const cx = W / 2;
@@ -249,7 +235,6 @@
 		return { x: cx + rChannels * Math.cos(angle), y: cy + rChannels * Math.sin(angle) };
 	}
 
-	// 5-pointed star path centered at (x,y); channel nodes render as stars
 	function starPath(x: number, y: number, outer: number, inner = outer * 0.42): string {
 		const pts: string[] = [];
 		for (let i = 0; i < 10; i++) {
@@ -273,8 +258,7 @@
 		return `M ${s.x} ${s.y} Q ${mx - (dy / len) * bend} ${my + (dx / len) * bend} ${t.x} ${t.y}`;
 	}
 
-	// ── brush: drawn in any column, mirrored in all (same coordinate system).
-	// The brushed agent set becomes the active message filter.
+	// brush drawn in any column is mirrored in all; the brushed agent set becomes the active message filter
 	let brushEnabled = $state(false);
 	let brushDraft = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
 	let brushSelection = $state<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
@@ -283,9 +267,7 @@
 	let panning = $state(false);
 	let panOrigin = $state<{ pointerX: number; pointerY: number; x: number; y: number } | null>(null);
 
-	// ── unified view transform for the graph group: screenPoint = k·graphPoint + (x,y).
-	// One state drives every transform — auto-fit (brush / node pair), hand-pan and
-	// ctrl+wheel zoom all just write into it.
+	// screenPoint = k·graphPoint + (x,y); auto-fit, hand-pan and ctrl+wheel zoom all write into this one state
 	const MIN_K = 1;
 	const MAX_K = 6;
 	let view = $state({ k: 1, x: 0, y: 0 });
@@ -293,9 +275,7 @@
 		view = { k: 1, x: 0, y: 0 };
 	}
 
-	// ── node pick: ctrl/⌘ + left-click builds a *pair* (max 2 nodes). Two nodes → zoom
-	// to them and show the messages between them; a lone node shows nothing (there is
-	// no single-node edge). It is a "brush" for two nodes a rectangle can't isolate.
+	// ctrl/⌘-click builds a max-2 node pair (a "brush" for two nodes a rectangle can't isolate); a lone node shows nothing
 	let pickedAgents = $state<string[]>([]);
 	const pickedAgentSet = $derived(new Set(pickedAgents));
 	const pickedPair = $derived(
@@ -330,10 +310,7 @@
 		}
 		return best;
 	}
-	// ctrl/⌘ + click on a node toggles it into a max-2 pair (FIFO: a third click drops
-	// the oldest). Supersedes the box brush and any edge selection. Works in every mode
-	// — in brush/pan mode the group yields pointer events, so the pointerdown lands on
-	// the svg and we hit-test in graph space.
+	// FIFO max-2 pick; in brush/pan mode the group yields pointer events, so the pointerdown lands on the svg and we hit-test in graph space
 	function tryPickAgent(ev: PointerEvent): boolean {
 		if (ev.button !== 0 || !(ev.ctrlKey || ev.metaKey)) return false;
 		const id = agentAtPoint(svgPoint(ev, false, true));
@@ -484,8 +461,7 @@
 		const y = Math.min(...ys);
 		return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
 	}
-	// view transform that fits a graph-space box (+ padding for the node labels) into
-	// the WxH viewport
+	// fits a graph-space box (+ padding for node labels) into the WxH viewport
 	function fitBox(
 		b: { x: number; y: number; w: number; h: number },
 		pad = 34,
@@ -518,8 +494,7 @@
 	const brushedAgents = $derived.by<string[]>(() => agentsInBrushBox(selectionBrushBox));
 	const brushedAgentSet = $derived(new Set(brushedAgents));
 
-	// ── active filter: the brush (when it captures agents) or the clicked edge —
-	// each column evaluates it on its own round
+	// each column evaluates the active filter on its own round
 	type Filter =
 		| Exclude<GraphSelection, null>
 		| { kind: 'brush'; agents: string[] }
@@ -543,7 +518,6 @@
 			return messages.filter((m) => m.agent_id === f.source && targetsOf(m).has(f.target));
 		if (f.kind === 'ac')
 			return messages.filter((m) => m.agent_id === f.agent && m.channel === f.channel);
-		// a node pair: messages in either direction between the two agents
 		if (f.kind === 'nodepair')
 			return messages.filter((m) => {
 				if (m.agent_id === f.a) return targetsOf(m).has(f.b);
@@ -595,7 +569,6 @@
 	const isSelectedEdge = (e: AAEdge) =>
 		selection?.kind === 'pair' && selection.source === e.source && selection.target === e.target;
 
-	// ── per-column analytics for the active filter ──────────────────────────────
 	// green → yellow → red heat scale for crisis intensity
 	const CRISIS_STOPS = [
 		[22, 163, 74], // green-600
@@ -645,8 +618,7 @@
 		return { crisis, topic, topWords };
 	}
 
-	// the filter's history across all rounds (shared series, one per column with
-	// its own round highlighted)
+	// shared series across all rounds; each column highlights its own round
 	const selectionHistory = $derived.by<{ count: number; crisis: number | null }[] | null>(() => {
 		const f = activeFilter;
 		if (!f) return null;
@@ -669,8 +641,7 @@
 		return data.rounds[index]?.timestamp.slice(5, 16).replace('T', ' ') ?? '';
 	}
 
-	// ── sparkline of the selected edge's per-round volume (was the bar row), with
-	//    a draggable 3-round window that drives the n-1 · n · n+1 trio ─────────────
+	// sparkline of the selected edge's per-round volume; its draggable 3-round window drives the n-1 · n · n+1 trio
 	let panelW = $state(0);
 	const PANEL_H = 72;
 	const PAD = 10;
@@ -689,9 +660,7 @@
 		return SPARK_BASE - (count / historyMaxCount) * (SPARK_BASE - SPARK_TOP);
 	}
 
-	// per-segment area + line, each colored by the crisis level of the rounds it
-	// spans (green → red). Solid segments (no cross-segment gradient) so there's no
-	// ambiguity about which color belongs to which round.
+	// solid per-segment colors (no cross-segment gradient) so each round's crisis color is unambiguous
 	const sparkSegments = $derived.by(() => {
 		const h = selectionHistory;
 		if (!h || panelW <= 0) return [];
@@ -983,7 +952,6 @@
 
 
 <div class="flex h-full min-h-0 flex-col">
-	<!-- header: title + selection (left) · brush controls (right) -->
 	<div class="flex items-center justify-between px-1 pb-1.5">
 		<div class="flex items-baseline gap-3">
 			<h2 class="text-xs font-semibold tracking-wide text-slate-500 uppercase">
@@ -1079,9 +1047,7 @@
 	</div>
 
 	{#if compareMode && compareView === 'phases'}
-		<!-- baseline reference (left third) + the crisis day split into its 4 behavioral
-		     phases (right two thirds, 2×2). Same edge scale across all 5 panels, so the
-		     shift within the single day is directly comparable to the pre-crisis norm. -->
+		<!-- same edge scale across all 5 panels, so the within-day shift is comparable to the pre-crisis norm -->
 		<div class="flex min-h-0 flex-1 gap-2">
 			<div class="flex min-h-0 basis-1/3 flex-col rounded-lg border border-slate-200">
 				<div
@@ -1111,8 +1077,7 @@
 			</div>
 		</div>
 	{:else if compareMode}
-		<!-- baseline vs crisis: aggregated communication structure, same edge scale.
-		     Read the shift: balanced deliberation → legal-hub hierarchy, judge silent. -->
+		<!-- aggregated baseline vs crisis on the same edge scale -->
 		<div class="grid min-h-0 flex-1 grid-cols-2 gap-2">
 			{#each [{ label: `Baseline · pre-crisis (rounds 0–${Math.max(0, crisisStartIndex - 1)})`, g: baselineGraph }, { label: `Crisis (rounds ${crisisStartIndex}–${data.rounds.length - 1})`, g: crisisGraph }] as col (col.label)}
 				<div class="flex min-h-0 flex-col rounded-lg border border-slate-200">
@@ -1129,13 +1094,11 @@
 			{/each}
 		</div>
 	{:else}
-		<!-- 3×2 grid: rows = graphs / messages, columns = n-1 · n · n+1.
-	     the old per-column bar row is gone — its signal now lives in the sparkline. -->
+		<!-- 3×2 grid: rows = graphs / messages, columns = n-1 · n · n+1 -->
 		<div
 			class="grid min-h-0 flex-1 gap-x-2 gap-y-1.5"
 			style="grid-template-columns: repeat(3, minmax(0,1fr)); grid-template-rows: 58% 42%;"
 		>
-		<!-- row 1: graphs -->
 		{#each trio as { index, g } ('g' + index)}
 			{@const isCurrent = index === selectedRoundIndex}
 			{#if !g}
@@ -1199,7 +1162,6 @@
 			{/if}
 		{/each}
 
-		<!-- messages row -->
 		{#each trio as { index, g } ('m' + index)}
 			{#if !g || !activeFilter}
 				<div
@@ -1237,7 +1199,6 @@
 	</div>
 	{/if}
 
-	<!-- sparkline of the selected edge's volume + draggable 3-round window -->
 	<div class="px-2 pt-2">
 		<div class="mb-0.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
 			<span class="truncate"
@@ -1272,7 +1233,6 @@
 				onpointerup={scrubEnd}
 				onpointercancel={scrubEnd}
 			>
-				<!-- axis + sparkline -->
 				<line x1={PAD} x2={panelW - PAD} y1={SPARK_BASE} y2={SPARK_BASE} stroke="#e2e8f0" />
 
 				<!-- pre-crisis / crisis boundary (round 12 → 13) -->
@@ -1296,7 +1256,6 @@
 					>
 				{/if}
 
-				<!-- horizontal round labels along the axis -->
 				{#each data.rounds as _r, i (i)}
 					{#if i % roundStride === 0 || i === N}
 						<text
@@ -1337,8 +1296,7 @@
 					{/each}
 				{/if}
 
-				<!-- draggable 3-round window (n-1 · n · n+1): indigo (a cool hue) so the
-				     selection never gets confused with the warm crisis data colors -->
+				<!-- window is indigo (a cool hue) so the selection never gets confused with the warm crisis data colors -->
 				<rect
 					x={winX}
 					y={SPARK_TOP - 2}
@@ -1363,7 +1321,6 @@
 			</svg>
 		</div>
 
-		<!-- precise / keyboard control -->
 		<input
 			type="range"
 			min="0"

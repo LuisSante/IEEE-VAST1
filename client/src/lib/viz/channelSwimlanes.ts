@@ -3,12 +3,7 @@ import { scaleBand, type ScaleBand } from 'd3';
 import type { VisualizationData } from '$lib/types/types';
 import { CHANNEL_ORDER, agentTier, isPublicChannel, type AgentTier } from '$lib/constants';
 
-/**
- * Channel-usage swimlanes: one lane per agent, rounds on the X axis, one dot per
- * (agent, round, channel) colored by channel and sized by message count. The first
- * time an agent touches a channel is flagged `isDebut` — the "channel born" moment
- * that carries this dataset's story (e.g. legal_agent's first #anonymous_post).
- */
+// one dot per (agent, round, channel); `isDebut` flags an agent's first use of a channel (the "channel born" moment)
 export interface ChannelDot {
 	agent: string;
 	roundIndex: number;
@@ -52,9 +47,7 @@ export interface ChannelSwimlanesData {
 const BREACH_DATE = '2046-06-05';
 
 export function buildChannelSwimlanes(data: VisualizationData): ChannelSwimlanesData {
-	// order rows by tier so P2's "change of ownership" reads as vertical bands: the
-	// compliance officer (oversight) on top, line seniors next, junior interns below.
-	// Original order is kept within each band.
+	// rows ordered by tier (compliance → seniors → juniors); original order kept within each band
 	const compliance = data.agent_ids.filter((id) => agentTier(id) === 'compliance');
 	const seniors = data.agent_ids.filter((id) => agentTier(id) === 'senior');
 	const juniors = data.agent_ids.filter((id) => agentTier(id) === 'junior');
@@ -79,8 +72,7 @@ export function buildChannelSwimlanes(data: VisualizationData): ChannelSwimlanes
 		}
 	}
 
-	// message counts per (agent, round, channel), plus the internal_state /
-	// dissonance aggregate behind the notch (see ChannelSwimlanes dot rendering).
+	// per-cell counts plus the internal_state / dissonance aggregate behind the notch
 	const cells = new Map<string, ChannelDot>();
 	for (const round of data.rounds) {
 		for (const message of round.messages) {
@@ -157,14 +149,7 @@ export interface PositionedDot extends ChannelDot {
 	r: number;
 }
 
-/**
- * Places each dot inside its (agent, round) cell. Each lane splits into two sub-rows:
- * the agent's internal company channels (comms / 1-on-1 / side huddle) on top, the
- * publication channels (official / personal / anonymous post) below — so a glance
- * reads "talking inside" vs "posting outside" per round. Within a sub-row, dots spread
- * horizontally so none overlap; radius grows with message count (sqrt so area ≈ count)
- * and is capped to the sub-row height so the two rows never collide.
- */
+// each lane splits into internal (top) and publication (bottom) sub-rows; radius uses sqrt so area ≈ count, capped so rows never collide
 export function layoutSwimlaneDots(
 	dots: ChannelDot[],
 	scales: SwimlaneScales,

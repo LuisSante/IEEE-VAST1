@@ -25,13 +25,11 @@
 
 	let { data }: { data: VisualizationData } = $props();
 
-	// Shared selection — the timeline (panel 5) is the master selector,
-	// the control panel (panel 1) filters by channel across panels 2·3·4.
+	// the timeline is the master selector; the control panel filters by channel across the other panels
 	let selectedRoundIndex = $state(0);
 	let selectedChannel = $state<string | null>(null);
 	let selectedMessageId = $state<string | null>(null);
-	// a dot in the channels overview pins agent + round + channel — the word cloud
-	// and the messages panel filter down to that agent's messages (toggle to clear)
+	// a dot in the channels overview pins agent + round + channel; word cloud and messages filter to that agent (toggle to clear)
 	let selectedAgent = $state<string | null>(null);
 	function pickDot(agent: string, round: number, channel: string): void {
 		const same =
@@ -57,8 +55,7 @@
 		selectedKeywordColor = topicColor(topic, data.topics?.keywords?.[topic]);
 	}
 	let overviewMode = $state<'river' | 'lexicon' | 'channels'>('river');
-	// the agent pin is a channels-overview concept — drop it when leaving that mode
-	// so river/lexicon don't silently filter the word cloud by an unseen selection
+	// drop the agent pin when leaving channels mode so other modes don't silently filter by an unseen selection
 	$effect(() => {
 		if (overviewMode !== 'channels') selectedAgent = null;
 	});
@@ -68,8 +65,7 @@
 	// global topic legend: hovering a topic highlights it across every panel
 	let hoveredTopic = $state<number | null>(null);
 
-	// event timeline (now in the dashboard): word-cloud words highlight events,
-	// and clicking an event shows its messages in the messages panel
+	// word-cloud words highlight timeline events; clicking an event shows its messages in the messages panel
 	let highlightWords = $state<string[]>([]);
 	let selectedEvent = $state<VisualizationEvent | null>(null);
 	function toggleHighlightWord(word: string): void {
@@ -131,7 +127,6 @@
 
 <div class="h-screen overflow-hidden bg-slate-100 p-2 text-slate-900">
 	<div class="grid h-full grid-rows-[40px_auto_minmax(0,1fr)] gap-2">
-		<!-- top bar -->
 		<header
 			class="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3"
 		>
@@ -180,7 +175,6 @@
 			</div>
 		</header>
 
-		<!-- global topic legend (shared color key; hover to highlight everywhere) -->
 		{#if data.topics && view !== 'graph'}
 			<div
 				class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[11px]"
@@ -209,11 +203,8 @@
 		{/if}
 
 		{#if view === 'dashboard'}
-			<!-- main area: [Topics | Messages] over [Event timeline | Word cloud] -->
 			<div class="grid min-h-0 grid-rows-[minmax(0,2.4fr)_minmax(0,2fr)] gap-2">
-				<!-- top row: topics (wide) + agent heatmaps -->
 				<div class="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
-					<!-- 1 · overview: topic river (with keywords) or crisis lexicon -->
 					<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 						<div class="flex items-center justify-between border-b border-slate-200 px-3 py-2">
 							<h2 class="text-[13px] font-semibold text-slate-900">
@@ -292,7 +283,7 @@
 						</div>
 					</section>
 
-					<!-- 2 · word cloud: its words highlight the event timeline below -->
+					<!-- word-cloud words highlight the event timeline below -->
 					<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 						<div class="border-b border-slate-200 px-3 py-2">
 							<h2 class="text-[13px] font-semibold text-slate-900">
@@ -315,7 +306,6 @@
 					</section>
 				</div>
 
-				<!-- bottom row: event timeline (highlighted by the word cloud) + messages -->
 				<div class="grid min-h-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
 					<section class="flex min-h-0 flex-col rounded-lg border border-slate-200 bg-white">
 						<div class="flex items-center gap-3 border-b border-slate-200 px-3 py-2">

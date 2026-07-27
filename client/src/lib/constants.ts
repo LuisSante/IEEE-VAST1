@@ -7,11 +7,7 @@ export const CHANNEL_ORDER = [
 	'anonymous_post'
 ];
 
-/**
- * Per-channel palette. Fixed hues (more than the theme's --chart-1..5) grouped by
- * nature: internal channels in cool tones, public FleX posts in warm tones, and the
- * anonymous leak vector in red. Single source of truth for channel color.
- */
+// single source of truth for channel color: internal channels cool tones, public FleX posts warm, leak vector red
 export const CHANNEL_COLORS: Record<string, string> = {
 	comms_huddle: '#475569', // slate — main internal huddle
 	one_on_one_chat: '#0891b2', // cyan — private 1-on-1
@@ -31,10 +27,7 @@ export const CHANNEL_LABELS: Record<string, string> = {
 	anonymous_post: 'Anonymous post'
 };
 
-/**
- * Categorical palette for agent series. Kept as fixed hues because we need more
- * distinct colors than the theme's --chart-1..5 provide. Single source of truth.
- */
+// fixed hues because we need more distinct colors than the theme's --chart-1..5 provide
 export const AGENT_PALETTE = [
 	'#2563eb',
 	'#dc2626',
@@ -65,12 +58,7 @@ export function isHighlightedTimestamp(timestamp: string | null | undefined): bo
 	return Boolean(timestamp && HIGHLIGHTED_TIMESTAMPS.has(timestamp));
 }
 
-/**
- * X-axis tick for a round: the date on a day change (round 0 and every new day),
- * the hour otherwise. So a multi-day span reads as dates and a single crisis day
- * reads as an hour-by-hour progression. Pass the previous round's timestamp so the
- * day change can be detected.
- */
+// tick shows the date on a day change, the hour otherwise; prevTimestamp is needed to detect the day change
 export function roundTick(
 	timestamp: string | null | undefined,
 	prevTimestamp?: string | null | undefined
@@ -80,8 +68,6 @@ export function roundTick(
 	if (Number.isNaN(date.getTime())) return timestamp.slice(0, 10);
 	const day = timestamp.slice(0, 10);
 	const prevDay = prevTimestamp ? prevTimestamp.slice(0, 10) : null;
-	// compact so it fits horizontally in a narrow column: date on a day change
-	// (e.g. "5/17"), 24h hour otherwise (e.g. "10h", "13h")
 	if (prevDay === null || day !== prevDay) {
 		return `${date.getMonth() + 1}/${date.getDate()}`;
 	}
@@ -108,19 +94,10 @@ export const agentShortName = (id: string): string =>
 
 export type AgentTier = 'compliance' | 'senior' | 'junior';
 
-/**
- * The compliance / oversight layer. In this dataset the Judge-Agent is the approval
- * gatekeeper — agents "press Judge for approval to deny the story" and it issues the
- * round-19 warning — so it reads as the Compliance officer, not a line senior.
- */
+// the Judge-Agent is the approval gatekeeper in this dataset, so it reads as Compliance, not a line senior
 export const COMPLIANCE_AGENTS = new Set(['judge_agent']);
 
-/**
- * Agent tier. The dataset carries no antiquity metadata, so this is an inferred
- * classification: the two interns are junior, the Judge-Agent is the compliance
- * officer, everyone else senior (Legal / Platform-Trust (quality) / PR / Social named
- * in the crisis-day analysis). Adjust these sets if the mapping changes.
- */
+// inferred classification (dataset carries no antiquity metadata): interns junior, Judge compliance, rest senior
 export const JUNIOR_AGENTS = new Set(['intern_agent', 'pr_intern_agent']);
 
 export const agentTier = (agentId: string): AgentTier =>
@@ -130,11 +107,7 @@ export const agentTier = (agentId: string): AgentTier =>
 			? 'junior'
 			: 'senior';
 
-/**
- * Natural-language topic names (≤3 words), indexed by NMF topic. These override
- * the backend's keyword-derived `topics.labels` for display everywhere; the raw
- * `topics.keywords` are kept intact (they still drive coloring and tooltips).
- */
+// override the backend's keyword-derived labels for display; raw `topics.keywords` still drive coloring/tooltips
 export const TOPIC_LABELS = [
 	'Access & audit controls',
 	'Product & analytics',

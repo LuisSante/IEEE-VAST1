@@ -45,11 +45,8 @@
 
 	const COLOR_PIN = '#0f172a';
 
-	// Reserved-red discipline (DESIGN.md): red belongs ONLY to the leak — the
-	// anonymous_post channel dots and the T4/leak topic tint. Timeline scaffolding
-	// (the crisis divider, era labels) reads in ink/slate so a red mark on this
-	// panel always means "the leak", never a boundary or annotation.
-	const COLOR_DIVIDER = '#0f172a'; // ink — the baseline|crisis boundary (strong)
+	// reserved-red discipline (DESIGN.md): red belongs only to the leak, so dividers/annotations read in ink
+	const COLOR_DIVIDER = '#0f172a';
 
 	let containerWidth = $state(0);
 	let containerHeight = $state(0);
@@ -85,7 +82,7 @@
 		)
 	);
 
-	// crisis day starts at the first breach-day round → red divider just before it
+	// crisis day starts at the first breach-day round → divider just before it
 	const crisisStart = $derived(model.rounds.findIndex((r) => r.breachDay));
 	const crisisX = $derived(
 		crisisStart > 0
@@ -93,8 +90,7 @@
 			: null
 	);
 
-	// round.index of the first breach-day round — a debut on/after it is a "novel"
-	// channel (born during the crisis), drawn with a heavier ring (Proposal C).
+	// a channel debut on/after the first breach-day round is "novel" and drawn with a heavier ring (Proposal C)
 	const crisisFromIndex = $derived(
 		crisisStart >= 0
 			? (model.rounds[crisisStart]?.index ?? Number.POSITIVE_INFINITY)
@@ -131,15 +127,14 @@
 			selectedChannel === dot.channel
 		);
 	}
-	// opacity for a dot: the pinned one pops; while a pin is active the rest fade,
-	// otherwise fall back to the channel-legend spotlight (isDim).
+	// pinned dot pops, the rest fade while a pin is active; otherwise fall back to the channel-legend spotlight
 	function dotOpacity(dot: { agent: string; roundIndex: number; channel: string }): number {
 		if (isPinned(dot)) return 1;
 		if (hasPin) return 0.12;
 		return isDim(dot.channel) ? 0.12 : 1;
 	}
 
-	// ── drag-to-select a round (same interaction as the river / lexicon panels) ────
+	// drag-to-select a round — same interaction as the river / lexicon panels
 	let dragging = $state(false);
 	let svgEl = $state<SVGSVGElement>();
 	function roundAtX(clientX: number): number {
@@ -185,12 +180,7 @@
 		}
 	}
 
-	// ── notch: internal_state + think↔write dissonance ────────────────────────────
-	// "What's published is missing a piece": a dot whose messages carry an
-	// internal_state gets a wedge cut out of its fill, always pointing up-right.
-	// Presence = a thin nick; the wedge opens with the worst semantic dissonance
-	// in the cell — the more the agent held back, the bigger the missing piece.
-	// Hue-free on purpose: red stays the leak's (DESIGN.md).
+	// notch wedge opens with the worst think↔write dissonance in the cell; hue-free so red stays the leak's (DESIGN.md)
 	const NOTCH_D0 = 0.45; // wedge starts opening here (≈ p25 of scored messages)
 	const NOTCH_D1 = 0.9; // ...and is fully open here (≈ max observed 0.93)
 	function notchPath(dot: PositionedDot): string {
@@ -205,8 +195,7 @@
 		return `M ${dot.cx} ${dot.cy} L ${x1} ${y1} A ${dot.r} ${dot.r} 0 0 0 ${x2} ${y2} Z`;
 	}
 
-	// ── hover tooltip (styled + positioned like the EventTimeline tooltip) ─────────
-	// the messages behind the hovered dot: one agent, one round, one channel.
+	// tooltip is styled + positioned like the EventTimeline tooltip
 	const tipRound = $derived(
 		tip ? (model.rounds.find((r) => r.index === tip!.dot.roundIndex) ?? null) : null
 	);
@@ -225,8 +214,7 @@
 	});
 	const recipLabel = (r: string): string => (r === 'ALL' ? 'everyone' : r.replace(/_/g, ' '));
 
-	// think↔write pairs behind the hovered dot: internal_state text + its dissonance,
-	// worst first (the tooltip explains what the notch encodes).
+	// think↔write pairs sorted worst-dissonance first — the tooltip explains what the notch encodes
 	const internalText = (m: VisualizationMessage): string =>
 		m.internal_state
 			? Object.values(m.internal_state).filter(Boolean).join(' ')
@@ -257,9 +245,7 @@
 		onPick?.(dot.agent, dot.roundIndex, dot.channel);
 	}
 
-	// keep the card fully inside the panel: measure it, prefer above-right of the
-	// cursor, flip below/left when it would overflow, then clamp to the container so
-	// it never runs off-screen (the top rows used to push the card off the top edge).
+	// prefer above-right of the cursor, flip on overflow, then clamp — the top rows used to push the card off the top edge
 	let cardEl = $state<HTMLDivElement>();
 	let cardPos = $state<{ left: number; top: number } | null>(null);
 	$effect(() => {
@@ -287,8 +273,7 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col">
-	<!-- channel legend (click to spotlight) — grouped as the two lane sub-rows:
-	     internal channels (top row) then publication channels (bottom row) -->
+	<!-- legend grouped like the lane sub-rows: internal channels first, then publication channels -->
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-1.5 text-[11px]">
 		{#each CHANNEL_ORDER as channel, i (channel)}
 			{#if i === 0}
@@ -347,7 +332,6 @@
 			viewBox={`0 0 ${width} ${height}`}
 		>
 			<g transform={`translate(${scales.margin.left},${scales.margin.top})`}>
-				<!-- lane bands + agent labels -->
 				{#each model.agents as agent, i (agent)}
 					{@const ly = scales.y(agent) ?? 0}
 					{#if i % 2 === 1}
@@ -379,7 +363,6 @@
 					>
 				{/each}
 
-				<!-- dominant-topic tint per (agent, round) -->
 				{#each model.agents as agent, ai (agent)}
 					{@const ly = scales.y(agent) ?? 0}
 					{#each model.rounds as round (round.index)}
@@ -412,8 +395,7 @@
 					pointer-events="none"
 				></rect>
 
-				<!-- drag layer UNDER the dots: click or drag the background to pick a round,
-				     while dots on top keep their own hover tooltip + click-to-pin -->
+				<!-- drag layer sits UNDER the dots so they keep their own hover tooltip + click-to-pin -->
 				<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 				<rect
 					x={0}
@@ -466,8 +448,7 @@
 					<text x={crisisX} y={-2} text-anchor="middle" font-size="9" fill="#334155">crisis →</text>
 				{/if}
 
-				<!-- crisis-day divider (between round 12 and 13) — starts at plot top so the
-				     "crisis →" label sits cleanly above it (matches the river view) -->
+				<!-- divider starts at plot top so the "crisis →" label sits cleanly above it (matches the river view) -->
 				{#if crisisX !== null}
 					<line
 						x1={crisisX}
@@ -532,7 +513,6 @@
 					</g>
 				{/each}
 
-				<!-- x-axis round labels: R{n} over the date/hour, horizontal -->
 				{#each model.rounds as round, ri (round.index)}
 					{@const cx = (scales.x(round.index) ?? 0) + scales.x.bandwidth() / 2}
 					<text

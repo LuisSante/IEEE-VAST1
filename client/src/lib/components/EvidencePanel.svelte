@@ -30,7 +30,6 @@
 		title?: string | null;
 	} = $props();
 
-	// override list (an event's messages) wins over the round's own messages
 	const messages = $derived.by<VisualizationMessage[]>(() =>
 		messagesOverride
 			? [...messagesOverride].sort((a, b) => (a.timestamp || '').localeCompare(b.timestamp || ''))
@@ -44,8 +43,7 @@
 
 	let listEl: HTMLDivElement | undefined;
 
-	// scroll the message picked in the reply graph into view (instant — 'smooth'
-	// relies on rAF, which is throttled when the window isn't focused)
+	// instant scroll on purpose — 'smooth' relies on rAF, which is throttled when the window isn't focused
 	$effect(() => {
 		const id = selectedMessageId;
 		if (!id || !listEl) return;

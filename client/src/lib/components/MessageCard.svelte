@@ -39,10 +39,7 @@
 
 	const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-	// split text so occurrences of the topic keyword (highlightWord) and any of the
-	// word-cloud words (highlightWords) are marked, whole-word and case-insensitive.
-	// Each matched segment carries its own color: the topic keyword uses highlightColor,
-	// word-cloud words use the amber search color.
+	// whole-word, case-insensitive marking; topic keyword uses highlightColor, word-cloud words the amber color
 	function segments(text: string): { text: string; color: string | null }[] {
 		const terms = [...(highlightWord ? [highlightWord] : []), ...highlightWords];
 		if (terms.length === 0) return [{ text, color: null }];

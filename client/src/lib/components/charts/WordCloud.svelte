@@ -22,7 +22,6 @@
 		onToggleWord?: (word: string) => void;
 		/** topic highlighted by the global legend (dim the rest). */
 		hoveredTopic?: number | null;
-		/** max words per topic */
 		max?: number;
 	} = $props();
 
@@ -217,18 +216,13 @@
 	type Word = { word: string; count: number };
 	type TopicGroup = { topic: number; words: Word[]; maxC: number; minC: number; themes: boolean };
 
-	// one word list per ALL topics (like the river), deduplicated with a HYBRID
-	// rule: a word that is a topic's defining keyword (in topic_words) is anchored
-	// to that topic by NMF affinity; every other word goes to the topic where it's
-	// used most (frequency). Sizing = the word's total frequency in the round.
+	// hybrid dedup: topic-defining keywords anchor to their NMF topic, other words go where used most; sizing = total round frequency
 	const groups = $derived.by<TopicGroup[]>(() => {
 		const k = topics?.k ?? topics?.labels?.length ?? 0;
 		if (!k) return [];
 		const messageTopic = topics?.message_topic ?? {};
 
-		// affinity: word → topic, using the backend's deduplicated `keywords` list
-		// (the same one shown in the left panel), so a defining keyword lands in
-		// exactly the topic it's listed under (e.g. "governance" → T3)
+		// use the backend's deduplicated `keywords` list so a defining keyword lands in exactly the topic it's listed under
 		const keywordTopic = new Map<string, number>();
 		topics?.keywords?.forEach((words, topic) => {
 			for (const word of words) keywordTopic.set(word, topic);
