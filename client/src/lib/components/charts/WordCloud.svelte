@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { VisualizationRound, VisualizationTopics } from '$lib/types/types';
 	import { topicColor } from '$lib/topicColors';
+	import DownloadSvgButton from '$lib/components/ui/DownloadSvgButton.svelte';
 
 	let {
 		round,
@@ -295,9 +296,64 @@
 	function colorOf(t: number): string {
 		return topicColor(t, topics?.keywords?.[t]);
 	}
+
+	function esc(s: string): string {
+		return s
+			.replace(/&/g, '&amp;')
+			.replace(/</g, '&lt;')
+			.replace(/>/g, '&gt;');
+	}
+
+	// WordCloud is HTML, not SVG — rebuild an equivalent SVG (topic headers + flowed, sized words) for export
+	function buildSvg(): string {
+		const W = 620;
+		const PAD = 14;
+		const FONT =
+			"ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+		const parts: string[] = [];
+		let y = PAD;
+		for (const g of groups) {
+			const color = colorOf(g.topic);
+			// topic header: dot + label
+			parts.push(`<rect x="${PAD}" y="${y}" width="9" height="9" rx="2" fill="${color}"/>`);
+			parts.push(
+				`<text x="${PAD + 14}" y="${y + 9}" font-size="12" font-weight="600" fill="${color}">${esc(`T${g.topic}: ${labelOf(g.topic)}`)}${g.themes ? '  (themes · no messages)' : ''}</text>`
+			);
+			y += 20;
+			let x = PAD;
+			let lineMax = 0;
+			for (const w of g.words) {
+				const fs = fontSize(w.count, g);
+				const wWidth = w.word.length * fs * 0.58 + 10;
+				if (x + wWidth > W - PAD && x > PAD) {
+					x = PAD;
+					y += lineMax + 5;
+					lineMax = 0;
+				}
+				parts.push(
+					`<text x="${x}" y="${(y + fs).toFixed(1)}" font-size="${fs.toFixed(1)}" font-weight="600" fill="${color}"${g.themes ? ' opacity="0.6"' : ''}>${esc(w.word)}</text>`
+				);
+				x += wWidth;
+				lineMax = Math.max(lineMax, fs);
+			}
+			y += lineMax + 16;
+		}
+		const H = Math.max(y + PAD, 80);
+		return (
+			`<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n` +
+			`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">` +
+			`<rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>` +
+			parts.join('') +
+			`</svg>`
+		);
+	}
 </script>
 
-<div class="h-full min-h-0 overflow-auto p-2">
+<div class="relative h-full min-h-0">
+	{#if groups.length > 0}
+		<DownloadSvgButton svgSource={buildSvg} filename="word-cloud" />
+	{/if}
+	<div class="h-full min-h-0 overflow-auto p-2">
 	{#if groups.length === 0}
 		<p class="text-xs text-slate-400">no words this round</p>
 	{:else}
@@ -344,4 +400,5 @@
 			{/each}
 		</div>
 	{/if}
+	</div>
 </div>

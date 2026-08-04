@@ -4,6 +4,7 @@
 	import { buildTopicRiver } from '$lib/viz/topicRiver';
 	import { LEAK_COLOR, topicColor as sharedTopicColor, isLeakTopic as sharedIsLeak } from '$lib/topicColors';
 	import AgentTopicHeatmap from '$lib/components/charts/AgentTopicHeatmap.svelte';
+	import DownloadSvgButton from '$lib/components/ui/DownloadSvgButton.svelte';
 
 	let {
 		data,
@@ -106,6 +107,7 @@
 		</div>
 	{:else}
 		<div class="relative min-h-0 flex-1" bind:clientWidth={w} bind:clientHeight={h}>
+			<DownloadSvgButton target={() => svgEl} filename="topic-river" />
 			<svg
 				bind:this={svgEl}
 				class="block h-full w-full"

@@ -2,6 +2,10 @@
 	import { scaleBand } from 'd3-scale';
 	import type { VisualizationData, VisualizationLexiconRound } from '$lib/types/types';
 	import { roundTick } from '$lib/constants';
+	import DownloadSvgButton from '$lib/components/ui/DownloadSvgButton.svelte';
+
+	let roundsWrap = $state<HTMLDivElement>();
+	let msgWrap = $state<HTMLDivElement>();
 
 	let {
 		data,
@@ -245,7 +249,13 @@
 		</svg>
 	{/snippet}
 
-	<div class="min-h-0 flex-1" bind:clientWidth={rw} bind:clientHeight={rh}>
+	<div
+		class="relative min-h-0 flex-1"
+		bind:this={roundsWrap}
+		bind:clientWidth={rw}
+		bind:clientHeight={rh}
+	>
+		<DownloadSvgButton target={() => roundsWrap} filename="crisis-lexicon-rounds" />
 		{#if roundItems.length}
 			{@render chart(roundItems, rw, rh, 'rounds')}
 		{/if}
@@ -255,8 +265,14 @@
 		round {selectedIndex} · {msgItems.length} messages ↓
 	</div>
 
-	<div class="min-h-0 flex-1" bind:clientWidth={mw} bind:clientHeight={mh}>
+	<div
+		class="relative min-h-0 flex-1"
+		bind:this={msgWrap}
+		bind:clientWidth={mw}
+		bind:clientHeight={mh}
+	>
 		{#if msgItems.length}
+			<DownloadSvgButton target={() => msgWrap} filename="crisis-lexicon-messages" />
 			{@render chart(msgItems, mw, mh, 'messages')}
 		{:else}
 			<div class="flex h-full items-center justify-center text-[11px] text-slate-400">

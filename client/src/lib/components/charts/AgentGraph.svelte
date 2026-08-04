@@ -9,6 +9,7 @@
 		UNKNOWN_AGENT_COLOR
 	} from '$lib/constants';
 	import { topicColor } from '$lib/topicColors';
+	import DownloadSvgButton from '$lib/components/ui/DownloadSvgButton.svelte';
 
 	let {
 		data,
@@ -1056,6 +1057,7 @@
 					Baseline · pre-crisis (rounds 0–{Math.max(0, crisisStartIndex - 1)})
 				</div>
 				<div class="relative min-h-0 flex-1">
+					<DownloadSvgButton filename="agent-graph-baseline" position="top-left" />
 					{@render graphSvg(baselineGraph)}
 					{@render graphLegend()}
 				</div>
@@ -1069,6 +1071,7 @@
 							{phase.label}
 						</div>
 						<div class="relative min-h-0 flex-1">
+							<DownloadSvgButton filename={`agent-graph-${phase.key}`} position="top-left" />
 							{@render graphSvg(phase.g)}
 							{@render graphLegend()}
 						</div>
@@ -1087,6 +1090,7 @@
 						{col.label}
 					</div>
 					<div class="relative min-h-0 flex-1">
+						<DownloadSvgButton filename={`agent-graph-${col.label.startsWith('Baseline') ? 'baseline' : 'crisis'}`} position="top-left" />
 						{@render graphSvg(col.g)}
 						{@render graphLegend()}
 					</div>
@@ -1155,6 +1159,7 @@
 						</div>
 					{/if}
 					<div class="relative min-h-0 flex-1">
+						<DownloadSvgButton filename={`agent-graph-round-${index}`} position="top-left" />
 						{@render graphSvg(g)}
 						{@render graphLegend()}
 					</div>

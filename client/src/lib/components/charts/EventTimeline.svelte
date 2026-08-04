@@ -6,6 +6,7 @@
 	} from '$lib/types/types';
 	import { roundTick } from '$lib/constants';
 	import { topicColor } from '$lib/topicColors';
+	import DownloadSvgButton from '$lib/components/ui/DownloadSvgButton.svelte';
 
 	let {
 		data,
@@ -241,6 +242,7 @@
 		bind:clientWidth={cw}
 		bind:clientHeight={chH}
 	>
+		<DownloadSvgButton target={() => containerEl} filename="event-timeline" />
 		{#if crisisRoundIndex > 0}
 			<div
 				class="pointer-events-none absolute z-[2] text-[11px] font-bold tracking-wide text-[#b42318] uppercase"

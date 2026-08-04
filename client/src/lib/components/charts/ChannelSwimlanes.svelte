@@ -15,6 +15,7 @@
 		roundTick
 	} from '$lib/constants';
 	import { topicColor } from '$lib/topicColors';
+	import DownloadSvgButton from '$lib/components/ui/DownloadSvgButton.svelte';
 
 	let {
 		data,
@@ -324,6 +325,7 @@
 		bind:clientWidth={containerWidth}
 		bind:clientHeight={containerHeight}
 	>
+		<DownloadSvgButton target={() => svgEl} filename="channel-swimlanes" />
 		<svg
 			bind:this={svgEl}
 			class="block h-full w-full"
